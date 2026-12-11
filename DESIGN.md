@@ -1,0 +1,36 @@
+# MindTrace design system
+
+[BUILD.md](BUILD.md) defines the product and gameplay. This file defines the shared visual and interaction language.
+
+## Direction
+
+MindTrace opens on a world selection screen illustrated with the two playable rooms. Inside a world, the room takes the left side of the screen and the execution trace sits on its right. The selected line, its live values and the active props describe the same operation. The Minish Cap informs puzzle geography, Pokémon Emerald informs the four-direction grid and fixed camera, and CrossCode informs the brief physical response of a prop to an action.
+
+## Typography
+
+Use system UI for headings, controls and explanations. Use a bundled pixel face for the wordmark only. Use `ui-monospace, Consolas, monospace` for code and live values. Body and code are 14–16 px, with at least 13 px code on compact screens. Use 24–32 px world titles, 20–24 px panel titles and tabular numerals in the state inspector. Code stays selectable and has numbered lines, syntax colours and a full-width current-line highlight.
+
+## Colour
+
+| Role | Colour |
+| --- | --- |
+| Page / panel / raised panel | `#101821` / `#192530` / `#223240` |
+| Text / secondary text / divider | `#F1F5F2` / `#B0C0C8` / `#40505D` |
+| Keyboard focus / active line text | `#F2D58A` |
+| Success / caution / error | `#8ED5AC` / `#F4D086` / `#FFB4AA` |
+| Loopwood shadows, foliage, accent, path | `#294B36`, `#69884B`, `#A9BD71`, `#C5A16B` |
+| Depths shadows, stone, accent, highlights | `#252039`, `#514267`, `#8870AF`, `#C2A6DF` |
+
+Normal text targets at least 4.5:1 contrast. The current panel body text measures 14.15:1, the muted text measures 8.32:1, and syntax colours on the highlighted line measure at least 6.84:1. Pair outcomes with a text message, active regions with an outline and label, and selected code with an explicit line marker. World accents never indicate the correct answer before a commit.
+
+## Space and components
+
+Base spacing is 4 px. Use 8 px for tightly related controls, 16 px inside panels, 24 px between major regions and 32–48 px for page sections. Panels use 8–12 px radii and solid surfaces. Buttons are at least 44 px tall, with a visible 2 px focus ring. Group controls around the map and trace. Under 1100 px, stack the trace and room. On narrow screens keep the objective before the room and keep actions within reach, with no page-wide horizontal overflow.
+
+## Pixel art
+
+Use Ninja Adventure art by Pixel-Boy and AAA. Every logical tile and character frame uses a 16×16 px grid and one fixed, three-quarter top-down perspective. Rooms are 20×12 tiles. Prefer integer display scales with nearest-neighbour sampling. Both worlds use the same protagonist, step timing, labels and prop activation treatment. Loopwood uses a mossy ring of paths and gates. Recursive Depths uses carved purple stone and stepped floor markings. Keep high-frequency detail away from interactable labels and walkable paths.
+
+## Interaction
+
+Start at an unscored sign. Move one tile at a time with arrows or WASD, then use E or Space beside a named prop. On-screen direction buttons and named action buttons provide equivalent controls. Clicking a distant object gives a proximity prompt. Choice objects use equal visual emphasis. Accepted steps briefly mark the object and update the code and state together. An incorrect commit pauses the room for a short reasoning check and a concrete preview. Retry moves focus back to the room at the same step. Pause, Help and Restart use accessible dialogs. Reduced motion uses immediate grid and prop transitions.

@@ -1,0 +1,42 @@
+# MindTrace
+
+MindTrace is a browser puzzle adventure for introductory C++. Walk through a program one decision at a time, check the live state, and use contextual feedback to recover from a mistaken step.
+
+## Play locally
+
+Use Node 22.24.0 (see [.nvmrc](.nvmrc)).
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the URL printed by Vite, normally `http://localhost:5173/ConstructED/`. Choose **Loopwood Forest** to trace a `for` loop through the body gate, accumulator chest, update stones and exit. Choose **Recursive Depths** to trace `f(3)` through its base case and return the values to their callers.
+
+Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Sound starts muted.
+
+## Verification
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser suite serves the production build. Use `npm run preview` to serve it for manual play. The default Pages base is `/ConstructED/`, matching this repository. Set `MINDTRACE_BASE=/` at build time for a root-site deployment. The repository includes a Pages workflow. This milestone was verified locally.
+
+## Implementation
+
+- `src/engine` computes bounded C++ execution traces in pure TypeScript.
+- `src/session` accepts committed actions, checks run and decision revisions, and owns progress, assistance and diagnostic evidence.
+- `src/game` uses one Phaser scene for grid movement, collision, object interaction and feedback across both rooms.
+- React renders the world picker, code, live state and equivalent controls. The canvas and the action buttons submit through the same session controller.
+
+The milestone ships one authored challenge per topic. The engine tests cover additional supported inputs. Decisions can reveal possible misconceptions and lead to an explanation and retry in the same room. This milestone defers additional variants, adaptive progression, transfer assessment, mastery reporting, pointer gameplay, question import and progress export. Only the sound preference persists locally.
+
+[World selection](docs/screenshots/worlds.png) · [Loopwood Forest](docs/screenshots/loopwood.png) · [Recursive Depths](docs/screenshots/recursion.png) · [Boundary repair](docs/screenshots/loopwood-repair.png) · [Narrow screen](docs/screenshots/narrow.png)
+
+[Build specification](BUILD.md) · [Design system](DESIGN.md) · [Asset manifest](docs/ASSET_MANIFEST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Milestone verification](docs/EVALUATION.md)
