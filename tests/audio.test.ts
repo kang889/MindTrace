@@ -29,7 +29,11 @@ vi.mock('howler', () => ({
     state() { return this.status }
     load() { this.status = 'loading' }
     finishLoad() { this.status = 'loaded'; this.options.onload?.(1) }
-    start = vi.fn(() => { this.playingNow = true; this.options.onplay?.(1); return 1 })
+    start = vi.fn(() => {
+      this.playingNow = true
+      setTimeout(() => this.options.onplay?.(1), 0)
+      return 1
+    })
     play = this.start
     playing() { return this.playingNow }
     volume(gain?: number) { if (gain !== undefined) this.gain = gain; return this.gain }
@@ -72,6 +76,7 @@ test('keeps one track through ordinary play, fades during feedback, and stops im
   audio.activate()
   const track = clips[0]
   track.finishLoad()
+  vi.advanceTimersByTime(0)
   expect(track.fade).toHaveBeenLastCalledWith(0, 0.15, 400)
   audio.setRoom(path, roomScene('loops', 'play', false))
   expect(track.fade).toHaveBeenCalledTimes(1)
@@ -86,6 +91,7 @@ test('keeps one track through ordinary play, fades during feedback, and stops im
   vi.advanceTimersByTime(400)
   expect(track.pause).toHaveBeenCalledOnce()
   audio.setRoom(path, roomScene('loops', 'retry', false))
+  vi.advanceTimersByTime(0)
   expect(track.start).toHaveBeenCalledTimes(2)
   expect(track.fade).toHaveBeenLastCalledWith(0, 0.15, 400)
   audio.setRoom(path, roomScene('loops', 'complete', false))
@@ -110,6 +116,7 @@ test('cancels pending loads on mute or navigation and serializes soundtrack chan
   audio.setPreferences(enabled)
   const menu = clips[1]
   menu.finishLoad()
+  vi.advanceTimersByTime(0)
   audio.setRoom('/play/recursion', roomScene('recursion', 'play', false))
   audio.setRoute('/play/recursion')
   expect(clips).toHaveLength(2)
@@ -122,6 +129,28 @@ test('cancels pending loads on mute or navigation and serializes soundtrack chan
   audio.setRoute('/transfer/recursion')
   audio.setForeground(true)
   expect(clips).toHaveLength(3)
+})
+
+test('keeps a soundtrack across focus changes during loading and playback startup', () => {
+  const path = '/play/loops'
+  audio.setRoute(path)
+  audio.setRoom(path, roomScene('loops', 'orient', false))
+  audio.activate()
+  const track = clips[0]
+  audio.setForeground(false)
+  track.finishLoad()
+  expect(track.start).not.toHaveBeenCalled()
+  audio.setForeground(true)
+  expect(clips).toHaveLength(1)
+  expect(track.start).toHaveBeenCalledOnce()
+  audio.setForeground(false)
+  vi.advanceTimersByTime(0)
+  expect(track.pause).toHaveBeenCalledOnce()
+  expect(track.fade).not.toHaveBeenCalled()
+  audio.setForeground(true)
+  vi.advanceTimersByTime(0)
+  expect(clips).toHaveLength(1)
+  expect(track.fade).toHaveBeenCalledExactlyOnceWith(0, 0.15, 400)
 })
 
 test('only actual completed independent runs can cue a single celebration', () => {

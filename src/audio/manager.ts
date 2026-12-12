@@ -118,7 +118,6 @@ export class AudioManager {
     if (!this.active || this.blockedPlayback) return
     if (!this.foreground) {
       if (this.music?.started) this.pauseMusic(this.music)
-      else this.dropMusic()
       return
     }
 
@@ -141,14 +140,18 @@ export class AudioManager {
       this.music.started = false
       this.music.id = this.music.sound.play(this.music.id)
     }
-    this.ramp(this.music, target.gain)
+    if (this.music.started) this.ramp(this.music, target.gain)
   }
 
   private loadMusic(track: Track) {
     const sound = new Howl({
       src: [asset(track)], volume: 0, loop: true, preload: false,
       onload: () => { if (this.music?.sound === sound) this.update() },
-      onplay: () => { if (this.music?.sound === sound) this.music.started = true },
+      onplay: (id) => {
+        if (this.music?.sound !== sound || this.music.id !== id) return
+        this.music.started = true
+        this.update()
+      },
       onloaderror: () => {
         if (this.music?.sound !== sound) return
         this.failed.add(track)

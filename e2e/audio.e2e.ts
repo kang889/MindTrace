@@ -58,6 +58,14 @@ test('A01–A04 lazy audio follows menu, both worlds, focus, repair and keyboard
   await expect(effects).toBeChecked()
   await expect(page.getByRole('slider', { name: 'Sound effects volume' })).toHaveValue('99')
 
+  // Switch focus while the first soundtrack request is still in flight.
+  await page.route('**/assets/audio/loops.mp3', async (route) => {
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event('blur'))
+      window.dispatchEvent(new Event('focus'))
+    })
+    await route.continue()
+  }, { times: 1 })
   await page.getByRole('link', { name: 'Enter Loopwood Forest' }).click()
   await page.getByRole('link', { name: 'Start Basic For Loops' }).click()
   await expect.poll(async () => (await probe(page)).ramps.at(-1)).toBeCloseTo(0.1485)
