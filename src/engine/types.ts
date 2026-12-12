@@ -1,8 +1,16 @@
 export type Topic = 'loops' | 'recursion'
 export type Skill = 'L_BOUND' | 'L_STOP' | 'L_UPDATE' | 'L_ACCUM'
+  | 'L_WHILE_CHECK' | 'L_DO_FLOW'
   | 'R_BASE' | 'R_CALL' | 'R_RETURN' | 'R_LIFO'
+export type TrialId = string
+export type SourceSpan = { startByte: number; endByte: number; startLine: number; endLine: number }
+export type TrialRequest =
+  | { kind: 'curated'; trialId: TrialId; seed: number }
+  | { kind: 'question-derived'; trialId: TrialId; seed: number; sourceRef: string; sourceSpans: readonly SourceSpan[]
+    fidelity: 'concept-practice' | 'exact-supported'; validatedConfig?: LevelConfig }
 
 interface Base {
+  trialId?: TrialId
   schemaVersion: 1
   templateId: string
   variantId: string
@@ -14,6 +22,7 @@ interface Base {
 export type Comparator = '<' | '<=' | '>' | '>='
 export type LoopConfig = Base & {
   topic: 'loops'
+  kind?: 'for' | 'while' | 'do-while'
   start: number
   bound: number
   compare: Comparator
@@ -30,7 +39,7 @@ export type RecursionConfig = Base & {
 export type LevelConfig = LoopConfig | RecursionConfig
 export type LoopState = {
   topic: 'loops'
-  phase: 'CHECK' | 'BODY' | 'UPDATE' | 'DONE'
+  phase: 'FIRST_BODY' | 'CHECK' | 'BODY' | 'UPDATE' | 'DONE'
   i: number
   sum: number
   iterations: number

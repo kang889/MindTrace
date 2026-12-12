@@ -4,6 +4,8 @@ type PreviewValue = { label: string; value: string | number }
 
 export function repairPreview({ state, next, decision }: Step): [PreviewValue, PreviewValue] {
   if (state.topic === 'loops' && next.topic === 'loops') {
+    if (state.phase === 'FIRST_BODY') return [{ label: 'First operation', value: 'Run the body' },
+      { label: 'Condition check', value: 'After the body and update' }]
     if (state.phase === 'BODY') return [{ label: 'Previous sum', value: state.sum }, { label: 'New sum', value: next.sum }]
     if (state.phase === 'UPDATE') return [{ label: 'Current i', value: state.i }, { label: 'Next i', value: next.i }]
     const runs = decision.expectedChoiceId === 'body'

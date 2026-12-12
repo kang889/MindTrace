@@ -2,6 +2,7 @@ import type { Choice, Decision, Skill, Step, Topic } from '../engine/types'
 
 export const skillNames: Record<Skill, string> = {
   L_BOUND: 'Loop boundaries', L_STOP: 'Loop termination', L_UPDATE: 'Counter updates', L_ACCUM: 'Accumulation',
+  L_WHILE_CHECK: 'While entry check', L_DO_FLOW: 'Do-while execution order',
   R_BASE: 'Base cases', R_CALL: 'Child arguments', R_RETURN: 'Return expressions', R_LIFO: 'Return order',
 }
 
@@ -16,7 +17,13 @@ export const misconceptionNames: Record<string, string> = {
   'L_STOP.BODY_AFTER_FALSE': 'Stopping on a false condition',
   'L_UPDATE.ASSUME_UNIT': 'Updates with a non-unit step',
   'L_UPDATE.UNCHANGED': 'Applying the counter update',
+  'L_UPDATE.WRONG_DIRECTION': 'Moving the counter in the correct direction',
   'L_ACCUM.OVERWRITE': 'Keeping the previous sum',
+  'L_WHILE.BODY_BEFORE_CHECK': 'Checking before the first while iteration',
+  'L_WHILE.SKIP_UPDATE': 'Updating i before checking while again',
+  'L_DO.SKIP_FIRST_BODY': 'Running the first do-while body',
+  'L_DO.PREMATURE_EXIT': 'Continuing after a true do-while check',
+  'L_DO.CHECK_BEFORE_UPDATE': 'Updating i before the do-while condition',
   'R_BASE.EARLY_STOP': 'Checking the base condition before returning',
   'R_BASE.MISSED': 'Choosing the base case',
   'R_CALL.UNCHANGED_ARG': 'Changing the child argument',
@@ -55,9 +62,15 @@ const rules = [
   rule('L_BOUND.EXCLUSIVE_AS_INCLUSIVE', 'L_BOUND', 'L-EXCLUSIVE', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),
   rule('L_STOP.BODY_AFTER_FALSE', 'L_STOP', 'L-BOUND-REPAIR', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),
   rule('L_UPDATE.ASSUME_UNIT', 'L_UPDATE', 'L-STEP2', ({ state, next }) => state.topic === 'loops' && state.phase === 'UPDATE'
-    && next.topic === 'loops' && next.i !== state.i + 1, (answer) => answer === 1),
+    && next.topic === 'loops' && Math.abs(next.i - state.i) !== 1, (answer) => answer === 1),
   rule('L_UPDATE.UNCHANGED', 'L_UPDATE', 'L-ENTRY', ({ state }) => state.phase === 'UPDATE', (answer, count) => answer === count - 1),
+  rule('L_UPDATE.WRONG_DIRECTION', 'L_UPDATE', 'L-STEP2', ({ state }) => state.phase === 'UPDATE', (answer) => answer === 2),
   rule('L_ACCUM.OVERWRITE', 'L_ACCUM', 'L-ACCUM', ({ state }) => state.topic === 'loops' && state.phase === 'BODY' && state.sum !== 0),
+  rule('L_WHILE.BODY_BEFORE_CHECK', 'L_WHILE_CHECK', 'L-WHILE', ({ state }) => state.phase === 'CHECK'),
+  rule('L_WHILE.SKIP_UPDATE', 'L_UPDATE', 'L-WHILE', ({ state }) => state.phase === 'UPDATE', (answer) => answer === 1),
+  rule('L_DO.SKIP_FIRST_BODY', 'L_DO_FLOW', 'L-DO-WHILE', ({ state }) => state.phase === 'FIRST_BODY'),
+  rule('L_DO.PREMATURE_EXIT', 'L_DO_FLOW', 'L-DO-WHILE', ({ state }) => state.phase === 'CHECK'),
+  rule('L_DO.CHECK_BEFORE_UPDATE', 'L_UPDATE', 'L-DO-WHILE', ({ state }) => state.phase === 'UPDATE', (answer) => answer === 1),
   rule('R_BASE.MISSED', 'R_BASE', 'R-SIMILAR', ({ state }) => state.phase === 'ENTER'),
   rule('R_CALL.UNCHANGED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 1),
   rule('R_CALL.INCREASED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 2),

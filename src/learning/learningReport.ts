@@ -1,9 +1,10 @@
 import type { Skill } from '../engine/types'
+import { defaultTrial, getTrial } from '../engine/concepts/registry'
 import { assessmentReview } from './assessment'
 import { cumulativeEvidence } from './diagnose'
 import { reportPatterns } from './mastery'
 import type { LearningReport } from './mastery'
-import { misconceptionNames, topicSkills } from './misconceptions'
+import { misconceptionNames } from './misconceptions'
 
 export const conceptStatusLabels = {
   understanding_demonstrated: 'Understanding demonstrated',
@@ -16,12 +17,14 @@ type ConceptSummary = { skill: Skill; status: ConceptStatus; current?: string; h
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
-export function summarizeLearningReport(report: LearningReport, previous: readonly LearningReport[] = []) {
+export function summarizeLearningReport(report: LearningReport, records: readonly LearningReport[] = []) {
+  const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
+  const previous = records.filter((entry) => entry.topic === report.topic && (entry.trialId ?? defaultTrial(entry.topic).id) === trial.id)
   const review = report.completed && report.assessment ? assessmentReview(report.topic, report.assessment) : []
   const freshReview = review.filter(({ fresh }) => fresh)
   const cumulative = cumulativeEvidence(report.topic, previous, report.runId, report.evidence)
   const patterns = cumulative.length ? reportPatterns(report.topic, cumulative) : report.patterns
-  const concepts = topicSkills[report.topic].map((skill): ConceptSummary => {
+  const concepts = trial.skills.map((skill): ConceptSummary => {
     const evidence = cumulative.filter((item) => item.skill === skill)
     const direct = freshReview.filter(({ primary }) => primary === skill)
     const missed = direct.some(({ correct }) => !correct)

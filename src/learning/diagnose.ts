@@ -114,7 +114,7 @@ export function cumulativeEvidence(topic: Topic, archived: readonly EvidenceCycl
   return [...evidence.values()]
 }
 
-export function inspectEvidence(topic: Topic, history: readonly Evidence[]) {
+export function inspectEvidence(topic: Topic, history: readonly Evidence[], skills: readonly Skill[] = topicSkills[topic]) {
   type Candidate = {
     gap: Gap; contexts: Set<string>; ids: string[]; first: number; supported: boolean; error: boolean; observations: Evidence[]
   }
@@ -175,7 +175,7 @@ export function inspectEvidence(topic: Topic, history: readonly Evidence[]) {
     gap.mistakeTag ? supported || contexts.size >= 2 ? 0 : 1 : error ? 2 : 3
   const gaps = [...open.values()].sort((a, b) =>
     priority(a) - priority(b) || b.contexts.size - a.contexts.size
-    || topicSkills[topic].indexOf(a.gap.skill) - topicSkills[topic].indexOf(b.gap.skill) || a.first - b.first,
+    || skills.indexOf(a.gap.skill) - skills.indexOf(b.gap.skill) || a.first - b.first,
   ).map((candidate) => ({
     ...candidate.gap, sourceIds: candidate.ids,
     contexts: [...candidate.contexts],
@@ -184,13 +184,13 @@ export function inspectEvidence(topic: Topic, history: readonly Evidence[]) {
   return { gaps, resolved }
 }
 
-export function rankGaps(topic: Topic, history: readonly Evidence[]) {
-  return inspectEvidence(topic, history).gaps
+export function rankGaps(topic: Topic, history: readonly Evidence[], skills?: readonly Skill[]) {
+  return inspectEvidence(topic, history, skills).gaps
 }
 
-export function learnerSnapshot(topic: Topic, history: readonly Evidence[]) {
-  const { gaps, resolved } = inspectEvidence(topic, history)
-  const targets = new Map<string, Gap>(topicSkills[topic].map((skill) => [skill, { skill }]))
+export function learnerSnapshot(topic: Topic, history: readonly Evidence[], skills: readonly Skill[] = topicSkills[topic]) {
+  const { gaps, resolved } = inspectEvidence(topic, history, skills)
+  const targets = new Map<string, Gap>(skills.map((skill) => [skill, { skill }]))
   for (const { skill, mistakeTag } of history) if (mistakeTag) targets.set(mistakeTag, { skill, mistakeTag })
   return [...targets].map(([key, target]) => {
     const evidence = history.filter(({ skill, mistakeTag }) => skill === target.skill && (!target.mistakeTag || mistakeTag === target.mistakeTag))

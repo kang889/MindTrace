@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { createHashRouter, Link, RouterProvider } from 'react-router-dom'
 import Topics from '../pages/Topics'
+import Trials from '../pages/Trials'
 
 const Play = lazy(() => import('../pages/Play'))
 const Journey = lazy(() => import('./Journey'))
@@ -15,13 +16,14 @@ function Unavailable({ failed = false }: { failed?: boolean }) {
 const router = createHashRouter([
   { path: '/', element: <Topics /> },
   { path: '/topics', element: <Topics /> },
+  { path: '/trials/:topic', element: <Trials /> },
   {
     element: <Suspense fallback={<main className="content-width unavailable" role="status">Opening MindTrace…</main>}><Journey /></Suspense>,
     errorElement: <Unavailable failed />,
     children: [
-      { path: '/play/:topic', element: <Play /> },
-      { path: '/transfer/:topic', element: <Transfer /> },
-      { path: '/results/:topic', element: <Results /> },
+      { path: '/play/:topic/:trialId?', element: <Play /> },
+      { path: '/transfer/:topic/:trialId?', element: <Transfer /> },
+      { path: '/results/:topic/:trialId?', element: <Results /> },
     ],
   },
   { path: '*', element: <Unavailable /> },

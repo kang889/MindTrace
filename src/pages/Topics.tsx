@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { worlds } from '../content/worlds'
 import { readProgress } from '../storage/progress'
+import { trialPath, trialPicker } from '../app/trialPaths'
 
 export default function Topics() {
   const location = useLocation()
@@ -21,18 +22,18 @@ export default function Topics() {
         <div className="section-rule"><h2 id="world-heading">Choose a world</h2><span aria-hidden="true" /></div>
         <div className="world-grid">
           {Object.values(worlds).map((world) => (
-            <Link to={`/play/${world.topic}`} className={`world-link theme-${world.topic}`} key={world.topic} aria-label={`Enter ${world.name}`}>
+            <Link to={trialPicker(world.topic)} className={`world-link theme-${world.topic}`} key={world.topic} aria-label={`Enter ${world.name}`}>
               <img className="world-art" src={`${import.meta.env.BASE_URL}assets/${world.folder}/preview.png`} width="320" height="192" alt="" />
               <div className="world-details">
                 <div><h3>{world.name}</h3><p>{world.description}</p></div>
-                <span className="world-cta">Enter world <span aria-hidden="true">→</span></span>
+                <span className="world-cta">Choose a trial <span aria-hidden="true">→</span></span>
               </div>
             </Link>
           ))}
         </div>
       </section>
       <footer className="topics-footer"><span>Introductory C++</span>
-        {data.reports[0] && <Link to={`/results/${data.reports[0].topic}`}>Latest learning report</Link>}
+        {data.reports[0] && <Link to={trialPath('results', data.reports[0].topic, data.reports[0].trialId)}>Latest learning report</Link>}
         <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Art by Pixel-Boy &amp; AAA</a>
       </footer>
     </main>

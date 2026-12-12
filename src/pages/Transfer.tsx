@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
+import { trialPath } from '../app/trialPaths'
 import { CodePanel } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
 import { LearningProgress } from '../components/LearningProgress'
 import { worlds } from '../content/worlds'
+import { trialForConfig } from '../engine/concepts/registry'
 import { activeQuestion } from '../learning/assessment'
 
 export default function Transfer() {
   const { session, dispatch, abandon, recordAssessmentExposure } = useJourney()
   const navigate = useNavigate()
   const topic = session.program.config.topic
+  const trial = trialForConfig(session.program.config)
   const assessment = session.assessment
   const index = assessment?.answers.length ?? 0
   const question = assessment && activeQuestion(assessment)
@@ -21,15 +24,15 @@ export default function Transfer() {
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     session.phase === 'transfer' && currentLocation.pathname !== nextLocation.pathname)
   useEffect(() => {
-    if (session.phase === 'results') void navigate(`/results/${topic}`, { replace: true })
-  }, [session.phase, navigate, topic])
+    if (session.phase === 'results') void navigate(trialPath('results', topic, trial.id), { replace: true })
+  }, [session.phase, navigate, topic, trial.id])
   useEffect(() => { heading.current?.focus({ preventScroll: index === 0 }) }, [index])
   useEffect(() => {
     if (displayedSignature && displayedItem) recordAssessmentExposure(displayedSignature, displayedItem)
   }, [displayedSignature, displayedItem, recordAssessmentExposure])
 
   if (session.phase === 'results') return <main className="content-width unavailable" role="status">Opening learning report…</main>
-  if (session.phase !== 'transfer' || !assessment) return <Navigate to={`/play/${topic}`} replace />
+  if (session.phase !== 'transfer' || !assessment) return <Navigate to={trialPath('play', topic, trial.id)} replace />
   if (!question) return <main className={`study study-transfer content-width theme-${topic}`}>
     <header className="study-header">
       <LearningProgress stage="Assessment" />
@@ -45,7 +48,7 @@ export default function Transfer() {
       <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
       <LearningProgress stage="Assessment" />
       <h1 ref={heading} tabIndex={-1}>Final assessment <span className="study-counter">{index + 1} of 3</span></h1>
-      <p>{worlds[topic].name} · {assessment.items.every(({ fresh }) => fresh) ? 'Three new C++ questions' : 'Includes previously seen questions'}</p>
+      <p>{worlds[topic].name} · {trial.title} · {assessment.items.every(({ fresh }) => fresh) ? 'Three new C++ questions' : 'Includes previously seen questions'}</p>
       {!question.fresh && <p>This question is familiar and counts as practice.</p>}
     </header>
     <div className="question-layout">

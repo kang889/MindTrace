@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { worlds } from '../content/worlds'
+import { trialPicker } from '../app/trialPaths'
+import { trialForConfig } from '../engine/concepts/registry'
 import { describeDiscovery, describePractice } from '../learning/checkpoints'
 import { skillNames } from '../learning/misconceptions'
 import type { Session } from '../session/controller'
@@ -18,16 +20,17 @@ const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 export function Checkpoint({ session, startPractice, startAssessment, practiseAgain, storageFailed }: Props) {
   const { topic } = session.program.config
   const world = worlds[topic]
+  const trial = trialForConfig(session.program.config)
   const practiced = session.practice === 'completed'
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [])
 
   return <main className={`study checkpoint content-width theme-${topic}`}>
     <header className="study-header">
-      <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
+      <Link className="back-link" to={trialPicker(topic)}><span aria-hidden="true">←</span> Trials</Link>
       <LearningProgress stage={practiced ? 'Practise' : 'Discover'} />
       <h1 ref={heading} tabIndex={-1}>{practiced ? 'Practice checkpoint' : 'Discovery checkpoint'}</h1>
-      <p>{world.name} · Challenge {practiced ? '2' : '1'} of 2 complete</p>
+      <p>{world.name} · {trial.title} · Challenge {practiced ? '2' : '1'} of 2 complete</p>
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save progress. Keep this tab open to export your evidence from the report.</p>}
     <div className="checkpoint-layout">

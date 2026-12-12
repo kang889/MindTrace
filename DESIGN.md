@@ -6,6 +6,8 @@
 
 MindTrace opens on a world selection screen illustrated with the two playable rooms. Inside a world, the room takes the left side of the screen and the execution trace sits on its right. The selected line, its live values and the active props describe the same operation. The Minish Cap informs puzzle geography, Pokémon Emerald informs the four-direction grid and fixed camera, and CrossCode informs the brief physical response of a prop to an action.
 
+After world selection, the trial picker shows one list of concept links and the existing world preview. The links name their concepts and describe the operation the learner will trace. At narrow widths the preview follows the list. The picker focuses its heading on arrival and uses the shared focus ring on trial links.
+
 ## Typography
 
 Use system UI for headings, controls and explanations. Use a bundled pixel face for the wordmark only. Use `ui-monospace, Consolas, monospace` for code and live values. Body and code are 14–16 px, with at least 13 px code on compact screens. Use 24–32 px world titles, 20–24 px panel titles and tabular numerals in the state inspector. Code stays selectable and has numbered lines, syntax colours and a full-width current-line highlight.

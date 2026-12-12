@@ -24,7 +24,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
-**12 December 2026 — Concept Trial System (approved, implementation pending).** Separate world presentation from programming concepts. Keep Adaptive Engine V2 and reuse existing maps, sprites and scenes. Next milestone: register existing trials, add advanced for, while and do-while. Break/continue, bounded nested loops, My Learning, Pointers and browser-local Question-to-Trial Engine are later extensions. Section 24 is normative; no import feature in the core milestone.
+**12 December 2026 — Concept Trial System.** The Concept Registry separates world presentation from trial semantics. Loopwood offers Basic For, Advanced For, While and Do-While. Recursive Depths offers Basic Recursion. Section 24 governs trial scope and the typed request boundary. See [trial verification](docs/EVALUATION.md#concept-trial-system).
 
 **12 December 2026 — Adaptive Engine V2.** Preserve two challenges per cycle, optional replay, three final assessment questions, existing worlds and S$0 runtime. Supersede current-entry-only targeting, selected-target-only verification and fixed A/B product assessment with cumulative evidence, unresolved-gap selection, discriminating generation, continuous verification and personalised assessment. See §23 for the contract and [V2 verification](docs/EVALUATION.md#adaptive-engine-v2).
 
@@ -1136,7 +1136,7 @@ Run lint, strict typecheck, unit/integration tests, independent answer-key check
 
 ## 24. Concept Trial System and future Question-to-Trial Engine — normative amendment
 
-**Status:** Approved architecture; implementation pending. Supersedes conflicting world-only routing, scope and implementation priorities in earlier sections. Preserve Adaptive Engine V2, all unrelated educational, privacy, art and release requirements, and zero required runtime cost. The repository reports 74 unit/integration tests and 17 browser tests for V2; these are not independently rerun or educational efficacy evidence.
+**Status.** Implemented for the five core trials. Supersedes conflicting world-only routing, scope and implementation priorities in earlier sections. Adaptive Engine V2 continues to govern practice selection and assessment within a trial. See [verification](docs/EVALUATION.md#concept-trial-system) for recorded results.
 
 ### 24.1 Objective and trial catalogue
 

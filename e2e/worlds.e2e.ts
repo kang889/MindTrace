@@ -24,6 +24,7 @@ async function keyAction(page: Page, name: string) {
 async function enter(page: Page, name: string) {
   await page.goto('./')
   await page.getByRole('link', { name: `Enter ${name}` }).click()
+  await page.getByRole('link', { name: name === 'Loopwood Forest' ? 'Start Basic For Loops' : 'Start Basic Recursion' }).click()
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   await expect(page.locator('canvas')).toBeVisible()
   await expect(page.locator('.prop-label')).toHaveText('Read the sign')
@@ -124,7 +125,7 @@ test('narrow layout keeps controls available and guards leaving a live run', asy
   await expect(page.getByRole('dialog', { name: 'Game paused' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await page.getByRole('link', { name: 'Worlds' }).click()
+  await page.getByRole('link', { name: 'Trials' }).click()
   await expect(page.getByRole('dialog', { name: 'Leave this world?' })).toBeVisible()
   await action(page, 'Keep playing')
   await expect(page.getByText('Step 1 of 10')).toBeVisible()

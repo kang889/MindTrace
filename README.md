@@ -11,11 +11,11 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, normally `http://localhost:5173/ConstructED/`. Choose **Loopwood Forest** to trace a `for` loop through the body gate, accumulator chest, update stones and exit. Choose **Recursive Depths** to trace `f(3)` through its base case and return the values to their callers.
+Open the URL printed by Vite, normally `http://localhost:5173/ConstructED/`. Choose a world, then a trial. **Loopwood Forest** offers Basic For, Advanced For, While and Do-While Loops in the same forest room. **Recursive Depths** offers Basic Recursion.
 
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Sound starts muted.
 
-Each world starts with a discovery challenge and an adaptive practice challenge. The practice checkpoint lets you start the three-question C++ assessment or practise again with fresh traces in the same world. Cycle records and question history are saved in this browser. The learning report can also be exported as JSON.
+Each trial starts with a discovery challenge and an adaptive practice challenge. The practice checkpoint lets you start the three-question C++ assessment or practise again with fresh traces in the same trial. Cycle records and question history are saved in this browser. The learning report can also be exported as JSON.
 
 ## Verification
 
@@ -33,6 +33,7 @@ The browser suite serves the production build. Use `npm run preview` to serve it
 ## Implementation
 
 - `src/engine` computes bounded C++ execution traces in pure TypeScript.
+- `src/engine/concepts` registers trial entry, config validation, practice candidates, applicable skills and assessment content.
 - `src/session` accepts committed actions, checks revisions and owns the two-challenge lifecycle and evidence log.
 - `src/learning` defines misconception rules, ranks unresolved evidence, selects one equivalent practice trace, and grades held-out questions.
 - `src/game` uses one Phaser scene for grid movement, collision, object interaction and feedback across both rooms.

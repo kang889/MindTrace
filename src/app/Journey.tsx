@@ -1,11 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react'
-import { matchPath, Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
 import { isTopic } from '../content/worlds'
 import { signature } from '../engine/signature'
-import type { Topic } from '../engine/types'
+import type { Topic, TrialId } from '../engine/types'
+import { defaultTrial, getTrial } from '../engine/concepts/registry'
 import { createSession, makeReport, reduceSession } from '../session/controller'
 import type { Command, Session } from '../session/controller'
 import { readProgress, rememberAssessmentItem, rememberVariant, saveReport } from '../storage/progress'
+import { trialPicker } from './trialPaths'
 
 type Run = {
   session: Session
@@ -31,11 +33,11 @@ function newRunId(seed: number) {
   return globalThis.crypto?.randomUUID?.() ?? `run-${seed}-${performance.now()}`
 }
 
-function ActiveJourney({ topic }: { topic: Topic }) {
+function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
   const { pathname } = useLocation()
   const [session, dispatch] = useReducer(reduceSession, topic, (value) => {
     const { runId, seed, options } = runParameters(value)
-    return createSession(value, runId, seed, options)
+    return createSession({ kind: 'curated', trialId, seed }, runId, 0, options)
   })
   const [storageFailed, setStorageFailed] = useState(false)
   const start = useRef(performance.now())
@@ -91,8 +93,9 @@ export function useJourney() {
 }
 
 export default function Journey() {
-  const { pathname } = useLocation()
-  const topic = matchPath('/:stage/:topic', pathname)?.params.topic
-  return isTopic(topic) ? <ActiveJourney key={topic} topic={topic} />
-    : <Navigate to="/topics" replace state={{ unavailable: true }} />
+  const { topic, trialId } = useParams()
+  if (!isTopic(topic)) return <Navigate to="/topics" replace state={{ unavailable: true }} />
+  const trial = trialId === undefined ? defaultTrial(topic) : getTrial(trialId)
+  return trial?.world === topic ? <ActiveJourney key={trial.id} topic={topic} trialId={trial.id} />
+    : <Navigate to={trialPicker(topic)} replace state={{ unavailable: true }} />
 }

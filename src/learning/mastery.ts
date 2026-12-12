@@ -1,4 +1,5 @@
-import type { Skill, Topic } from '../engine/types'
+import type { Skill, Topic, TrialId } from '../engine/types'
+import { defaultTrial } from '../engine/concepts/registry'
 import type { RoomSummary } from './adaptive'
 import { assessmentReview } from './assessment'
 import type { Assessment } from './assessment'
@@ -11,7 +12,8 @@ export type SkillStatus = 'not_assessed' | 'needs_practice' | 'practised_with_he
 export type SkillRecord = { skill: Skill; status: SkillStatus }
 type LearningDecision = { skill: Skill; correct: boolean; attempt: number; assisted: boolean; meaningful: boolean }
 
-export function trackSkills(topic: Topic, decisions: readonly LearningDecision[], assessment?: Assessment): SkillRecord[] {
+export function trackSkills(topic: Topic, decisions: readonly LearningDecision[], assessment?: Assessment,
+  skills: readonly Skill[] = topicSkills[topic]): SkillRecord[] {
   const statuses = new Map<Skill, SkillStatus>()
   for (const decision of decisions) {
     if (!decision.meaningful) continue
@@ -22,12 +24,12 @@ export function trackSkills(topic: Topic, decisions: readonly LearningDecision[]
   }
   if (assessment) {
     const review = assessmentReview(topic, assessment).filter(({ fresh }) => fresh)
-    for (const skill of topicSkills[topic]) {
+    for (const skill of skills) {
       const direct = review.filter((item) => item.primary === skill)
       if (direct.length) statuses.set(skill, direct.every(({ correct }) => correct) ? 'transfer_demonstrated' : 'needs_practice')
     }
   }
-  return topicSkills[topic].map((skill) => ({ skill, status: statuses.get(skill) ?? 'not_assessed' }))
+  return skills.map((skill) => ({ skill, status: statuses.get(skill) ?? 'not_assessed' }))
 }
 
 export type PatternResult = {
@@ -62,6 +64,8 @@ export type LearningReport = {
   contentVersion: 1 | 2
   policyVersion: PolicyVersion
   runId: string
+  trialId?: TrialId
+  trialVersion?: number
   chainId?: string
   previousRunId?: string
   topic: Topic
@@ -80,6 +84,7 @@ export type SessionEvent = {
   schemaVersion: 1 | 2
   policyVersion: PolicyVersion
   runId: string
+  trialId?: TrialId
   topic: Topic
   variantId: string
   seed: number
@@ -91,7 +96,9 @@ export type SessionEvent = {
 }
 
 export function linkedPracticeCycles(report: LearningReport, records: readonly LearningReport[]) {
-  const byId = new Map(records.filter(({ topic }) => topic === report.topic).map((record) => [record.runId, record]))
+  const trialId = report.trialId ?? defaultTrial(report.topic).id
+  const byId = new Map(records.filter((record) => record.topic === report.topic
+    && (record.trialId ?? defaultTrial(record.topic).id) === trialId).map((record) => [record.runId, record]))
   byId.delete(report.runId)
   const cycles: LearningReport[] = []
   for (let id = report.previousRunId; id;) {

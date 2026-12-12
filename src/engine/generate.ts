@@ -1,9 +1,8 @@
-import { buildLoop } from './loops'
-import { buildRecursion } from './recursion'
 import type { LevelConfig } from './types'
 import { validateConfig } from './validate'
+import { trialForConfig } from './concepts/registry'
 
 export function buildProgram(config: LevelConfig) {
   validateConfig(config)
-  return config.topic === 'loops' ? buildLoop(config) : buildRecursion(config)
+  return trialForConfig(config).build(config)
 }

@@ -1,9 +1,10 @@
 import type { Skill } from '../engine/types'
+import { trialForConfig } from '../engine/concepts/registry'
 import { learnerEvidence } from '../session/controller'
 import type { Session } from '../session/controller'
 import { gapKey } from './diagnose'
 import { reportPatterns } from './mastery'
-import { misconceptionNames, skillNames, topicSkills } from './misconceptions'
+import { misconceptionNames, skillNames } from './misconceptions'
 
 const namePattern = ({ skill, mistakeTag }: { skill: Skill; mistakeTag?: string }) =>
   mistakeTag && misconceptionNames[mistakeTag] || skillNames[skill]
@@ -13,6 +14,8 @@ const skillInAction: Record<Skill, string> = {
   L_STOP: 'deciding when the loop should stop',
   L_UPDATE: 'working out how the counter changes',
   L_ACCUM: 'keeping track of the running total',
+  L_WHILE_CHECK: 'checking the condition before entering the while body',
+  L_DO_FLOW: 'following the order of a do-while loop',
   R_BASE: 'working out when a call stops or what it returns at that point',
   R_CALL: 'working out which value to pass to the next call',
   R_RETURN: 'combining the current call’s value with the smaller call’s result',
@@ -21,14 +24,15 @@ const skillInAction: Record<Skill, string> = {
 
 export function describeDiscovery(session: Session) {
   const topic = session.program.config.topic
+  const { skills } = trialForConfig(session.program.config)
   const cumulative = learnerEvidence(session)
   const mistakes = new Set(reportPatterns(topic, cumulative).filter(({ status }) => status === 'open').map(({ skill }) => skill))
   const currentMistakes = new Set(reportPatterns(topic, session.evidence).filter(({ status }) => status === 'open').map(({ skill }) => skill))
   const helped = new Set(session.history.filter(({ meaningful, assisted }) => meaningful && assisted).map(({ skill }) => skill))
   const independent = new Set(session.history.filter(({ meaningful, assisted, correct, attempt }) =>
     meaningful && !assisted && correct && attempt === 1).map(({ skill }) => skill))
-  const strengths = topicSkills[topic].filter((skill) => independent.has(skill) && !currentMistakes.has(skill) && !helped.has(skill))
-  const difficulties = topicSkills[topic].flatMap((skill) => mistakes.has(skill) ? [currentMistakes.has(skill)
+  const strengths = skills.filter((skill) => independent.has(skill) && !currentMistakes.has(skill) && !helped.has(skill))
+  const difficulties = skills.flatMap((skill) => mistakes.has(skill) ? [currentMistakes.has(skill)
     ? `You had trouble ${skillInAction[skill]}.` : `An earlier cycle showed difficulty ${skillInAction[skill]}.`]
     : helped.has(skill) ? [`You used help with ${skillInAction[skill]}.`] : [])
   const target = session.next?.target?.skill

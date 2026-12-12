@@ -1,4 +1,5 @@
 import { deriveSeed } from '../engine/rng'
+import { trialForConfig } from '../engine/concepts/registry'
 import { generateVariant } from '../engine/variants'
 import type { VariantReason } from '../engine/variants'
 import type { Program } from '../engine/types'
@@ -42,7 +43,9 @@ export function planPractice({
   const entry = rooms[0]
   if (rooms.length !== 1 || entry.reason !== 'initial') return
   const previous = entry.config
-  const ranked = rankGaps(previous.topic, evidence)
+  const trial = trialForConfig(previous)
+  const ranked = rankGaps(previous.topic, evidence, trial.skills).filter(({ skill, mistakeTag }) => trial.skills.includes(skill)
+    && (!previous.trialId || !mistakeTag || trial.misconceptionTags.includes(mistakeTag)))
   const rejected: { target?: string; signature?: string; reason: string }[] = []
   const practiceSeed = deriveSeed(seed, 2)
   for (const target of [...ranked, undefined]) {

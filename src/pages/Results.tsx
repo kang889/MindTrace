@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
+import { trialPath, trialPicker } from '../app/trialPaths'
 import { CodePanel } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
 import { LearningProgress } from '../components/LearningProgress'
 import { worlds } from '../content/worlds'
+import { defaultTrial, getTrial, trialForConfig } from '../engine/concepts/registry'
 import { assessmentReview } from '../learning/assessment'
 import { cumulativeEvidence, learnerSnapshot } from '../learning/diagnose'
 import { skillNames } from '../learning/misconceptions'
@@ -17,6 +19,7 @@ import { clearProgress, readProgress } from '../storage/progress'
 function exportReport(report: LearningReport, records: readonly LearningReport[]) {
   const transfer = report.assessment && report.completed ? assessmentReview(report.topic, report.assessment) : []
   const previousPracticeCycles = linkedPracticeCycles(report, records)
+  const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
   const cycles = [...previousPracticeCycles, report]
   const evidenceSummary = {
     chainId: report.chainId ?? cycles[0].runId,
@@ -27,12 +30,12 @@ function exportReport(report: LearningReport, records: readonly LearningReport[]
     ]))],
     exposedAssessmentSignatures: [...new Set(cycles.flatMap(({ events }) => events.flatMap(({ kind, payload }) =>
       kind === 'assessment_item_displayed' && typeof payload.signature === 'string' ? [payload.signature] : [])))],
-    concepts: learnerSnapshot(report.topic, cumulativeEvidence(report.topic, previousPracticeCycles, report.runId, report.evidence)),
+    concepts: learnerSnapshot(report.topic, cumulativeEvidence(report.topic, previousPracticeCycles, report.runId, report.evidence), trial.skills),
   }
   const download = document.createElement('a')
   const url = URL.createObjectURL(new Blob([JSON.stringify({ ...report, transfer, previousPracticeCycles, evidenceSummary }, null, 2)], { type: 'application/json' }))
   download.href = url
-  download.download = `mindtrace-${report.topic}-${report.seed.toString(16)}.json`
+  download.download = `mindtrace-${trial.id}-${report.seed.toString(16)}.json`
   download.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
@@ -40,15 +43,16 @@ function exportReport(report: LearningReport, records: readonly LearningReport[]
 export default function Results() {
   const { session, restart, storageFailed } = useJourney()
   const topic = session.program.config.topic
+  const trial = trialForConfig(session.program.config)
   const navigate = useNavigate()
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearFailed, setClearFailed] = useState(false)
   const saved = useMemo(() => readProgress(), [])
   const heading = useRef<HTMLHeadingElement>(null)
-  const report = session.phase === 'results' ? makeReport(session) : saved.data.reports.find((attempt) => attempt.topic === topic)
+  const report = session.phase === 'results' ? makeReport(session) : saved.data.reports.find((attempt) => attempt.trialId === trial.id)
   useEffect(() => { heading.current?.focus() }, [])
-  if (session.phase === 'transfer') return <Navigate to={`/transfer/${topic}`} replace />
-  if (!report) return <Navigate to="/topics" replace state={{ noReport: true }} />
+  if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id)} replace />
+  if (!report) return <Navigate to={trialPicker(topic)} replace state={{ noReport: true }} />
 
   const records = [...saved.data.reports, ...session.archivedCycles]
   const previous = linkedPracticeCycles(report, records)
@@ -64,7 +68,7 @@ export default function Results() {
       <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
       <LearningProgress stage={report.assessment ? 'Assessment' : report.rooms.length === 2 ? 'Practise' : 'Discover'} />
       <h1 ref={heading} tabIndex={-1}>Learning report</h1>
-      <p>{worlds[topic].name} · {report.completed ? 'Session complete' : !report.assessment && report.practice === 'completed' ? 'Practice cycle complete' : 'Incomplete session'}</p>
+      <p>{worlds[topic].name} · {trial.title} · {report.completed ? 'Session complete' : !report.assessment && report.practice === 'completed' ? 'Practice cycle complete' : 'Incomplete session'}</p>
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save the report. You can export it now.</p>}
     <section className="report-overview" aria-labelledby="assessment-heading">
@@ -122,7 +126,8 @@ export default function Results() {
       </details>)}
     </section>}
     <div className="button-row report-actions">
-      <Link className="button button-primary" to={`/play/${topic}`} onClick={restart}>Play again</Link>
+      <Link className="button button-primary" to={trialPath('play', topic, trial.id)} onClick={restart}>Play again</Link>
+      <Link className="button" to={trialPicker(topic)}>Choose another trial</Link>
       <Link className="button" to="/topics">Choose another world</Link>
       <button type="button" onClick={() => exportReport(report, records)}>Export my progress</button>
       <button type="button" className="button-quiet" onClick={() => setConfirmClear(true)}>Clear local progress</button>

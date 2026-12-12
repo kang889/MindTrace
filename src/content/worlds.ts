@@ -6,7 +6,7 @@ export const worlds = {
     name: 'Loopwood Forest',
     concept: 'Loops',
     folder: 'loopwood',
-    description: 'Trace a for loop through gates, a chest and update stones.',
+    description: 'Trace for, while and do-while loops through the forest.',
     objective: 'Open the forest exit by tracing the loop to its final sum.',
     inspect: 'Trail sign',
   },

@@ -38,7 +38,9 @@ export function selectAssessment(topic: Topic, seed: number, evidence: readonly 
   const eligible = shuffled(bank.filter((item) => item.topic === topic && !blocked.has(item.signature)
     && Number.isInteger(item.correct) && item.correct >= 0 && item.correct < item.answers.length
     && item.answers.length >= 3 && new Set(item.answers).size === item.answers.length), seed)
-  const gaps = rankGaps(topic, evidence).filter(({ confidence }) => confidence !== 'assistance')
+  const assessedSkills = [...new Set(bank.map(({ primary }) => primary))]
+  const gaps = rankGaps(topic, evidence, assessedSkills).filter(({ confidence, skill }) =>
+    confidence !== 'assistance' && assessedSkills.includes(skill))
   const priorities = [...(recent ? [recent] : []), ...gaps.filter((gap) => !recent || gapKey(gap) !== gapKey(recent))]
   const shown = new Set(evidence.filter(({ kind, meaningful, unassisted, fresh }) => unassisted && meaningful === true && fresh !== false
     && (kind === 'independent_pass' || kind === 'repair_pass' || kind === 'transfer_pass')).map(({ skill }) => skill))

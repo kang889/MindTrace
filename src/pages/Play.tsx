@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useBlocker, useNavigate } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
+import { trialPath, trialPicker } from '../app/trialPaths'
 import { Checkpoint } from '../components/Checkpoint'
 import { CodePanel, StateInspector } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
@@ -9,6 +10,7 @@ import { LearningProgress } from '../components/LearningProgress'
 import { roomFor } from '../content/maps'
 import type { RoomObject } from '../content/maps'
 import { worlds } from '../content/worlds'
+import { trialForConfig } from '../engine/concepts/registry'
 import GameHost from '../game/GameHost'
 import type { GameControls, WorldInteraction } from '../game/bridge'
 import type { Direction } from '../game/world/grid'
@@ -20,6 +22,7 @@ const movement: { direction: Direction; symbol: string }[] = [
   { direction: 'down', symbol: '↓' }, { direction: 'right', symbol: '→' },
 ]
 const phaseLabels = {
+  FIRST_BODY: 'Enter the first do-while body',
   CHECK: 'Check the loop condition', BODY: 'Run the loop body', UPDATE: 'Update the counter',
   ENTER: 'Check the base case', CALL: 'Create a child frame', BASE: 'Read the base return',
   RECEIVER: 'Resume the caller', COMBINE: 'Evaluate the return expression', DONE: 'Execution complete',
@@ -28,6 +31,7 @@ export default function Play() {
   const { session, dispatch, restart: newRun, abandon, practiseAgain, storageFailed } = useJourney()
   const navigate = useNavigate()
   const topic = session.program.config.topic
+  const trial = trialForConfig(session.program.config)
   const [dialog, setDialog] = useState<'pause' | 'help' | 'restart'>()
   const [sound, setSound] = useState(readSound)
   const [nearby, setNearby] = useState<RoomObject>()
@@ -52,9 +56,9 @@ export default function Play() {
 
   useEffect(() => {
     if (session.phase === 'transfer' || session.phase === 'results') {
-      void navigate(`/${session.phase}/${topic}`, { replace: true })
+      void navigate(trialPath(session.phase, topic, trial.id), { replace: true })
     }
-  }, [session.phase, navigate, topic])
+  }, [session.phase, navigate, topic, trial.id])
 
   useEffect(() => {
     document.title = `${world.name} · MindTrace`
@@ -147,7 +151,7 @@ export default function Play() {
       if (event.key === 'Escape' && !event.defaultPrevented && !paused && !completed) setDialog('pause')
     }}>
       <header className="play-header">
-        <div><Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link><h1>{world.name}</h1></div>
+        <div><Link className="back-link" to={trialPicker(topic)}><span aria-hidden="true">←</span> Trials</Link><h1>{world.name}</h1></div>
         <div className="toolbar" aria-label="Game options">
           <button type="button" onClick={() => setDialog('help')}>Help</button>
           <button type="button" onClick={toggleSound} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
@@ -157,7 +161,7 @@ export default function Play() {
       <LearningProgress stage={session.rooms.length ? 'Practise' : 'Discover'} />
       <section className="objective" aria-labelledby="objective-title">
         <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} width={32} height={32} alt="" />
-        <div><h2 id="objective-title">{objective}</h2>{orienting && <p>{world.objective}</p>}</div>
+        <div><h2 id="objective-title">{objective}</h2>{orienting && <p>{trial.description}</p>}</div>
         <p className="objective-progress">
           <span>{orienting ? 'Orientation' : `Step ${session.index + 1} of ${session.program.steps.length}`}</span>
           {!orienting && <span className="challenge-count">Challenge {session.rooms.length + 1} of 2</span>}
@@ -167,7 +171,7 @@ export default function Play() {
         <section className="map-panel" aria-label="Room map">
           <div className="map-top"><span>{topic === 'loops' ? 'Forest circuit' : 'Temple chamber'}</span>
             <span>{state.topic === 'loops' && state.phase === 'BODY' ? `Carrying i = ${state.i}`
-              : state.topic === 'recursion' && state.frames.at(-1) ? `Frame f(${state.frames.at(-1)?.n})` : world.concept}</span>
+              : state.topic === 'recursion' && state.frames.at(-1) ? `Frame f(${state.frames.at(-1)?.n})` : trial.title}</span>
           </div>
           <div inert={feedback} className="map-content">
             <GameHost ref={controls} folder={world.folder} view={{

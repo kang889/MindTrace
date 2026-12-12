@@ -1,10 +1,11 @@
 import { assessmentForms, productBankVersion } from '../content/assessmentForms'
 import { integer, validateConfig } from '../engine/validate'
+import { defaultTrial, getTrial, trialForConfig } from '../engine/concepts/registry'
 import type { Skill, Topic } from '../engine/types'
 import type { Form } from '../content/assessmentForms'
 import { policyVersion } from '../learning/mastery'
 import type { LearningReport } from '../learning/mastery'
-import { misconceptionNames, topicSkills } from '../learning/misconceptions'
+import { misconceptionNames } from '../learning/misconceptions'
 
 export const progressKey = 'mindtrace:v1'
 const maxSize = 2_000_000
@@ -37,7 +38,9 @@ function validReport(value: unknown): value is LearningReport {
     || (value.previousRunId !== undefined && (!short(value.previousRunId) || value.previousRunId === value.runId))
     || typeof value.completed !== 'boolean' || !['pending', 'completed', 'unavailable'].includes(String(value.practice))) return false
   const topic = value.topic
-  const skill = (input: unknown): input is Skill => typeof input === 'string' && topicSkills[topic].includes(input as Skill)
+  const trial = value.trialId === undefined ? defaultTrial(topic) : typeof value.trialId === 'string' ? getTrial(value.trialId) : undefined
+  if (!trial || trial.world !== topic || value.trialVersion !== undefined && value.trialVersion !== trial.version) return false
+  const skill = (input: unknown): input is Skill => trial.skills.some((entry) => entry === input)
   const gap = (input: unknown) => object(input) && skill(input.skill) && (input.mistakeTag === undefined || short(input.mistakeTag))
   if (!Array.isArray(value.rooms) || value.rooms.length > 2 || !value.rooms.every((room: unknown) => {
     if (!object(room) || !object(room.config) || room.config.topic !== topic || !short(room.signature)
@@ -47,7 +50,7 @@ function validReport(value: unknown): value is LearningReport {
       || room.independentCorrect > room.independentAttempts || !whole(room.assistedSteps, 0, 30)) return false
     try {
       validateConfig(room.config)
-      return true
+      return trialForConfig(room.config).id === trial.id && Boolean(trial.validate(room.config))
     } catch { return false }
   })) return false
   if (!Array.isArray(value.skills) || !value.skills.every((record: unknown) => object(record) && skill(record.skill)
@@ -78,7 +81,8 @@ function validReport(value: unknown): value is LearningReport {
       || !assessment.unassessed.every((entry: unknown) => object(entry) && gap(entry)
         && ['no_eligible_item', 'primary_only', 'previously_seen'].includes(String(entry.reason)))
       || !items.every((item: unknown, index) => {
-        if (!object(item) || !short(item.id) || !short(item.signature) || item.topic !== topic || !skill(item.primary)
+        if (!object(item) || !short(item.id) || !trial.assessmentItemIds.includes(item.id)
+          || !short(item.signature) || item.topic !== topic || !skill(item.primary)
           || (item.secondary !== undefined && !skill(item.secondary)) || !short(item.templateId)
           || item.contentVersion !== 2 || item.difficulty !== 1 || typeof item.fresh !== 'boolean'
           || !['recent_target', 'unresolved', 'unverified', 'coverage'].includes(String(item.reason))
@@ -100,6 +104,7 @@ function validReport(value: unknown): value is LearningReport {
     return new Set(items.map((item) => item.id)).size === items.length
       && new Set(items.map((item) => item.signature)).size === items.length
   }
+  if (trial.id !== defaultTrial(topic).id) return false
   if (!isForm(assessment.form) || typeof assessment.repeatedPool !== 'boolean') return false
   const items = assessmentForms[topic][assessment.form]
   return assessment.answers.every((answer: unknown, index: number) => whole(answer, 0, items[index].answers.length - 1))
@@ -116,7 +121,10 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
     const value: unknown = JSON.parse(raw)
     if (!object(value) || value.schemaVersion !== 1) return { data: blank(), status: 'damaged' }
     const data: Progress = { ...blank(), sound: value.sound === true }
-    if (Array.isArray(value.reports)) data.reports = value.reports.filter(validReport).slice(0, maxReports)
+    if (Array.isArray(value.reports)) data.reports = value.reports.filter(validReport).slice(0, maxReports).map((report) => {
+      const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
+      return { ...report, trialId: trial.id, trialVersion: report.trialVersion ?? trial.version }
+    })
     for (const topic of ['loops', 'recursion'] as const) {
       const forms = object(value.seen) && value.seen[topic]
       if (Array.isArray(forms)) data.seen[topic] = forms.filter(isForm).slice(-2)
