@@ -36,3 +36,9 @@ MindTrace uses original TypeScript, C++ fixtures and assessment items. The nativ
 - The correction names the actual choice, shows the relevant values and explains the rule while execution is paused. The learner can retry that step after the preview. [Shute, Focus on Formative Feedback](https://doi.org/10.3102/0034654307313795) · [CTAT](https://github.com/CMUCTAT/CTAT) · [OpenDSA gradeable steps](https://opendsa.readthedocs.io/en/latest/JSAVExercise.html)
 - An authored presentation layer supplies concept explanations and small previews from the existing program trace. It reuses the existing prompts, plan and evidence. [OATutor hint pathways](https://github.com/CAHLR/OATutor#example-hint-pathway-file)
 - Checkpoints and reports use familiar words, short paragraphs and expandable examples. They separate observed choices from possible explanations and identify where help or earlier practice contributed. [W3C clear and understandable content](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o3-clear-content/)
+
+## Adventurer’s Journal
+
+- A compact index leads to one trial’s field notes. The journal uses MindTrace’s own hierarchy, existing room art and original pixel status symbols. [Godot QuestJournal example](https://github.com/Marist-CMPT-GameProg/godot-examples/blob/main/systems/quest/quest/quest_journal.gd) · [OpenMW Quest Menu](https://github.com/Roschl/openmw-quest-menu)
+- Written status labels identify the learner’s evidence alongside the symbols. Short definitions appear before optional details. [Learn with Kolibri](https://kolibri.readthedocs.io/en/latest/learn.html) · [W3C clear and understandable content](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o3-clear-content/)
+- World tabs follow the arrow-key pattern, with Home and End moving to the first and last tab. [W3C tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)

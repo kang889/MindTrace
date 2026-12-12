@@ -24,7 +24,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
-**12 December 2026 — Adventurer's Journal (approved; implementation pending).** Section 24.6 defines the RPG-style My Learning profile as the next scoped refinement, using existing art, trial metadata, Feedback Registry and saved learning evidence. Section 24.7 reserves Personal Quests for future question-derived journeys. No new learner model, parser, upload UI, accounts or backend in this milestone. Begin learner recruitment/evaluation in parallel.
+**12 December 2026 — Adventurer's Journal implemented locally.** Section 24.6 describes the RPG-style My Learning view. It uses existing art, trial metadata, the Feedback Registry and saved learning evidence. The [evaluation record](docs/EVALUATION.md#adventurers-journal) tracks E42 and the pending learner pilot. Section 24.7 reserves Personal Quests for future question-derived journeys.
 
 **12 December 2026 — Beginner-friendly feedback refinement implemented locally.** Section 11.2a applies to all eight registered trials in Loopwood Forest and Recursive Depths. The shared presentation layer explains gameplay steps, practice selection and report evidence. The [evaluation record](docs/EVALUATION.md#beginner-friendly-feedback) covers the technical checks and the planned learner pilot.
 
@@ -108,7 +108,7 @@ The thematic tracks (diagnosis, explanation/exploration, support) are guidance r
 | P0 | Recursive Depths | Base case, frame calls, return accumulation, LIFO unwinding, adaptive sequence, transfer assessment |
 | P0 | Concept Trial System | Registry and trial picker, existing basic trials, advanced for, while and do-while (§24) |
 | P1 | Recursive Depths expansion (next milestone) | Advanced linear, tail and branching recursion; §25 gates |
-| P1 | Adventurer's Journal (next milestone) | Read-only My Learning across eight trials; §24.6 and E42 |
+| P1 | Adventurer's Journal | Read-only My Learning across eight trials (§24.6 and E42) |
 | P1 / later | Additional loop trials | Break/continue and bounded nested loops; defer until explicit scope review |
 | P2 / later | Memory Vault | Pointer semantics, adaptive sequence and transfer assessment; not a core dependency |
 | P0 | Diagnostic and repair system | First mistake captured, contextual confirmation, targeted explanation, retry, new challenge |
@@ -938,7 +938,7 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 | 4A — Concept registry | Register existing trials, separate world presentation and concept semantics | E33–E35 plus E01–E32 regressions |
 | 4B — Core concept expansion | Advanced for, while, do-while; same forest map and full V2 flow | E36–E40, per-trial semantic, diagnostic and assessment gates |
 | 4C — Recursion expansion (implemented locally) | Shared invocation/frame contract; advanced linear, tail and branching recursion (§25) | E46–E54 and existing regressions |
-| 4D — Adventurer's Journal (current milestone) | Game-styled read-only profile; future Personal Quests extension point | E42; preserve E01–E40 and E46–E58 |
+| 4D — Adventurer's Journal | Game-styled read-only profile and future Personal Quests design boundary | E42; preserve E01–E40 and E46–E58 |
 | Optional later — Loop depth | Break/continue and bounded nested loops | E41 if shipped |
 | Later — Pointers and question import | Separate optional milestones; no core release dependency | P fixtures/E10 or E43–E45 as applicable |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
@@ -1196,7 +1196,7 @@ Flow: World → Trial → Challenge 1 (Discover) → diagnostic checkpoint → C
 | Recursive Depths | recursion.branching | Branching Recursion | Two sequenced child calls and saved results (§25) |
 | Memory Vault | future IDs | Pointers | Later, not a release blocker |
 
-Implemented locally: registry/migration → advanced for → while → do-while → recursion expansion (§25) → beginner-friendly feedback (§11.2a). Next: Adventurer's Journal (§24.6), with pilot preparation in parallel, then polish and evaluation. Optional later: break/continue, nested loops, Pointers and source analysis. Expose only validated complete trials. Keep 3–5 minute cycle design target; measure actual timing.
+Implemented locally: registry/migration → advanced for → while → do-while → recursion expansion (§25) → beginner-friendly feedback (§11.2a) → Adventurer's Journal (§24.6). Pilot preparation, polish and evaluation remain in scope. Break/continue, nested loops, Pointers and source analysis remain optional later work. Expose only validated complete trials. Keep the 3–5 minute cycle design target and measure actual timing.
 
 ### 24.2 Architecture and ownership
 
@@ -1281,7 +1281,7 @@ World selection opens a simple trial picker using existing design and actual wor
 
 Migrate compatible old reports to loops.for.basic / recursion.basic; retain original score, evidence and policy version, no retroactive credit. Trial ID alongside world; canonical exposure remains shared where content equivalent. Preserve storage limits, clear/export and privacy.
 
-**Next scoped feature — Adventurer's Journal.** A read-only My Learning view presented as an RPG journal, not a generic analytics dashboard. It answers what has been explored, what the learner has shown without help, and what still needs practice. A complete beginner should understand the labels and explanations.
+**Adventurer's Journal.** The read-only My Learning view presents a world index and field notes for each trial. It answers what has been explored, what the learner has shown without help and what still needs practice.
 
 - **Art direction:** Reuse actual Loopwood Forest and Recursive Depths pixel-art previews, Silkscreen for display headings, system font for readable body text, the existing dark palette, gold focus accents and forest/dungeon world colours. Use a compact journal index, world tabs, selected-trial field notes, and pixel-inspired book/scroll/compass motifs. Avoid SaaS KPI tiles, gradients, unnecessary card nesting, generic dashboard charts or pixel body text. Reuse licensed assets or simple original icons, not third-party game artwork. Preserve gameplay scenes.
 - **Navigation:** Add a My Learning / Adventurer's Journal link from world selection and learning report. Select a world, then one registered trial; show a compact index, concise evidence-based summaries and selected/expandable details. Desktop may use a split index/detail layout; narrow screens use stacked disclosure. Keep one selected trial, clear back navigation, accessible controls and keyboard focus.

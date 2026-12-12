@@ -10,7 +10,7 @@ After world selection, the trial picker shows one list of concept links and the 
 
 ## Typography
 
-Use system UI for headings, controls and explanations. Use a bundled pixel face for the wordmark only. Use `ui-monospace, Consolas, monospace` for code and live values. Body and code are 14–16 px, with at least 13 px code on compact screens. Use 24–32 px world titles, 20–24 px panel titles and tabular numerals in the state inspector. Code stays selectable and has numbered lines, syntax colours and a full-width current-line highlight.
+Use system UI for headings, controls and explanations. Use bundled Silkscreen for the wordmark and Adventurer’s Journal display headings. Use `ui-monospace, Consolas, monospace` for code and live values. Body and code are 14–16 px, with at least 13 px code on compact screens. Use 24–32 px world titles, 20–24 px panel titles and tabular numerals in the state inspector. Code stays selectable and has numbered lines, syntax colours and a full-width current-line highlight.
 
 ## Colour
 
@@ -42,3 +42,5 @@ The repair panel places the reasoning verdict above the explanation. The preview
 Show Discover → Practise → Assessment with a text label and underline for the current stage. Checkpoints use compact sections separated by rules, with the existing pixel-art world preview and final value alongside on wide screens. Discovery leads from strengths and difficulties to the next challenge. Practice keeps first-try and assisted counts side by side and gives assessment the primary action. Both checkpoint headings receive keyboard focus when opened.
 
 The final assessment uses a plain code panel and a single keyboard-operable radio group. It shows question progress and holds all grading feedback for the report. The report leads with the assessment score and a short session summary. Each concept has one text status in a compact list. Earlier mistakes, verified repairs and remaining difficulties appear under the relevant concept, with wording that distinguishes history from the current result. Gameplay counts and expandable answer review follow, then the session actions.
+
+My Learning opens the Adventurer’s Journal from world selection and reports. The world tabs use the existing forest and dungeon colours and support arrow-key navigation. Each page pairs the original room art and trial index with one set of field notes. On narrow screens, field notes open beneath the selected trial. The three concept statuses pair text with distinct pixel shapes.
