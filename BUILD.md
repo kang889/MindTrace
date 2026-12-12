@@ -24,6 +24,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
+**12 December 2026 — Concept Trial System (approved, implementation pending).** Separate world presentation from programming concepts. Keep Adaptive Engine V2 and reuse existing maps, sprites and scenes. Next milestone: register existing trials, add advanced for, while and do-while. Break/continue, bounded nested loops, My Learning, Pointers and browser-local Question-to-Trial Engine are later extensions. Section 24 is normative; no import feature in the core milestone.
+
 **12 December 2026 — Adaptive Engine V2.** Preserve two challenges per cycle, optional replay, three final assessment questions, existing worlds and S$0 runtime. Supersede current-entry-only targeting, selected-target-only verification and fixed A/B product assessment with cumulative evidence, unresolved-gap selection, discriminating generation, continuous verification and personalised assessment. See §23 for the contract and [V2 verification](docs/EVALUATION.md#adaptive-engine-v2).
 
 **12 December 2026 — Learning checkpoints.** Show a discovery recap after Challenge 1 and a practice recap after Challenge 2. Start the assessment only when the learner chooses it. Learners can optionally start a separate, fresh two-challenge cycle within the same world before assessment.
@@ -42,7 +44,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 | Decision | Final specification |
 |---|---|
 | Subject | Introductory C++ programming; not all subjects |
-| Target concepts | Loops, recursion, pointers |
+| Target concepts | Registered trials in Loops and Recursion; Pointers later (§24) |
 | Camera/game | Top-down, four-directional pixel-art puzzle adventure; **not** a side-scrolling platformer |
 | User journey | Topic selection → Discover and recap → Practise and recap → Assessment → report. The practice recap also offers a fresh Discover cycle. |
 | Errors | Distinguish conceptual decisions from physical movement; only conceptual mistakes inform diagnosis |
@@ -54,7 +56,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### 0.2 Implementation defaults introduced in this specification
 
-The team did not previously choose every technical detail. This document resolves them as defaults: grid-based movement, desktop-first controls with accessible on-screen alternatives, 20×12 logical room grids, a React-owned session controller, a bounded deterministic simulator, two gameplay challenges per topic, seeded variants, local progress storage, and a three-item independent transfer test. These choices are implementation guidance, not empirical claims about learning. Optional text-question import is retained from the earlier hybrid proposal, but is **P2 for ConstructEd** and must not appear as a working feature until implemented. Screenshot/PDF import and arbitrary code execution are excluded. Pointers remain the third target world; the explicit scope-cut rule protects the two-world minimum. These defaults supersede earlier mockups that used gravity, jumping, AI-first generation or a quiz before entering the game.
+The team did not previously choose every technical detail. This document resolves them as defaults: grid-based movement, desktop-first controls with accessible on-screen alternatives, 20×12 logical room grids, a React-owned session controller, a bounded deterministic simulator, two gameplay challenges per selected trial, seeded variants, local progress storage, and a three-item independent transfer test. These choices are implementation guidance, not empirical claims about learning. Future browser-local question analysis is P2 (§24); no import feature until implemented. Screenshot/PDF import and arbitrary code execution are excluded. Pointers remain the third target world; the explicit scope-cut rule protects the two-world minimum. These defaults supersede earlier mockups that used gravity, jumping, AI-first generation or a quiz before entering the game.
 
 ## 1. Product definition
 
@@ -98,24 +100,26 @@ The thematic tracks (diagnosis, explanation/exploration, support) are guidance r
 | P0 | Shared top-down room engine | Movement, collision, interactable objects, gates, transitions, code/HUD sync |
 | P0 | Loopwood Forest | Loop conditions, updates and accumulator logic, adaptive sequence, transfer assessment |
 | P0 | Recursive Depths | Base case, frame calls, return accumulation, LIFO unwinding, adaptive sequence, transfer assessment |
-| P0 target | Memory Vault | Address/value, dereference, reassignment/aliasing, adaptive sequence, transfer assessment |
+| P0 | Concept Trial System | Registry and trial picker, existing basic trials, advanced for, while and do-while (§24) |
+| P1 | Additional loop trials and My Learning | Break/continue, bounded nested loops and read-only profile, after core gate |
+| P2 / later | Memory Vault | Pointer semantics, adaptive sequence and transfer assessment; not a core dependency |
 | P0 | Diagnostic and repair system | First mistake captured, contextual confirmation, targeted explanation, retry, new challenge |
 | P0 | Procedural content | Same runtime handles new valid seeds and selects variants based on mistakes |
 | P0 | Results | Evidence-based per-concept progress, unassisted transfer score, retry controls |
 | P0 | Deployment | Public static site and documented reproducible build |
 | P0 | Evaluation | Instrumentation/export, pilot protocol, real findings or explicit statement that pilot is incomplete |
 | P1 | Polish enhancements | Audio, subtle transitions, additional curated fixtures, accessibility refinements |
-| P2 | Limited paste-code import | Only bounded supported loop syntax, with strict validation; no demo dependency |
+| P2 | Question-to-Trial Engine | Browser-local source analysis, supported trial allocation and preview (§24) |
 
-**Target release:** all three worlds playable end to end. **Minimum release:** Loops and Recursion polished with full diagnostic and transfer workflows. If time is insufficient, hide Memory Vault from normal selection (or show a clearly marked unavailable preview with no play CTA) and disclose its status. Do not ship an empty, broken or shallow third world just to claim breadth. Never cut diagnosis, repair or independent assessment to add more topics.
+**Target release:** two polished worlds and core trials in §24. Pointers is optional later. **Minimum release:** Loops and Recursion polished with full diagnostic and transfer workflows; disclose omitted planned trials. If time is insufficient, hide Memory Vault from normal selection (or show a clearly marked unavailable preview with no play CTA) and disclose its status. Do not ship an empty, broken or shallow third world just to claim breadth. Never cut diagnosis, repair or independent assessment to add more topics.
 
 ### 2.2 Explicit exclusions
 
-No arbitrary C++ compiler, code execution sandbox, nested arbitrary loops, general recursion, pointer arithmetic, dynamic allocation, dangling pointers, null dereference, undefined behaviour demonstrations, multi-subject support, AI chatbot, online accounts, cloud database, server, leaderboard, multiplayer, payments, inventory economy, combat engine, skill trees, elaborate world exploration, custom asset pipeline, or LLM dependency. No full mobile-native app. No mandatory free-tier APIs that could stop working during judging. Do not implement all permutations of C++ syntax.
+No arbitrary C++ compiler, code execution sandbox, unbounded/arbitrary nested loops (bounded authored nested loops later under §24), general recursion, pointer arithmetic, dynamic allocation, dangling pointers, null dereference, undefined behaviour demonstrations, multi-subject support, AI chatbot, online accounts, cloud database, server, leaderboard, multiplayer, payments, inventory economy, combat engine, skill trees, elaborate world exploration, custom asset pipeline, or LLM dependency. No full mobile-native app. No mandatory free-tier APIs that could stop working during judging. Do not implement all permutations of C++ syntax.
 
 ### 2.3 Functional budget
 
-Each practice cycle has two gameplay challenges (entry and adaptive practice). After the practice checkpoint, the learner can start three independent transfer items or choose another two-challenge cycle in the same world. Aim for a complete 3–5 minute run by a familiar desktop user (design target, not measured). Within-challenge repair attempts may extend the run; no third challenge or automatic extra repair rooms. A short judge demo can show one meaningful error and one adapted variant in 90–150 seconds. Use small room layouts, instant local computation and reusable templates. Prioritise gameplay and clarity over decorative pages.
+Each selected trial has two gameplay challenges per practice cycle (entry and adaptive practice). After the practice checkpoint, the learner can start three independent transfer items or choose another two-challenge cycle in the same world. Aim for a complete 3–5 minute run by a familiar desktop user (design target, not measured). Within-challenge repair attempts may extend the run; no third challenge or automatic extra repair rooms. A short judge demo can show one meaningful error and one adapted variant in 90–150 seconds. Use small room layouts, instant local computation and reusable templates. Prioritise gameplay and clarity over decorative pages.
 
 ## 3. Technology stack and setup
 
@@ -320,7 +324,7 @@ Pause/resume is a UI overlay orthogonal to the state machine; no semantic transi
 4. **Practice checkpoint and assessment:** show the practice focus, independent performance on the relevant new decisions, and first-try and assistance counts for both challenges. Offer `Start final assessment` as the primary action regardless of performance and `Practise again` as an optional fresh cycle. The assessment presents three held-out C++ questions with no game visualisation, answers or hints until all are submitted. One first submission per item.
 5. **Results:** show independent assessment results, a session summary and one status per concept. Distinguish earlier gameplay mistakes from unresolved difficulties. Let the learner replay in a new session, choose another world or export progress locally.
 
-**Hard cycle cap:** two gameplay variants per cycle, including entry. No third challenge, automatic extra repair variants or `harder` progression branch. A learner-initiated replay archives the previous cycle under its own run ID and starts another cycle at Challenge 1. Challenge 2 uses cumulative evidence from the linked same-topic replay chain, updated by the latest Challenge 1 (§23). Recursion's multiple physical stack-frame chambers belong to one variant. A retry of a semantic decision is not a new challenge. After two incorrect retries on the same decision, offer `Show me the correct step` (clearly assisted; still require explicit confirmation of the action). Never force retries or replay, auto-advance a wrong semantic choice or award independent evidence for guided steps. Allow voluntary exit with incomplete status. If bounded generation cannot deliver fresh practice, explain the limit and offer the assessment or exit. Do not silently repeat content within a replay cycle or substitute unrelated practice. No lives, health loss, timed penalty or account lock. Skip confirmation without upgrading diagnosis certainty.
+**Hard cycle cap:** two gameplay variants per cycle, including entry. No third challenge, automatic extra repair variants or `harder` progression branch. A learner-initiated replay archives the previous cycle under its own run ID and starts another cycle at Challenge 1. Challenge 2 uses cumulative evidence from the linked same-trial replay chain, updated by the latest Challenge 1 (§23–24). Recursion's multiple physical stack-frame chambers belong to one variant. A retry of a semantic decision is not a new challenge. After two incorrect retries on the same decision, offer `Show me the correct step` (clearly assisted; still require explicit confirmation of the action). Never force retries or replay, auto-advance a wrong semantic choice or award independent evidence for guided steps. Allow voluntary exit with incomplete status. If bounded generation cannot deliver fresh practice, explain the limit and offer the assessment or exit. Do not silently repeat content within a replay cycle or substitute unrelated practice. No lives, health loss, timed penalty or account lock. Skip confirmation without upgrading diagnosis certainty.
 
 ## 6. Shared gameplay engine and interaction contract
 
@@ -546,7 +550,7 @@ Do not assign random harder numbers without an intentional skill reason. `signat
 | Recursion | n 0..5; base 0/1; n≥base; max 5 frames; baseValue 0..3; abs intermediate result ≤999 | additive, base 0, 2–4 frames | altered base value or base index; comparable depth | multiplication after relevant base pattern, or return value and stack focus |
 | Pointers | cells 0..12 initially; writes −5..15; delta −3..3 nonzero; 2–6 ops; distinct target-relevant cells | one pointer, bind/read/write | rebind OR second pointer alias | rebind after alias or combined previously practised operations |
 
-For v1.1, select comparable difficulty in Challenge 2; difficulty 2/3 and harder families are retained for semantic tests and future authored enrichment, not a third challenge or automatic progression. If a family cannot isolate a skill, use curated targeted content. Similar challenge means same structure + different parameters, with a real discriminating opportunity. Never increase navigation difficulty, speed or room size to make programming harder. Future difficulty increases should change one reasoning dimension at a time.
+Select comparable difficulty within the trial in Challenge 2. Validated harder families can become separately selectable trials (§24), never an automatic third challenge. If a family cannot isolate a skill, use curated targeted content. Similar challenge means same structure + different parameters, with a real discriminating opportunity. Never increase navigation difficulty, speed or room size to make programming harder. Future difficulty increases should change one reasoning dimension at a time.
 
 ### 10.3 Validation requirements
 
@@ -557,9 +561,9 @@ For v1.1, select comparable difficulty in Challenge 2; difficulty 2/3 and harder
 - Each decision has one unique correct choice ID and at least one distinguishable distractor, all choice IDs unique within decision, all expected outcomes match simulator. Skill-targeted variant must have a meaningful opportunity to observe the specific skill. If operands make a misconception indistinguishable from correct (e.g. adding to zero), it is not scored for that specific misconception at that step; choose another opportunity.
 - Validate map spawn, blocked tiles, object bounds/unique coordinates, reachability to adjacent interaction cells and active choice bindings. No invalid code line IDs, overlapping semantic targets or inaccessible gate. Validate scene can render without missing asset; fallback plain labelled tile if cosmetic asset missing, but do not ship with placeholder major art.
 
-### 10.4 Optional paste-code import (P2 only)
+### 10.4 Future Question-to-Trial Engine (P2 only)
 
-If all P0 features pass and extra time remains, add `Play your code` for **one** supported grammar: `int sum = <integer>; for (int i = <integer>; i <op> <integer>; <supported update>) { sum += i; }` with whitespace variations, comparison `< <= > >=`, updates `i++`, `i--`, `i += k`, `i -= k` with positive k. Restrict to 2 KB text, reject additional statements, includes, macros, comments beyond simple allowed handling, arbitrary identifiers or expressions. Parse using anchored grammar/tokenization and validate through the same `LoopConfig`; no `eval`, shell, compiler service, remote model, or executable uploads. Preview extracted code/params and explicit `Supported subset only`. Invalid input returns a concrete reason and links to curated levels. Do not claim screenshot uploads, arbitrary code translation, or universal subject generation. Never hardcode a mapping from a specific uploaded screenshot to a fake generated level. Do not display a disabled import CTA on the primary hero if not shipped.
+See §24.7, which supersedes the single-for-loop paste-code proposal. Implement only registry and typed trial-request boundary now. Future browser-local C++ source text/.cpp import uses syntax parsing and conservative matching against registered trials. No parser dependency, upload UI, arbitrary execution, natural-language-only questions, PDF or screenshot extraction in the core milestone. Never claim exact reconstruction of unsupported or dependent fragments.
 
 ## 11. Diagnostic engine, feedback and adaptation
 
@@ -895,13 +899,16 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 | 1 — Loop vertical slice | Room movement, interaction bridge, L-ENTRY semantic trace, HUD and immediate repair | E02–E05 and loop logic tests pass |
 | 2 — Adaptive learning (current milestone) | Integrate model-tracing-inspired diagnosis, contextual scaffolding, evidence model, one targeted/parallel variant, checkpoints, transfer bank, report and persistence/export in BOTH existing Loops and Recursion slices | E03–E09, E11–E14, E18–E24 pass for relevant paths; two differing misconceptions produce different meaningful tasks; two variants per cycle and optional replay before assessment |
 | 3 — Recursion completeness review | Close any gaps in the existing Recursion vertical slice and verify full integration from Phase 2; do not rebuild a working scene | R fixtures and E09/E19–E23 pass; two complete worlds |
-| 4 — Pointers | Cell/arrow renderer, pointer ops, targeted repairs, transfer | P fixtures and E10 pass; include only if end-to-end ready |
+| 4A — Concept registry | Register existing trials, separate world presentation and concept semantics | E33–E35 plus E01–E32 regressions |
+| 4B — Core concept expansion | Advanced for, while, do-while; same forest map and full V2 flow | E36–E40, per-trial semantic, diagnostic and assessment gates |
+| 4C — Optional depth/profile | Break/continue, bounded nested loops, My Learning if time permits | E41–E42 if shipped |
+| Later — Pointers and question import | Separate optional milestones; no core release dependency | P fixtures/E10 or E43–E45 as applicable |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
 | 6 — Release | Freeze features, test production URL, public repo/README, evidence doc, video, submission write-up | Release checklist complete |
 
 If two developers: Developer A owns pure engine, validation, learning/adaptation, assessment tests and content correctness; Developer B owns Phaser scene, input bridge, room rendering, art and React UI/deployment. Agree on typed intent/snapshot contracts before parallel work. Both review C++ semantics and run end-to-end flows together. If solo, follow vertical slices. No need to assume team size or use elaborate project-management infrastructure. Keep commits small and descriptive (`feat: implement loop condition decisions`, `test: cover recursion unwind`), merge only passing changes; no AI-generated giant replacement of stable code.
 
-Suggested internal schedule (planning assumption, not verified event closing time): Dec 11–14 setup + loop slice; Dec 15–17 adaptation/transfer; Dec 18–20 recursion; Dec 21–23 pointers if core stable; Dec 24–26 polish/pilot; Dec 27 feature freeze and submission preparation. Third-party event listing shows Dec 29, 2026 date only; verify exact official time zone and submit early. If schedule slips, cut pointer breadth or optional import/visual extras before core learning cycle/evaluation. Begin pilot preparation during phase 2, not after all implementation.
+Suggested internal schedule (planning assumption, not verified event closing time): Dec 11–14 setup + loop slice; Dec 15–17 adaptation/transfer; Dec 18–20 recursion review and registry; Dec 21–23 core loop trials if stable; Dec 24–26 polish/pilot; Dec 27 feature freeze and submission preparation. Third-party event listing shows Dec 29, 2026 date only; verify exact official time zone and submit early. If schedule slips, cut optional trials, Pointers, import, profile and visual extras before core learning cycle/evaluation. Begin pilot preparation during phase 2, not after all implementation.
 
 ## 18. Static deployment and release
 
@@ -965,7 +972,7 @@ The prototype is submission-ready only when all core items below are true. An un
 - [ ] Pilot export works and actual evaluation or transparent plan documented. No fabricated evidence or guaranteed learning/winning claim.
 - [ ] Public URL, repository, video and final submission are verified; official requirements checked.
 
-**Do not build additional features until the hard gate passes.** The prototype's quality is defined by the complete educational loop, not by the number of features, volume of generated code or number of supported subjects.
+**Do not build features beyond §24 core until its technical gates pass; prioritise polish, pilot and release over optional breadth.** The prototype's quality is defined by the complete educational loop, not by the number of features, volume of generated code or number of supported subjects.
 
 ## 21. Risks, mitigations and future scope
 
@@ -1047,7 +1054,7 @@ Address ConstructEd's goal of deeper understanding, overcoming learning barriers
 
 ### 23.2 Persistent learner evidence
 
-Extend the existing Evidence, rankGaps, planPractice, testsGap, generateVariant and session controller contracts; no competing learner-model store. Derive a same-topic snapshot from linked archived cycles in chronological order plus active evidence. Preserve immutable separate run records, scores and events. Optional replay retains cumulative evidence; a new standalone session may start fresh. Namespace evidence IDs by run/variant/decision; deduplicate imported records. Keep each gap's skill/tag, open/verified/refuted state, confidence, distinct semantic error contexts, source evidence IDs and verification IDs. Track exposed gameplay/assessment signatures, chain ID, included run IDs and policy version. Rebuild deterministically from retained records; incomplete/pruned history must not imply success. Preserve legacy versions without retroactive repair credit. Clear local progress clears history. No accounts or network transmission.
+Extend the existing Evidence, rankGaps, planPractice, testsGap, generateVariant and session controller contracts; no competing learner-model store. Derive a same-trial snapshot from linked archived cycles in chronological order plus active evidence; enforce skill applicability (§24). Preserve immutable separate run records, scores and events. Optional replay retains cumulative evidence; a new standalone session may start fresh. Namespace evidence IDs by run/variant/decision; deduplicate imported records. Keep each gap's skill/tag, open/verified/refuted state, confidence, distinct semantic error contexts, source evidence IDs and verification IDs. Track exposed gameplay/assessment signatures, chain ID, included run IDs and policy version. Rebuild deterministically from retained records; incomplete/pruned history must not imply success. Preserve legacy versions without retroactive repair credit. Clear local progress clears history. No accounts or network transmission.
 
 ### 23.3 Continuous independent verification
 
@@ -1080,7 +1087,7 @@ Example: sum=5, i=2, sum+=i produces 7, not 2; a zero prior sum may conceal over
 
 Keep three questions per completed assessment, no hints, gameplay visualisation, edits or correctness feedback until all submitted. Preserve fixed A/B questions and keys as comparable pilot/regression fixtures. Build a separate reserved skill-tagged product bank, initially at least three distinct items per primary skill (12 per world for the current four-skill worlds). Direct L_UPDATE and R_CALL coverage is mandatory. Use authored items and/or bounded deterministic templates; verify keys independently, not solely with the runtime simulator. Each item records stable ID, topic, primary and optional secondary skills, direct misconception tags, semantic signature, template/version, comparable difficulty, code, prompt, distinct options, correct answer and explanation. A specific tag is verified only by a genuinely discriminating item; a generic skill item must not be labelled specific verification. Secondary tags are not direct credit.
 
-At Start final assessment, freeze the three-item manifest from the cumulative snapshot. Do not select/expose items on replay. Filter by topic, taught operations, valid key, unseen semantic signature and no gameplay/repair/pilot-form overlap. Select in this order:
+At Start final assessment, freeze the three-item manifest from the cumulative snapshot. Do not select/expose items on replay. Filter by topic AND selected trial's eligible assessment/skill scope, taught operations, valid key, unseen semantic signature and no gameplay/repair/pilot-form overlap (§24). Select in this order:
 1. Most recent actual Game 2 target, even if repaired, preferably direct misconception coverage; otherwise direct primary-skill coverage with limitation recorded.
 2. Highest-ranked other unresolved gap, preferring distinct primary skill.
 3. Other unresolved gaps, then unverified skills, then diverse broader topic coverage. Clean runs select diverse skills. Seeded tie-break among equally suitable items.
@@ -1122,4 +1129,165 @@ Implement incrementally in existing src/learning, src/engine, src/session, src/c
 
 Run lint, strict typecheck, unit/integration tests, independent answer-key checks, at least 200 seeds per relevant family, production build and browser tests; inspect screenshots for readability. Record real outcomes and blockers. Phase 2 and the release gate require E25–E32 plus existing relevant E01–E24. No Pointers expansion before both existing worlds pass. Preserve fixed comparable pilot pre/post measures, separate from adaptive product results; if feasible compare equal-time adaptive and nonadaptive practice. Report real pilot sample, limitations and results, not invented gains. No claim that a small exploratory pilot proves causal effectiveness.
 
-**Codex mandate:** implement only this amendment and necessary integration changes, in the existing architecture, with regression coverage. Do not expand product scope.
+**Codex mandate (V2):** preserve implemented policy and regression coverage during approved §24 expansion; no unapproved scope.
+
+
+---
+
+## 24. Concept Trial System and future Question-to-Trial Engine — normative amendment
+
+**Status:** Approved architecture; implementation pending. Supersedes conflicting world-only routing, scope and implementation priorities in earlier sections. Preserve Adaptive Engine V2, all unrelated educational, privacy, art and release requirements, and zero required runtime cost. The repository reports 74 unit/integration tests and 17 browser tests for V2; these are not independently rerun or educational efficacy evidence.
+
+### 24.1 Objective and trial catalogue
+
+ConstructEd seeks deeper understanding, overcoming learning barriers and new ways to explore knowledge. Expand actual programming semantics and misconception coverage, not cosmetic rooms. A world is a visual theme; a trial is a selectable educational concept; a challenge is one gameplay trace. Physical rooms (e.g. stack frames) are not additional challenges.
+
+Flow: World → Trial → Challenge 1 (Discover) → diagnostic checkpoint → Challenge 2 (Practise) → practice checkpoint → optional fresh same-trial replay OR three-question independent assessment → report. No forced replay, automatic third challenge, locked skill tree or XP.
+
+| World | Stable trial ID | Display title | Scope |
+|---|---|---|---|
+| Loopwood Forest | loops.for.basic | Basic For Loops | Existing; migrate without regression |
+| Loopwood Forest | loops.for.advanced | Advanced For Loops | Core: non-unit and descending steps, boundaries |
+| Loopwood Forest | loops.while | While Loops | Core: pre-condition, explicit body update, zero iterations |
+| Loopwood Forest | loops.do_while | Do-While Loops | Core: first body unconditional, post-condition |
+| Loopwood Forest | loops.control | Break & Continue | Optional later, bounded early exit/skip |
+| Loopwood Forest | loops.nested | Nested Loops | Optional later, two bounded counters, inner reset/order |
+| Recursive Depths | recursion.basic | Basic Recursion | Existing; migrate without regression; future concepts use registry |
+| Memory Vault | future IDs | Pointers | Later, not a release blocker |
+
+Core order: registry and existing trial migration → advanced for → while → do-while → polish and evaluation. Optional later: break/continue, nested loops, read-only My Learning, more recursion trials, Pointers and source analysis. Expose only validated complete trials. Keep 3–5 minute cycle design target; measure actual timing.
+
+### 24.2 Architecture and ownership
+
+```mermaid
+flowchart TD
+  UI[World and trial picker] --> Q[Typed TrialRequest]
+  SRC[Future source import] --> AST[Future local parser]
+  AST --> MATCH[Future concept matcher and journey planner]
+  MATCH --> Q
+  Q --> REG[Concept registry]
+  REG --> MOD[Registered semantic module]
+  MOD --> TRACE[Validated Program and trace]
+  TRACE --> CTRL[Existing session controller]
+  CTRL --> V2[Adaptive Engine V2]
+  V2 --> MOD
+  CTRL --> R[Existing world renderer]
+  CTRL --> A[Trial-scoped assessment]
+  CTRL --> L[Versioned local evidence]
+```
+
+Registry is the discovery/dispatch boundary. Separate world presentation (theme, map, sprites, props, audio) from trial semantics (code, state transitions, skills, misconceptions, generators, assessment). **All trials in a world MUST reuse the same map, sprite sheet, assets, Room scene, bridge, movement and controls.** Only semantic labels, active props, highlighted code and displayed state may vary. Add reusable adapters for genuine new operations; do not clone maps, scenes or assets. Keep pure engine independent of React, Phaser and storage. Reuse existing controller, evidence, checkpoint and assessment pipelines.
+
+Suggested paths: src/content/trials.ts for metadata; src/engine/concepts/ for typed registry and builders reusing loops.ts/recursion.ts; src/learning/ for applicability, diagnosis and assessment; src/app/Journey.tsx, routing and Topics.tsx for trial navigation; src/storage/progress.ts for versioned trial identity; future src/import/ for parser/matcher/journey planning. Adapt to actual code; no forced rewrite.
+
+### 24.3 Typed contracts
+
+Illustrative TypeScript; adapt existing names:
+
+```ts
+type TrialId = string; // validated registry ID
+type SourceSpan = { startByte: number; endByte: number;
+                    startLine: number; endLine: number };
+type TrialRequest =
+  | { kind: 'curated'; trialId: TrialId; seed: number }
+  | { kind: 'question-derived'; trialId: TrialId; seed: number;
+      sourceRef: string; sourceSpans: readonly SourceSpan[];
+      fidelity: 'concept-practice' | 'exact-supported';
+      validatedConfig?: LevelConfig }; // future; reject until enabled
+
+interface TrialDefinition<C extends LevelConfig> {
+  id: TrialId;
+  world: Topic;
+  title: string;
+  version: number;
+  skills: readonly Skill[];
+  misconceptionTags: readonly string[];
+  entry: (seed: number) => C;
+  validate: (config: C) => void;
+  build: (config: C) => Program;
+  candidates: (request: PracticeRequest<C>) => readonly C[];
+  assessmentItemIds: readonly string[];
+  signature: (config: C) => string;
+}
+```
+
+Use typed discriminated configs and safe registry dispatch; never cast untrusted inputs to C. Stable trial, skill, tag, family, decision and assessment IDs; version content and include trial ID in sessions, variants, reports and exports. Validate registry uniqueness, world/skill compatibility, coverage and bounds. Canonical semantic signatures encode actual loop kind, control structure, scope, parameters and operations, not labels, seed or whitespace; relabelling cannot make exposed content fresh. Reuse Program/Step/Decision. If a shared bounded operation representation helps, implement only necessary checks, assignments, updates, accumulation, branch, loop control, call/return. No general interpreter or execution of arbitrary AST nodes.
+
+### 24.4 Core semantic expansion
+
+Preserve original for/recursion behaviour. Share comparison, update, accumulator and decision helpers without conflating execution order. Each trial requires reviewed C++ traces, distinct distractors, explicit misconception predicates, contextual repair and fresh discriminating practice.
+
+| Trial | Supported semantics and fixtures (initial sum 0) |
+|---|---|
+| Basic for | Existing accumulator for; unchanged regression fixtures. |
+| Advanced for | Non-unit and negative steps with supported comparators. i=2; i<=8; i+=2 → 2,4,6,8; sum 20. i=5; i>=1; i-=2 → 5,3,1; sum 9. Diagnose unit-step assumptions, wrong direction and boundary errors. |
+| While | Explicit integer initialisation; while (i op bound) { sum += i; supported update; }. Pre-condition first. i=4, bound=4, '<' → zero iterations. i=1, bound=3, '<=', step 1 → sum 6. Diagnose body-before-check and skipped/unchanged update. |
+| Do-while | Explicit initialisation; do { sum += i; supported update; } while (i op bound);. Body before first check. i=4, bound=4, '<', step 1 → one body, sum 4, then false. i=1, bound=3, '<=', step 1 → sum 6. Diagnose pre-check assumption, premature exit and incorrect update/check order. |
+
+Render authentic C++ and exact executed lines; while/do-while i declared outside loop. While starts CHECK → BODY → UPDATE inside body → CHECK. Do-while starts BODY → UPDATE → CHECK → BODY or DONE. For retains original update placement. False precondition gives no body/update evidence. Use meaningful alternatives to test first-body semantics; forced one-option transitions earn no credit. Preserve maximum five body executions per simple loop and safe integer bounds; reject nontermination/overflow/unsupported configs. A specific misconception must predict a distinct incorrect action/outcome. Reuse shared skills only when semantically equivalent; create construct-specific tags/skills for new rules (e.g. L_WHILE.BODY_BEFORE_CHECK, L_DO.SKIP_FIRST_BODY, illustrative names). Never diagnose from syntax presence alone.
+
+Optional later: break exits innermost loop; continue skips remaining body and for still executes update before condition, while/do-while follow their real condition/update structure. Start with bounded authored for-control families, reject nontermination. Nested loops: exactly two bounded counters, inner initialisation each outer iteration, independent termination, proposed ≤9 total inner-body executions; no arbitrary nesting. Require independent correct traces, misconception rules, targeted variants and assessment before exposure. Use shared UI counters and same map.
+
+### 24.5 Adaptive Engine V2 and assessment
+
+Every trial follows §23: one primary Game 2 target, cumulative linked replay evidence and continuous independent verification of all relevant gaps. Rank only applicable skills/tags and feasible families within selected trial. Never target unrelated or untestable prior weakness. Fresh opportunities verify only rules actually tested. Keep untested historical gaps; no inferred mastery. Standalone trial starts its own chain by default. Cross-trial evidence may be displayed later but do not merge adaptation or clear different constructs until explicit reviewed shared-skill equivalence/reconciliation policy is approved.
+
+Each shipped trial needs diagnostic entries, feasible targeted/parallel variants and at least three reserved distinct assessment items per primary assessed skill (reuse existing items only where directly compatible). Three-item final manifest follows §23 ranking within selected trial: actual recent target, remaining weaknesses, diverse eligible coverage. No untaught operations or unrelated skills. Preserve independent keys, frozen manifest, item exposure, no early feedback, honest exhaustion and no repeated-item credit. Reserve all product and pilot assessment signatures across all trial generators. Fixed A/B pilot forms remain separate; use comparable evaluation forms, not personalised scores as equivalent pre/post measures.
+
+### 24.6 UI, storage and optional My Learning
+
+World selection opens a simple trial picker using existing design and actual world art. Plain concept names and optional difficulty labels, not invented new locations. Same map/sprites/scene for every trial in a world. Preserve keyboard/touch, back navigation, progress indicator, checkpoints and report. Legacy world-only links resolve to default migrated trial or picker; validate invalid/unavailable IDs. Never show incomplete trials as playable.
+
+Migrate compatible old reports to loops.for.basic / recursion.basic; retain original score, evidence and policy version, no retroactive credit. Trial ID alongside world; canonical exposure remains shared where content equivalent. Preserve storage limits, clear/export and privacy. Optional My Learning: read-only world/trial grouping, latest linked evidence chain per trial, three existing statuses, clear scope, no aggregate mastery percentages or recommendations. No accounts or duplicate learner model. Global cross-chain adaptation deferred.
+
+### 24.7 Future Question-to-Trial Engine (P2, architecture only now)
+
+Initial input assumption: pasted C++ source or small local .cpp text file, not natural-language-only questions, PDFs or screenshots. Confirm broader input requirements before implementation. No server upload; source remains browser memory by default, not exported without consent. No eval, shell, compiler service, arbitrary execution or LLM. Proposed initial limit 2 KB UTF-8 plus bounded AST size/depth and worker cancellation; validate before expanding.
+
+Recommend tree-sitter-cpp grammar + web-tree-sitter browser WebAssembly bindings. Verify pinned grammar/runtime compatibility, licensing, lazy WASM loading on GitHub Pages and resource limits before installation. Tree-sitter provides syntax, not full C++ type resolution or semantics. **Do not install parser dependencies or build import UI in core milestone.**
+
+Future pipeline:
+1. Parse bounded source locally; capture byte/line spans. Handle ERROR/missing nodes, unsupported preprocessing and malformed input honestly.
+2. Detect AST node kinds: for_statement (initializer, condition, update, body), while_statement (condition, body), do_statement (body, condition), break_statement, continue_statement, function_definition and call_expression. Detect nested loops by ancestry, not regex keywords in comments/strings.
+3. Conservatively resolve supported direct self-calls using function declarator and call target. Ordinary function calls are not recursion; unresolved overloads, indirect/mutual/qualified calls and dependencies need explicit support or unsupported status. Identify cross-fragment dependencies and assumptions.
+4. Match constructs to the most specific compatible registered trial and source spans. Group repeated occurrences without losing source ranges. Report unsupported/unimplemented constructs. Detection is not diagnosis of a learner weakness.
+5. Preview world, trial, concept, source spans, dependencies and fidelity; learner confirms/selects. Use source/dependency order where known. Never assume splitting preserves original execution.
+6. Emit same TrialRequest as curated selection. Concept-practice mode uses validated authored templates inspired by source; label as practice, not original answer. Exact-supported mode requires a whitelist matcher, typed config and independently established semantic equivalence for the isolated fragment and its inputs. Otherwise offer concept-practice or reject. Exact combined-program simulation is separate future research.
+7. Run each allocated trial through identical V2 two-challenge cycle and three-question assessment. Multi-trial journey does not create a third challenge; aggregate summary preserves per-trial evidence and unsupported portions.
+
+Example: recursive f(n) contains while (i<n) { sum += i; i++; } and returns sum + f(n-1). Detect while_statement → loops.while; resolved self-call → recursion.basic. Display both source spans and the dependency of recursive return on computed sum. Offer separate concept practice in forest and dungeon; current recursion template cannot reproduce the dependent sum expression, so never claim an exact reconstruction or original answer.
+
+### 24.8 Research and open-source references
+
+- Tree-sitter C++: https://github.com/tree-sitter/tree-sitter-cpp ; inspected node definitions https://github.com/tree-sitter/tree-sitter-cpp/blob/master/src/node-types.json ; grammar test corpus for syntax fixtures.
+- Browser bindings: https://github.com/tree-sitter/tree-sitter/tree/master/lib/binding_web ; future local parser, not current dependency.
+- Blockly: https://github.com/google/blockly ; modular construct definitions and generators as inspiration, not replacement for Phaser.
+- PrairieLearn: https://github.com/PrairieLearn/PrairieLearn and https://docs.prairielearn.com/question/server/ ; parameterised content and reproducible grading.
+- ProgMiscon: https://progmiscon.org/ ; adapt relevant misconception entries to C++ only after semantic review.
+- Explain Trace: https://doi.org/10.3390/computers12100192 ; observable control-flow misconceptions; §22–23 retain model tracing and formative feedback references.
+
+These are research/design references, not integrated dependencies or validated MindTrace methods. Inspect specific source and licence before copying code or data. Original reviewed TypeScript and C++ fixtures by default. No model training dataset required. Later parser tests use licensed grammar corpus cases plus original labelled C++ snippets and expected trial allocations; syntax corpus alone does not validate pedagogy.
+
+### 24.9 Acceptance gates
+
+Core only: registry/migration → advanced for → while → do-while → regression, accessibility, polish and evaluation. Keep every increment runnable. Do not build parser/import, profile, Pointers, nested loops or break/continue during this milestone. Preserve E01–E32.
+
+| ID | Requirement |
+|---|---|
+| E33 | Registry resolves valid trial/world/config, rejects mismatches, existing basic for and recursion survive migration. |
+| E34 | World/trial navigation desktop, narrow and keyboard; same loop map, scene, sprites and controls; legacy links usable. |
+| E35 | Trial-scoped replay/evidence, storage migration, report and canonical exposure; no unrelated credit. |
+| E36 | Advanced for reviewed descending/non-unit/equality traces, accurate feedback and fresh discriminating variants. |
+| E37 | While correct pre-condition, zero iterations and explicit update; distinguish false check and skipped update. |
+| E38 | Do-while first body even with initially false condition, correct post-condition; discriminate pre-check misconception. |
+| E39 | Every shipped trial passes two-game V2 flow, replay, applicable ranking, independent verification, assessment and unavailable paths. |
+| E40 | Per-trial assessment keys independently checked; no untaught constructs, repeated credit, early answers or cross-trial signature leakage; ≥200 seeds per relevant family, valid/reachable traces. |
+| E41 (optional) | Break/continue and nested loops meet full semantic, adaptive and assessment gates before exposure. |
+| E42 (optional) | My Learning reflects actual latest linked trial evidence on reload/clear; no misleading mastery or recommendations. |
+| E43 (future) | Parser handles supported ASTs, comment/string decoys, malformed/oversize/deep input, missing WASM without affecting curated play. |
+| E44 (future) | Direct recursion + while example maps to two trials with spans/dependency caveat; ordinary calls not recursion; unsupported constructs not fake games. |
+| E45 (future) | Curated and imported practice share validated request; no execution/transmission; exact mode rejects unsupported/dependent fragments. |
+
+Run lint, strict typecheck, existing and new unit/integration tests, independent trusted C++ fixture checks, generator sweeps, production build and Playwright; inspect canvas and screenshots at desktop/narrow sizes. Record actual results in docs/EVALUATION.md and reference use in docs/LEARNING_REFERENCES.md. Technical tests do not establish educational gains. Prioritise pilot and submission quality over optional breadth. If expansion cannot safely complete, retain polished existing worlds and omit unfinished trials with disclosure.
+
+**Current Codex mandate:** implement §24 core Concept Trial System only; preserve Adaptive Engine V2 and world assets, prepare registry/request extension point for future source analysis. No upload implementation or new world in this milestone.
