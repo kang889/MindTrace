@@ -24,6 +24,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
+**12 December 2026 — Personal Quests / Question-to-Trial v1 (approved scope; implementation pending).** §24.7 promotes browser-local C++ source analysis to the next milestone. Pasted code and local .cpp files only; identify concepts, preview a personalised set of existing trials, then run the same adaptive learning cycle. No exact simulation, arbitrary execution, LLM, OCR, PDF or new language implementation. Preserve stable pilot build and continue evaluation in parallel.
+
 **12 December 2026 — Adventurer's Journal implemented locally.** Section 24.6 describes the RPG-style My Learning view. It uses existing art, trial metadata, the Feedback Registry and saved learning evidence. The [evaluation record](docs/EVALUATION.md#adventurers-journal) tracks E42 and the pending learner pilot. Section 24.7 reserves Personal Quests for future question-derived journeys.
 
 **12 December 2026 — Beginner-friendly feedback refinement implemented locally.** Section 11.2a applies to all eight registered trials in Loopwood Forest and Recursive Depths. The shared presentation layer explains gameplay steps, practice selection and report evidence. The [evaluation record](docs/EVALUATION.md#beginner-friendly-feedback) covers the technical checks and the planned learner pilot.
@@ -117,7 +119,7 @@ The thematic tracks (diagnosis, explanation/exploration, support) are guidance r
 | P0 | Deployment | Public static site and documented reproducible build |
 | P0 | Evaluation | Instrumentation/export, pilot protocol, real findings or explicit statement that pilot is incomplete |
 | P1 | Polish enhancements | Audio, subtle transitions, additional curated fixtures, accessibility refinements |
-| P2 | Question-to-Trial Engine | Browser-local source analysis, supported trial allocation and preview (§24) |
+| P1 | Personal Quests / Question-to-Trial v1 | Local C++ parser, conservative concept matching, confirmed trial itinerary and quest-linked progress (§24.7); optional for minimum release |
 
 **Target release:** two polished worlds and core trials in §24. Pointers is optional later. **Minimum release:** Loops and Recursion polished with full diagnostic and transfer workflows; disclose omitted planned trials. If time is insufficient, hide Memory Vault from normal selection (or show a clearly marked unavailable preview with no play CTA) and disclose its status. Do not ship an empty, broken or shallow third world just to claim breadth. Never cut diagnosis, repair or independent assessment to add more topics.
 
@@ -940,7 +942,8 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 | 4C — Recursion expansion (implemented locally) | Shared invocation/frame contract; advanced linear, tail and branching recursion (§25) | E46–E54 and existing regressions |
 | 4D — Adventurer's Journal | Game-styled read-only profile and future Personal Quests design boundary | E42; preserve E01–E40 and E46–E58 |
 | Optional later — Loop depth | Break/continue and bounded nested loops | E41 if shipped |
-| Later — Pointers and question import | Separate optional milestones; no core release dependency | P fixtures/E10 or E43–E45 as applicable |
+| 4E — Personal Quests (next milestone) | Concept-practice from pasted C++ or .cpp files; quest orchestration and journal integration | E43–E45, preserve existing regressions |
+| Later — Pointers and other input/language support | Separate optional milestones; no core release dependency | P fixtures/E10 or separately approved gates |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
 | 6 — Release | Freeze features, test production URL, public repo/README, evidence doc, video, submission write-up | Release checklist complete |
 
@@ -1300,24 +1303,84 @@ The journal groups field notes under the three existing concept statuses and sho
 
 **Implementation boundary:** Implement journal only. Preserve all eight trials, Adaptive Engine V2, Feedback Registry, assessment policy, storage semantics and world visuals. E42 is the journal gate; run existing regressions and record actual checks in docs/EVALUATION.md. Pilot preparation continues in parallel. No Personal Quests, parser, upload, new concepts, deployment fixes or unrelated redesign.
 
-### 24.7 Future Question-to-Trial Engine (P2, architecture only now)
+### 24.7 Personal Quests / Question-to-Trial Engine v1 (next milestone)
 
-Initial input assumption: pasted C++ source or small local .cpp text file, not natural-language-only questions, PDFs or screenshots. Confirm broader input requirements before implementation. No server upload; source remains browser memory by default, not exported without consent. No eval, shell, compiler service, arbitrary execution or LLM. Proposed initial limit 2 KB UTF-8 plus bounded AST size/depth and worker cancellation; validate before expanding.
+**Status:** Approved design; implementation pending. Goal: turn the learner's own C++ code into a short personalised itinerary of relevant existing trials, diagnose their reasoning through gameplay and independently check transfer. This is concept-based practice, not an automatic answer generator or arbitrary program simulator. Preserve the eight shipped trials, Adaptive Engine V2 (§23), Feedback Registry (§11.2a), journal (§24.6) and bounded semantics (§25). Keep the current public pilot version stable while developing on a separate branch. No requirement to ship unfinished quests.
 
-Recommend tree-sitter-cpp grammar + web-tree-sitter browser WebAssembly bindings. Verify pinned grammar/runtime compatibility, licensing, lazy WASM loading on GitHub Pages and resource limits before installation. Tree-sitter provides syntax, not full C++ type resolution or semantics. **Do not install parser dependencies or build import UI in core milestone.**
+#### 24.7.1 Input and fidelity
 
-**Future product integration — Personal Quests:** Present a confirmed question-derived multi-trial journey as a quest in the Adventurer's Journal. Use a readable title, selected trial IDs, allocation/fidelity summary and references to actual quest-linked runs. Preview concepts, dependencies and unsupported portions before starting. Each allocated trial follows the validated TrialRequest and V2 cycle. Quest completion means selected runs completed, not that the original question is solved or all concepts mastered. Resume only supported quest state; no raw source retained by default. Persistence, consent, limits and broader input formats require separate approval. No visible Personal Quests UI before implementation and validation.
+Accept pasted C++ source and a small local UTF-8 .cpp text file; the file picker and paste box feed the same validated source pipeline. Support standalone function definitions and syntactically valid statement snippets (if a synthetic wrapper is needed, document it and map locations back to the original source). Initial source limit 2 KiB UTF-8; proposed additional limits 2,000 AST nodes, depth 64, 2 seconds parser-worker deadline, at most eight distinct supported trial allocations, and at most 20 saved quest metadata records. These are initial engineering defaults to validate, not research-derived optimal values. Reject oversized, malformed, non-UTF-8/binary and unsupported inputs with specific, simple messages; do not silently truncate. No natural-language-only question interpretation, screenshots, PDFs, OCR, multi-file projects, arbitrary execution, compiler services, server uploads or LLMs.
 
-Future pipeline:
-1. Parse bounded source locally; capture byte/line spans. Handle ERROR/missing nodes, unsupported preprocessing and malformed input honestly.
-2. Detect AST node kinds: for_statement (initializer, condition, update, body), while_statement (condition, body), do_statement (body, condition), break_statement, continue_statement, function_definition and call_expression. Detect nested loops by ancestry, not regex keywords in comments/strings.
-3. Conservatively resolve supported direct self-calls using function declarator and call target. Ordinary function calls are not recursion; unresolved overloads, indirect/mutual/qualified calls and dependencies need explicit support or unsupported status. Identify cross-fragment dependencies and assumptions.
-4. Match constructs to the most specific compatible registered trial and source spans. Group repeated occurrences without losing source ranges. Report unsupported/unimplemented constructs. Detection is not diagnosis of a learner weakness.
-5. Preview world, trial, concept, source spans, dependencies and fidelity; learner confirms/selects. Use source/dependency order where known. Never assume splitting preserves original execution.
-6. Emit same TrialRequest as curated selection. Concept-practice mode uses validated authored templates inspired by source; label as practice, not original answer. Exact-supported mode requires a whitelist matcher, typed config and independently established semantic equivalence for the isolated fragment and its inputs. Otherwise offer concept-practice or reject. Exact combined-program simulation is separate future research.
-7. Run each allocated trial through identical V2 two-challenge cycle and three-question assessment. Multi-trial journey does not create a third challenge; aggregate summary preserves per-trial evidence and unsupported portions.
+Only **concept-practice** fidelity ships in v1. Use existing reviewed trial templates with their own bounded values, not arbitrary extracted values, code execution or a claim of equivalent outputs. A label such as "Practice the concepts in your code; the game uses a different example" is visible in preview, quest detail and gameplay context. Identifying a concept does not identify a learner weakness. Exact-supported mode remains a disabled future contract requiring a strict whitelist, independently established equivalence, input validation and separate approval. Never offer an exact answer or mark original code correct/incorrect merely because parsing succeeded.
 
-Example: recursive f(n) contains while (i<n) { sum += i; i++; } and returns sum + f(n-1). Detect while_statement → loops.while; resolved self-call → recursion.basic. Display both source spans and the dependency of recursive return on computed sum. Offer separate concept practice in forest and dungeon; current recursion template cannot reproduce the dependent sum expression, so never claim an exact reconstruction or original answer.
+#### 24.7.2 Parser and library integration
+
+Use **web-tree-sitter** (browser WebAssembly runtime) with **tree-sitter-cpp** grammar WASM. First prove a minimal C++ parse in a production-built Vite worker, then pin compatible runtime and grammar revisions, record licences, provenance, ABI and build/reproduction instructions in docs/LEARNING_REFERENCES.md. Do not invent versions or rely on an unverified CDN. Reference the actual library API at the pinned revision (initialisation, WASM location, Language.load, setLanguage, parse, error/missing nodes, node fields and cleanup). Bundle or self-host both WASM assets in the static build; load lazily when opening the quest creator. Respect the Vite base and real GitHub Pages subpath (and root-base builds); verify worker and WASM requests against the production preview, not merely localhost dev. No external runtime network dependency. Parser failure must not prevent curated gameplay.
+
+Use a dedicated web worker with a bounded request/response contract, request IDs, cancellation/termination, resource limits and tree/parser cleanup. Reject malformed trees, ERROR/missing nodes and invalid/out-of-range spans before accepting matches. Walk actual syntax nodes/fields, not keyword searches in raw source. Use the exact node types from the pinned grammar's src/node-types.json and grammar corpus. Verify byte/line/column indexing against the binding using Unicode and CRLF fixtures; never confuse UTF-8 byte offsets with JavaScript UTF-16 indices. Return original-source spans and deterministic results; no raw source in telemetry, logs, error messages or URL. Keep source in transient browser memory, release it on leaving/clearing the creator; no persistent raw source, filename or code excerpts by default.
+
+Keep the analysis interface explicitly language-aware (language: 'cpp' for now). Separate parser adapter, normalised source-span/construct observations, conservative matcher, allocation and quest orchestration. Future language adapters may supply different constructs and trial mappings; do not pretend Python/Java are already supported, translate syntax blindly or refactor existing semantic engines for hypothetical languages during this milestone.
+
+#### 24.7.3 Concept matching and allocation
+
+Use the Concept Registry as authority for available trial IDs, world, skills and semantics. Map to the most specific compatible existing trial; match syntax plus bounded structural rules, not just a node name. Detection may be broader than exact template equivalence but preview must distinguish general concept practice from unsupported constructs/operations.
+
+| Source pattern | Existing trial | Matching and caveat |
+|---|---|---|
+| Conventional counted for, ascending unit step and ordinary comparison | loops.for.basic | Inspect initializer/condition/update and consistent counter; no range-for mapping by default |
+| Counted for with supported larger constant step and consistent direction/comparison | loops.for.advanced | Current registry requires magnitude >1; unsupported descending unit step must not be described as an exact supported form |
+| while with recognisable condition | loops.while | General pre-check practice; disclose unsupported update/body semantics |
+| do statement with condition after body | loops.do_while | Post-check practice; disclose unsupported operations |
+| Direct single self-call with additive return / basic stopping pattern | recursion.basic | Resolve simple unqualified self-call conservatively; complex dependent return is concept practice only |
+| Direct single self-call with alternate base/multiplicative return pattern | recursion.linear.advanced | Match base/return structure; do not infer runtime equivalence |
+| Direct self-call in tail return position, supported accumulator-like arguments | recursion.tail | No claim of compiler tail-call elimination |
+| Two definite sequential direct self-calls with distinct stored results and combination | recursion.branching | Distinguish mutually exclusive call sites, loops containing calls and unsequenced expressions; do not invent an execution order |
+
+Verify concrete match rules against src/engine/concepts/registry.ts, src/engine/types.ts, validation, loop/recursion builders and current trial content. Scope v1 to simple free-function definitions and statically recognisable unqualified same-name calls with matching arity and no ambiguous shadowing, overloads, indirect targets or unresolved namespaces. Ordinary calls, comments, strings, mutual recursion and ambiguous calls are not direct recursion. Count self-call sites only in the relevant function body, exclude nested function-like scopes, and distinguish branch control flow. Do not infer termination from syntax. Nested loops, break/continue, range-for, pointer semantics, unsupported loop forms, macros/conditional preprocessing and unsupported recursion structures must be identified as unsupported or uncertain. Where a separately supported concept can be safely recognised, offer it as partial practice with a visible caveat; otherwise no match. Never silently route an unsupported construct to an unrelated trial.
+
+Group repeated occurrences by trial ID, retaining all original spans. Use deterministic source order or a clearly stated proposed dependency order where justified; order is a learning itinerary, not a reconstruction of program execution. If code has interacting constructs, state that they are practised separately and their combined behavior is not simulated. Allow learner to select/deselect detected supported trials before confirmation, with at least one required. Display the actual matched source lines, plain-language concept and why it was detected; mark unsupported/uncertain portions separately. Zero supported matches means no quest creation, with existing curated trial navigation still available.
+
+Required reference case:
+```cpp
+int f(int n) {
+    if (n == 0) return 0;
+    int sum = 0, i = 0;
+    while (i < n) {
+        sum += i;
+        i++;
+    }
+    return sum + f(n - 1);
+}
+```
+Recognise While Loops and Basic Recursion as concept-practice candidates, preserve the two source spans and explicitly explain that the return depends on the loop's calculated sum. Offer separate forest and dungeon practice; do not claim exact reproduction. Additional fixtures must exercise all eight registered trial types, decoys, ambiguity, unsupported forms, malformed source, UTF-8/CRLF and mixed supported/unsupported constructs.
+
+#### 24.7.4 RPG quest UI and flow
+
+Main menu: add "Create a quest" / "Practise from your code" with a concise explanation; keep both world cards and My Learning directly accessible. Quest creator: paste or select .cpp → Analyse code → preview detected concepts (world, trial, source location, plain-language reason) and unsupported portions → confirm selected trials → Begin quest. Use current pixel assets, Silkscreen display headings, accessible body font, forest/dungeon colours, gold accents and existing journal styling. Avoid a generic analytics dashboard, mock functionality or mandatory extra screens.
+
+Each quest stage is one existing trial, not one additional gameplay challenge. Display quest title, current trial and itinerary position without disrupting gameplay. Each stage uses the exact same Discover → checkpoint → Practise → checkpoint → optional replay OR three-question independent assessment → report workflow. At the report, offer Next trial / Return to quest; never auto-skip the report, introduce forced replay, shorten assessment, or carry a weakness from one trial into another. A learner may leave and later restart an unfinished stage; do not claim mid-room resume unless actually implemented. Mark a stage complete only after a valid linked completed assessment report; if assessment unavailable, label it separately and allow exit without fabricating completion. Show all selected stages, completed/unstarted/incomplete and unavailable states, and unsupported-source limitations in the quest summary. Quest completion is completion of selected runs, not mastery or solution of the original question.
+
+Add a real Personal Quests section in the existing Adventurer's Journal only when creation, navigation, persistence and progression work. Show user-readable quest title (default generated, optional bounded plain-text rename), trial itinerary, actual stage status, return/revisit controls and delete quest confirmation. Keep normal world/trial notes and latest saved report projection unchanged. No unfinished tabs, locked achievements, XP or fabricated progress.
+
+#### 24.7.5 Integration and persistence
+
+Inspect src/app/Journey.tsx, src/session/controller.ts, src/engine/types.ts, src/engine/concepts/registry.ts, src/storage/progress.ts, src/learning/mastery.ts and src/pages/Journal.tsx. The current TrialRequest union already includes question-derived, but buildTrialRequest rejects it and ActiveJourney creates curated sessions. Enable only validated concept-practice requests; verify trial ID, seed, sourceRef, original spans, quest/stage association and fidelity. Use registry entry/candidate/assessment logic and validated authored templates. Reject exact-supported and unknown/forged requests. Keep curated routes compatible, and preserve assessment/pilot signature reservations, exposure checks and same-trial linked replay. Do not accept arbitrary validatedConfig from untrusted request data. Preserve current adaptive selection and evidence attribution; no new semantic or learner engine.
+
+Persist bounded quest metadata in a validated, explicitly versioned browser-local storage extension: quest ID, title, language, fidelity, selected ordered stage IDs/trial IDs, non-sensitive allocation summary and references to the actual associated run/chain IDs. No raw source, code excerpts or original filename by default. Link new runs at creation; preserve the stage link through optional replay and report save. Do not infer quest completion from latest report for the same trial. Derive stage status only from validated linked records; deduplicate IDs and handle missing/evicted/corrupt reports as unavailable history, never completed or failed by assumption. Existing progress retains up to 20 reports; disclose retention and keep quest metadata bounded. Keep clear-progress semantics consistent (clearing all learning progress clears quest associations/metadata too); deleting a quest removes its metadata, not independent learning reports. Handle storage unavailable/quota errors and reload/Back/duplicate submissions without phantom completion; expose clear user-facing recovery. No accounts, server, source upload or cloud sync. Export existing learning evidence without raw source; any future raw-source retention/export requires separate consent and approval. Document migration and backward-compatibility tests.
+
+#### 24.7.6 Implementation references and order
+
+Read actual API/docs/source at pinned revisions, not third-party tutorials alone:
+- [web-tree-sitter browser bindings](https://github.com/tree-sitter/tree-sitter/tree/master/lib/binding_web): README/API examples, WASM initialisation and loading, parser/tree lifecycles.
+- [Tree-sitter official documentation](https://tree-sitter.github.io/tree-sitter/), [WASM build command](https://tree-sitter.github.io/tree-sitter/cli/build.html), [static node types](https://github.com/tree-sitter/tree-sitter/blob/master/docs/src/using-parsers/6-static-node-types.md): grammar/runtime compatibility and structured nodes.
+- [tree-sitter-cpp grammar](https://github.com/tree-sitter/tree-sitter-cpp), [node-types.json](https://github.com/tree-sitter/tree-sitter-cpp/blob/master/src/node-types.json), [test corpus](https://github.com/tree-sitter/tree-sitter-cpp/tree/master/test/corpus): verify exact node/field names and syntax fixtures, including comments/strings and control-flow forms.
+- [Blockly](https://github.com/google/blockly): modular language adapters and construct definitions as architectural reference, not dependency.
+- [PrairieLearn](https://github.com/PrairieLearn/PrairieLearn), [question generation documentation](https://docs.prairielearn.com/question/server/): parameterised reviewed examples and reproducible grading; reuse our own registry rather than their platform.
+- Existing journal/feedback references in §§11.2a, 24.6 and docs/LEARNING_REFERENCES.md: game-native itinerary design and clear learner-facing explanations.
+
+Only the compatible parser runtime and C++ grammar artifacts are proposed new runtime dependencies. Other projects are references, not integrated libraries or proven educational outcomes. Verify licences, exact revisions and API compatibility, record them before reuse. No copied third-party code/data without licence review. No training data or model needed.
+
+Order: (A) pinned browser-worker parse spike and production asset checks; (B) conservative matcher plus labelled fixtures and negative cases; (C) preview/confirmation UI; (D) validated request and quest-linked existing journeys; (E) journal/persistence and recovery; (F) full regressions, accuracy review and pilot preparation. If parser or matching cannot meet the gates, keep current stable curated version and disclose limitation. Do not trade actual learner evaluation for breadth. No further languages, exact simulation, OCR or other input formats until separately approved.
 
 ### 24.8 Research and open-source references
 
@@ -1346,9 +1409,9 @@ Core only: registry/migration → advanced for → while → do-while → regres
 | E40 | Per-trial assessment keys independently checked; no untaught constructs, repeated credit, early answers or cross-trial signature leakage; ≥200 seeds per relevant family, valid/reachable traces. |
 | E41 (optional) | Break/continue and nested loops meet full semantic, adaptive and assessment gates before exposure. |
 | E42 (journal) | All registered trials appear under correct worlds; empty/partial/complete, latest linked chain, unrelated runs, legacy/evicted/corrupt/unavailable data and reload/clear preserve existing statuses. Test shared skills across trials, repeated/assisted evidence, report links and validated trial launch. Desktop/375px and keyboard checks verify game-styled index/details, actual pixel assets, readable status labels, focus and no overflow. No fake progress, misleading mastery, unfinished Personal Quests controls or adaptation/assessment changes. Document actual tests and pilot limitations. |
-| E43 (future) | Parser handles supported ASTs, comment/string decoys, malformed/oversize/deep input, missing WASM without affecting curated play. |
-| E44 (future) | Direct recursion + while example maps to two trials with spans/dependency caveat; ordinary calls not recursion; unsupported constructs not fake games. |
-| E45 (future) | Curated and imported practice share validated request; no execution/transmission; exact mode rejects unsupported/dependent fragments. |
+| E43 (Personal Quests v1) | Pinned browser WASM parser and C++ grammar load on production root/subpath; worker bounded, cancellable, lazy and local. Test paste/.cpp parity, malformed/oversize/deep/binary inputs, Unicode/CRLF spans, decoys, missing WASM and curated-play isolation; no arbitrary execution or source transmission. |
+| E44 (Personal Quests v1) | Independently labelled positive/negative fixtures cover all eight trials, mixed while/recursion, repeated constructs, ambiguity, unsupported patterns, zero matches and truthful source spans/dependency caveats. Report actual correct/incorrect allocations and limitations; no unsupported exact claims or inferred learner weakness. Preview requires confirmation; only validated registered trials launch. |
+| E45 (Personal Quests v1) | Validated question-derived concept-practice requests share existing full V2 cycle, assessment and freshness rules; exact requests rejected. Browser-test single/multi-world quests, replay, next-stage navigation, incomplete/unavailable assessment, reload, Back, restart, quest-specific report links, deletion/clear, legacy/evicted/corrupt/unavailable storage, and desktop/375px keyboard readability. No raw source persisted/exported. Run lint/typecheck/unit/integration/native fixtures/build/browser regressions and record actual outcomes in docs/EVALUATION.md. Pilot remains pending until real learner data exists. |
 
 Run lint, strict typecheck, existing and new unit/integration tests, independent trusted C++ fixture checks, generator sweeps, production build and Playwright; inspect canvas and screenshots at desktop/narrow sizes. Record actual results in docs/EVALUATION.md and reference use in docs/LEARNING_REFERENCES.md. Technical tests do not establish educational gains. Prioritise pilot and submission quality over optional breadth. If expansion cannot safely complete, retain polished existing worlds and omit unfinished trials with disclosure.
 
