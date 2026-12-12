@@ -72,7 +72,10 @@ code { font-family: var(--mono); }
 .title-lockup { display: flex; align-items: center; gap: 16px; }
 .title-lockup img, .objective img { image-rendering: pixelated; flex: none; }
 .title-lockup h1 { font: 400 clamp(2rem, 5.2vw, 4.4rem)/1 Silkscreen, var(--mono); color: var(--focus); }
-.topics-heading > p { color: var(--muted); font-size: clamp(1rem, 2.2vw, 1.28rem); margin-top: 14px; }
+.topics-title p { color: var(--muted); font-size: clamp(1rem, 2.2vw, 1.28rem); margin-top: 14px; }
+.menu-journal { display: grid; justify-content: start; gap: 2px; min-width: 12rem; padding: 9px 16px; }
+.menu-journal strong { font-size: 1rem; }
+.menu-journal span { font-size: .875rem; font-weight: 500; }
 .topic-notice { color: var(--caution); margin-bottom: 12px; }
 .section-rule { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .section-rule h2 { font-size: 1.125rem; font-weight: 700; }
@@ -270,7 +273,7 @@ kbd { display: inline-block; background: var(--raised); color: var(--text); bord
 .answer-choice + .answer-choice { margin-top: 8px; }
 .answer-choice:hover { border-color: var(--muted); }
 .answer-choice:has(:checked) { border-color: var(--focus); background: var(--raised); }
-.answer-choice:has(:focus-visible), .report-review summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.answer-choice:has(:focus-visible), .study-results summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .answer-choice input { flex: none; width: 16px; height: 16px; accent-color: var(--focus); }
 .answer-choice span { min-width: 0; overflow-wrap: anywhere; }
 .question-form button:disabled { color: var(--muted); background: var(--panel); border-color: var(--border); cursor: default; }
@@ -278,10 +281,12 @@ kbd { display: inline-block; background: var(--raised); color: var(--text); bord
 .study-results h2 { font-size: 1.12rem; font-weight: 750; margin-bottom: 8px; }
 .result-score { color: var(--accent); font-size: 1.5rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .report-overview h2 { margin-bottom: 3px; }
-.report-overview p:not(.result-score) { color: var(--muted); font-size: .875rem; }
-.report-section, .report-review, .report-actions { margin-top: 24px; }
+.report-overview p:not(.result-score) { color: var(--muted); }
+.report-section { margin-top: 24px; }
+.report-summary { margin-block: 0 16px; }
+.report-actions { margin-top: 14px; }
 .report-section > p, .report-concepts p { color: var(--muted); font-size: .9rem; }
-.report-summary p { color: var(--text); max-width: 78ch; }
+.report-summary p { color: var(--text); font-size: 1rem; max-width: 65ch; }
 .report-concepts, .report-rooms { display: grid; list-style: none; padding: 0; margin: 0; }
 .report-concepts li, .report-rooms li { border-top: 1px solid var(--border); padding: 8px 0; }
 .report-concepts li:last-child { border-bottom: 1px solid var(--border); }
@@ -289,19 +294,24 @@ kbd { display: inline-block; background: var(--raised); color: var(--text); bord
 .concept-heading strong, .report-rooms strong { font-weight: 650; }
 .concept-heading span { font-size: .875rem; font-weight: 650; }
 .report-concepts p { margin-top: 4px; max-width: 75ch; }
-.report-section .room-count { color: var(--text); font-weight: 700; }
 .report-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; margin-top: 8px; }
 .study [data-status="transfer_demonstrated"], :is(.study, .journal) [data-status="understanding_demonstrated"] { color: var(--success); }
 :is(.study, .journal) [data-status="needs_practice"] { color: var(--caution); }
 :is(.study, .journal) [data-status="not_assessed"] { color: var(--muted); }
+.report-disclosure, .report-tools { border-block-start: 1px solid var(--border); }
+.report-disclosure + .report-disclosure { margin-top: 0; }
+.report-disclosure summary, .report-tools summary { cursor: pointer; min-height: 44px; padding: 10px 4px; }
+.report-disclosure > summary h2 { display: inline; margin: 0; }
+.report-disclosure[open] { padding-bottom: 12px; }
 .report-review details { border-block-start: 1px solid var(--border); }
-.report-review details:last-child { border-block-end: 1px solid var(--border); }
-.report-review summary { cursor: pointer; padding: 10px 4px; }
 .report-review summary strong { margin-left: 10px; font-size: .8125rem; }
 .review-body { padding: 0 4px 12px; max-width: 670px; }
 .review-body dl { margin-block: 8px; }
 .review-body dt { font-size: .8125rem; color: var(--muted); }
 .review-body dd { margin-bottom: 4px; }
+.report-shortcuts { display: flex; flex-wrap: wrap; gap: 4px 16px; border-block-start: 1px solid var(--border); padding: 4px 0; }
+.report-shortcuts a { display: inline-flex; min-height: 44px; align-items: center; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.report-tools { color: var(--muted); }
 .dialog { margin: auto; color: var(--text); padding: 20px; width: min(440px, calc(100% - 32px)); }
 .dialog::backdrop { background: #090e15c9; }
 .dialog h2 { margin-bottom: 10px; }
@@ -338,7 +348,7 @@ kbd { display: inline-block; background: var(--raised); color: var(--text); bord
 .journal-index { min-width: 0; background: var(--world-ground); border-radius: 7px 0 0 4px; }
 .journal-art { display: block; width: 100%; height: auto; aspect-ratio: 2.55; object-fit: cover; image-rendering: pixelated; border-radius: 7px 0 0 0; }
 .journal-index > h2 { padding: 12px 16px; color: var(--accent); font: 400 1rem/1.3 Silkscreen, var(--mono); }
-.journal-index ul, .journal-field-notes ul { list-style: none; padding: 0; margin: 0; }
+.journal-index ul, .journal-field-notes ul, .journal-session-status { list-style: none; padding: 0; margin: 0; }
 button.journal-trial {
   width: 100%; display: grid; justify-content: stretch; gap: 3px; text-align: start; border: 0;
   border-top: 1px solid var(--border); border-radius: 0; padding: 10px 16px; background: transparent;
@@ -351,12 +361,14 @@ button.journal-trial {
 .journal-notes { min-width: 0; border-inline-start: 4px double var(--border); padding: clamp(16px, 3vw, 28px); }
 .journal-notes header h2 { color: var(--accent); font: 400 clamp(1.25rem, 2.6vw, 1.8rem)/1.25 Silkscreen, var(--mono); }
 .journal-notes header p { margin-top: 8px; color: var(--muted); }
+.journal-notes .journal-session-status { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-block: 12px; font-size: .9rem; color: var(--accent); font-weight: 650; }
 .journal-actions { margin: 14px 0 22px; }
 .journal-field-notes h3 { margin-bottom: 6px; font-size: 1.05rem; font-weight: 740; }
-.journal-field-notes li { border-top: 1px solid var(--border); padding: 10px 0; }
-.journal-concept-heading { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px 12px; }
-.journal-concept-heading h4 { margin: 0; font-weight: 720; }
-.journal-status { display: inline-flex; align-items: center; gap: 7px; font-size: .875rem; font-weight: 650; }
+.journal-concept-group { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+.journal-concept-group li { padding-block: 8px; }
+.journal-concept-group li + li { border-top: 1px solid var(--border); }
+.journal-concept-group h5 { margin: 0; font-weight: 680; }
+.journal-status { display: flex; align-items: center; gap: 8px; margin: 0 0 3px; font-size: 1rem; font-weight: 720; }
 .journal-status i { width: 11px; height: 11px; flex: none; background: currentColor; }
 .journal-status[data-status="understanding_demonstrated"] i {
   clip-path: polygon(0 54%, 23% 30%, 42% 50%, 80% 10%, 100% 30%, 42% 90%);
@@ -365,7 +377,7 @@ button.journal-trial {
 .journal-status[data-status="not_assessed"] i { background: transparent; border: 2px solid currentColor; }
 .journal-field-notes p { margin-top: 3px; color: var(--muted); font-size: .875rem; }
 .journal-field-notes .journal-observation { color: var(--text); }
-.journal-field-notes summary { width: fit-content; min-height: 32px; padding-block: 5px; color: var(--accent); cursor: pointer; font-size: .875rem; }
+.journal-field-notes summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--accent); cursor: pointer; font-size: .875rem; }
 .journal-field-notes summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 700px) {
@@ -375,7 +387,6 @@ button.journal-trial {
   .journal-index { border-radius: 7px 7px 4px 4px; }
   .journal-art { border-radius: 7px 7px 0 0; }
   .journal-notes { border-inline-start: 0; border-block: 1px solid var(--border); background: var(--panel); }
-  .journal-concept-heading { display: grid; }
 }
 
 @media (min-width: 1600px) {
@@ -391,6 +402,7 @@ button.journal-trial {
   .content-width { width: calc(100% - 28px); }
   .topics { padding-top: 28px; }
   .topics-heading { margin-bottom: 28px; }
+  .menu-journal { width: 100%; }
   .title-lockup { gap: 8px; }
   .title-lockup img { width: 32px; height: 32px; }
   .world-grid { grid-template-columns: 1fr; gap: 16px; }

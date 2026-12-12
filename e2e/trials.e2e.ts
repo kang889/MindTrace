@@ -119,6 +119,7 @@ for (const [id, title, tags] of cases) {
     await expect(page.getByRole('heading', { name: 'Learning report' })).toBeVisible()
     await expect(page.getByText('3 / 3 correct')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Concept results' }).getByRole('listitem')).toHaveCount(trial.skills.length)
+    await page.getByText('Detailed answer review', { exact: true }).click()
     await page.locator('.report-review summary').first().focus()
     await page.keyboard.press('Enter')
     await expect(page.getByText('How the code runs', { exact: true }).first()).toBeVisible()
@@ -253,6 +254,7 @@ for (const [id, title, seed, skill, mistakeTag, answer] of recursionCases) {
     }
     await expect(page.getByText('3 / 3 correct')).toBeVisible()
     await expect(page.getByText('Understanding demonstrated').first()).toBeVisible()
+    await page.getByText('Detailed answer review', { exact: true }).click()
     await page.locator('.report-review summary').first().focus()
     await page.keyboard.press('Enter')
     await expect(page.getByText('How the code runs', { exact: true }).first()).toBeVisible()

@@ -17,6 +17,16 @@ type ConceptSummary = { skill: Skill; status: ConceptStatus; current?: string; h
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
+export function assessmentStatus({ assessment, completed }: LearningReport) {
+  if (!assessment) return 'Assessment not started'
+  if ('items' in assessment && assessment.items.length === 0) return 'Assessment unavailable'
+  return completed ? 'Assessment complete' : 'Assessment incomplete'
+}
+
+export function challengeProgress({ rooms }: LearningReport) {
+  return `${rooms.length} of 2 challenges complete`
+}
+
 export function summarizeLearningReport(report: LearningReport, records: readonly LearningReport[] = []) {
   const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
   const previous = records.filter((entry) => entry.topic === report.topic && (entry.trialId ?? defaultTrial(entry.topic).id) === trial.id)
@@ -74,10 +84,9 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
   const gaps = concepts.filter(({ status }) => status === 'needs_practice').length
   const unassessed = concepts.filter(({ status }) => status === 'not_assessed').length
   const overview = [
-    demonstrated ? `You demonstrated understanding of ${demonstrated} ${demonstrated === 1 ? 'concept' : 'concepts'}.`
-      : 'There is too little evidence to show understanding without help yet.',
-    gaps === 1 ? 'One concept has an unresolved difficulty.' : gaps ? `${gaps} concepts have unresolved difficulties.` : '',
-    unassessed === 1 ? 'One concept had too little independent evidence.' : unassessed ? `${unassessed} concepts had too little independent evidence.` : '',
+    demonstrated ? `You showed understanding of ${demonstrated} ${demonstrated === 1 ? 'concept' : 'concepts'} without help.` : '',
+    gaps === 1 ? 'One concept needs more practice.' : gaps ? `${gaps} concepts need more practice.` : '',
+    unassessed === 1 ? 'One concept still needs a check.' : unassessed ? `${unassessed} concepts still need a check.` : '',
   ].filter(Boolean).join(' ')
 
   return { review, concepts, overview }

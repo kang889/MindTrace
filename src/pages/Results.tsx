@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
 import { trialPath, trialPicker } from '../app/trialPaths'
 import { CodePanel } from '../components/CodePanel'
@@ -10,7 +10,7 @@ import { defaultTrial, getTrial, trialForConfig } from '../engine/concepts/regis
 import { assessmentReview } from '../learning/assessment'
 import { cumulativeEvidence, learnerSnapshot } from '../learning/diagnose'
 import { conceptFeedback } from '../learning/feedback'
-import { conceptStatusLabels, summarizeLearningReport } from '../learning/learningReport'
+import { assessmentStatus, challengeProgress, conceptStatusLabels, summarizeLearningReport } from '../learning/learningReport'
 import type { LearningReport } from '../learning/mastery'
 import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import { makeReport } from '../session/controller'
@@ -45,6 +45,10 @@ export default function Results() {
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
   const navigate = useNavigate()
+  const [search] = useSearchParams()
+  const fromJournal = search.get('from') === 'journal'
+  const journalPath = `/journal?world=${topic}&trial=${trial.id}`
+  const journalState = fromJournal ? { focusReport: true } : undefined
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearFailed, setClearFailed] = useState(false)
   const saved = useMemo(() => readProgress(), [])
@@ -59,31 +63,43 @@ export default function Results() {
   const { review, concepts, overview } = summarizeLearningReport(report, previous)
   const totalCorrect = review.filter(({ correct }) => correct).length
   const newQuestions = review.filter(({ fresh }) => fresh).length
-  const unavailable = report.assessment && 'items' in report.assessment && report.assessment.items.length === 0
+  const assessment = assessmentStatus(report)
+  const answersSubmitted = report.assessment?.answers.length ?? 0
+  const unavailable = assessment === 'Assessment unavailable'
   const allRepeated = review.length > 0 && !newQuestions
 
   return <main className={`study study-results content-width theme-${topic}`}>
     <header className="study-header">
-      <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
+      <Link className="back-link" to={fromJournal ? journalPath : '/topics'} state={journalState}>
+        <span aria-hidden="true">←</span> {fromJournal ? 'Back to My Learning' : 'Worlds'}
+      </Link>
       <LearningProgress stage={report.assessment ? 'Assessment' : report.rooms.length === 2 ? 'Practise' : 'Discover'} />
       <h1 ref={heading} tabIndex={-1}>Learning report</h1>
-      <p>{worlds[topic].name} · {trial.title} · {report.completed ? 'Session complete' : !report.assessment && report.practice === 'completed' ? 'Practice cycle complete' : 'Incomplete session'}</p>
+      <p>{worlds[topic].name} · {trial.title}</p>
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save the report. You can export it now.</p>}
-    <section className="report-overview" aria-labelledby="assessment-heading">
-      <div><h2 id="assessment-heading">{unavailable ? 'Assessment unavailable' : allRepeated ? 'Practice assessment results' : 'Independent assessment results'}</h2>
-        <p>{unavailable ? 'There were fewer than three distinct questions available.'
-          : allRepeated ? 'All three questions were previously seen.'
-            : report.completed && newQuestions < review.length ? `${newQuestions} of 3 questions were new. Only new questions contribute independent assessment evidence.`
-              : report.completed ? 'Three C++ questions answered without gameplay help.' : 'The score is available after all three questions are submitted.'}</p>
-      </div>
-      {!unavailable && <p className="result-score">{report.completed ? `${totalCorrect} / ${review.length} correct` : `${report.assessment?.answers.length ?? 0} / 3 submitted`}</p>}
-    </section>
     <section className="report-section report-summary" aria-labelledby="summary-heading">
       <h2 id="summary-heading">Session summary</h2>
-      <p>{overview}</p>
-      {previous.length > 0 && <p>Concept results include earlier practice cycles in this session.</p>}
+      <p><strong>{challengeProgress(report)}.</strong> {overview}</p>
+      {previous.length > 0 && <p>Concept results include earlier practice in this session.</p>}
     </section>
+    <section className="report-overview" aria-labelledby="assessment-heading">
+      <div><h2 id="assessment-heading">{report.completed
+        ? allRepeated ? 'Practice assessment results' : 'Independent assessment results'
+        : assessment}</h2>
+        {report.assessment && <p>{unavailable ? 'There were fewer than three distinct questions available.'
+          : allRepeated ? 'All three questions were previously seen.'
+            : report.completed && newQuestions < review.length ? `${newQuestions} of 3 questions were new. Questions you’ve seen before count as practice.`
+              : report.completed ? 'Three C++ questions answered without gameplay help.'
+                : answersSubmitted ? 'Results are shown after all three answers are submitted.' : 'No answers submitted yet.'}</p>}
+      </div>
+      {report.completed && <p className="result-score">{totalCorrect} / {review.length} correct</p>}
+      {!report.completed && answersSubmitted > 0 && <p className="result-score">{answersSubmitted} of 3 submitted</p>}
+    </section>
+    <nav className="button-row report-actions" aria-label="Session actions">
+      <Link className="button button-primary" to={journalPath} state={journalState}>My Learning</Link>
+      <Link className="button" to={trialPath('play', topic, trial.id)} onClick={restart}>Play again</Link>
+    </nav>
     <section className="report-section" aria-labelledby="skills-heading">
       <h2 id="skills-heading">Concept results</h2>
       <ul className="report-concepts" role="list">
@@ -93,45 +109,50 @@ export default function Results() {
             <span data-status={status}>{conceptStatusLabels[status]}</span>
           </div>
           <p>{conceptFeedback(skill).definition}</p>
-          {current && <p>{current}</p>}
+          {current && status !== 'not_assessed' && <p>{current}</p>}
           {history && <p>{history}</p>}
         </li>)}
       </ul>
     </section>
-    <section className="report-section" aria-labelledby="practice-heading">
-      <h2 id="practice-heading">Gameplay performance</h2>
-      <p className="room-count">{report.rooms.length} / 2 challenges complete</p>
-      {report.practice === 'unavailable' && <p>Fresh practice was unavailable for this run.</p>}
+    <details className="report-section report-disclosure">
+      <summary><h2>Gameplay details</h2></summary>
+      {report.practice === 'unavailable' && <p>No new practice challenge was available.</p>}
+      {report.rooms.length === 0 && <p>No completed challenges to show yet.</p>}
       {report.rooms.length > 0 && <ul className="report-rooms">
-        {report.rooms.map((room) => <li key={room.signature}>
-          <strong>{room.reason === 'initial' ? 'Entry challenge' : 'Practice challenge'}</strong>
+        {report.rooms.map((room, index) => <li key={room.signature}>
+          <strong>Challenge {index + 1}</strong>
           <p>{room.independentAttempts ? `${room.independentCorrect} / ${room.independentAttempts} correct on the first try without help` : 'No first attempts without help'}</p>
           {room.assistedSteps > 0 && <p>{room.assistedSteps} {room.assistedSteps === 1 ? 'step' : 'steps'} completed with help</p>}
-          {room.repeated && <p>Previously seen trace</p>}
+          {room.repeated && <p>You’ve played this challenge before.</p>}
         </li>)}
       </ul>}
-    </section>
-    {review.length > 0 && <section className="report-review" aria-labelledby="review-heading">
-      <h2 id="review-heading">Detailed answer review</h2>
-      {review.map((item, index) => <details key={item.id}>
-        <summary><span>{index + 1}. {item.prompt}</span><strong data-status={item.correct ? 'transfer_demonstrated' : 'needs_practice'}>{item.correct ? 'Correct' : 'Incorrect'}</strong></summary>
-        <div className="review-body">
-          {!item.fresh && <p>Previously seen question</p>}
-          <CodePanel code={item.code} />
-          <dl><dt>Your answer</dt><dd>{item.selected}</dd><dt>Expected answer</dt><dd>{item.answer}</dd></dl>
-          <p><strong>How the code runs</strong></p>
-          <p>{item.explanation}</p>
-        </div>
-      </details>)}
-    </section>}
-    <div className="button-row report-actions">
-      <Link className="button button-primary" to={trialPath('play', topic, trial.id)} onClick={restart}>Play again</Link>
-      <Link className="button" to={trialPicker(topic)}>Choose another trial</Link>
-      <Link className="button" to="/topics">Choose another world</Link>
-      <Link className="button" to={`/journal?world=${topic}&trial=${trial.id}`}>My Learning</Link>
-      <button type="button" onClick={() => exportReport(report, records)}>Export my progress</button>
-      <button type="button" className="button-quiet" onClick={() => setConfirmClear(true)}>Clear local progress</button>
-    </div>
+    </details>
+    {review.length > 0 && <details className="report-section report-disclosure">
+      <summary><h2>Detailed answer review</h2></summary>
+      <div className="report-review">
+        {review.map((item, index) => <details key={item.id}>
+          <summary><span>{index + 1}. {item.prompt}</span><strong data-status={item.correct ? 'transfer_demonstrated' : 'needs_practice'}>{item.correct ? 'Correct' : 'Incorrect'}</strong></summary>
+          <div className="review-body">
+            {!item.fresh && <p>Previously seen question</p>}
+            <CodePanel code={item.code} />
+            <dl><dt>Your answer</dt><dd>{item.selected}</dd><dt>Expected answer</dt><dd>{item.answer}</dd></dl>
+            <p><strong>How the code runs</strong></p>
+            <p>{item.explanation}</p>
+          </div>
+        </details>)}
+      </div>
+    </details>}
+    <nav className="report-shortcuts" aria-label="Explore">
+      <Link to={trialPicker(topic)}>Choose another trial</Link>
+      <Link to="/topics">Choose another world</Link>
+    </nav>
+    <details className="report-tools">
+      <summary>Progress tools</summary>
+      <div className="button-row">
+        <button type="button" className="button-quiet" onClick={() => exportReport(report, records)}>Export my progress</button>
+        <button type="button" className="button-quiet" onClick={() => setConfirmClear(true)}>Clear local progress</button>
+      </div>
+    </details>
     {confirmClear && <Dialog title="Clear local progress?" close={() => setConfirmClear(false)}>
       <p>This removes saved MindTrace reports, question history and preferences from this browser.</p>
       {clearFailed && <p role="alert">This browser could not clear the saved data.</p>}

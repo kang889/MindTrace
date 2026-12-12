@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { rankGaps } from '../src/learning/diagnose'
 import type { Evidence } from '../src/learning/diagnose'
-import { summarizeLearningReport } from '../src/learning/learningReport'
+import { assessmentStatus, challengeProgress, summarizeLearningReport } from '../src/learning/learningReport'
 import { reportPatterns, trackSkills } from '../src/learning/mastery'
 import { createSession, makeReport } from '../src/session/controller'
 
@@ -27,7 +27,15 @@ it('keeps a perfect score and an unresolved specific difficulty on one concept r
       current: 'Correct on a new assessment question. Still needs a check without help for including the value at the loop limit.', history: undefined },
   ])
   expect(summary.concepts.find(({ skill }) => skill === 'L_UPDATE')?.status).toBe('not_assessed')
-  expect(summary.overview).toContain('One concept has an unresolved difficulty.')
+  expect(summary.overview).toContain('One concept needs more practice.')
+})
+
+it('describes saved challenge progress separately from the assessment state', () => {
+  expect(challengeProgress(loops)).toBe('0 of 2 challenges complete')
+  expect(assessmentStatus(loops)).toBe('Assessment not started')
+  expect(assessmentStatus({ ...loops, assessment: { ...perfect, answers: [] } })).toBe('Assessment incomplete')
+  expect(assessmentStatus({ ...loops, assessment: { ...perfect, answers: [0] } })).toBe('Assessment incomplete')
+  expect(assessmentStatus({ ...loops, completed: true, assessment: perfect })).toBe('Assessment complete')
 })
 
 it('keeps a verified earlier repair as history when a fresh assessment exposes a difficulty', () => {
