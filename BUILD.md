@@ -24,6 +24,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
+**12 December 2026 — Recursive Depths expansion (approved; implementation pending).** Section 25 defines Advanced Linear Recursion, Tail Recursion and Branching Recursion using the existing registry, dungeon and Adaptive Engine V2. Extend invocation semantics and validated learning content, not game infrastructure. Preserve all five existing trials. Defer mutual recursion, memoisation, backtracking, profile, question import and new worlds.
+
 **12 December 2026 — Concept Trial System.** The Concept Registry separates world presentation from trial semantics. Loopwood offers Basic For, Advanced For, While and Do-While. Recursive Depths offers Basic Recursion. Section 24 governs trial scope and the typed request boundary. See [trial verification](docs/EVALUATION.md#concept-trial-system).
 
 **12 December 2026 — Adaptive Engine V2.** Preserve two challenges per cycle, optional replay, three final assessment questions, existing worlds and S$0 runtime. Supersede current-entry-only targeting, selected-target-only verification and fixed A/B product assessment with cumulative evidence, unresolved-gap selection, discriminating generation, continuous verification and personalised assessment. See §23 for the contract and [V2 verification](docs/EVALUATION.md#adaptive-engine-v2).
@@ -101,7 +103,8 @@ The thematic tracks (diagnosis, explanation/exploration, support) are guidance r
 | P0 | Loopwood Forest | Loop conditions, updates and accumulator logic, adaptive sequence, transfer assessment |
 | P0 | Recursive Depths | Base case, frame calls, return accumulation, LIFO unwinding, adaptive sequence, transfer assessment |
 | P0 | Concept Trial System | Registry and trial picker, existing basic trials, advanced for, while and do-while (§24) |
-| P1 | Additional loop trials and My Learning | Break/continue, bounded nested loops and read-only profile, after core gate |
+| P1 | Recursive Depths expansion (next milestone) | Advanced linear, tail and branching recursion; §25 gates |
+| P1 / later | Additional loop trials and My Learning | Break/continue, bounded nested loops and read-only profile; after recursion milestone or explicit scope review |
 | P2 / later | Memory Vault | Pointer semantics, adaptive sequence and transfer assessment; not a core dependency |
 | P0 | Diagnostic and repair system | First mistake captured, contextual confirmation, targeted explanation, retry, new challenge |
 | P0 | Procedural content | Same runtime handles new valid seeds and selects variants based on mistakes |
@@ -897,11 +900,12 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 |---|---|---|
 | 0 — Setup | Repository, official template, strict TS, scripts, licences, selected assets, CI skeleton | Clean install, dev and production build run |
 | 1 — Loop vertical slice | Room movement, interaction bridge, L-ENTRY semantic trace, HUD and immediate repair | E02–E05 and loop logic tests pass |
-| 2 — Adaptive learning (current milestone) | Integrate model-tracing-inspired diagnosis, contextual scaffolding, evidence model, one targeted/parallel variant, checkpoints, transfer bank, report and persistence/export in BOTH existing Loops and Recursion slices | E03–E09, E11–E14, E18–E24 pass for relevant paths; two differing misconceptions produce different meaningful tasks; two variants per cycle and optional replay before assessment |
+| 2 — Adaptive learning (implemented) | Integrate model-tracing-inspired diagnosis, contextual scaffolding, evidence model, one targeted/parallel variant, checkpoints, transfer bank, report and persistence/export in BOTH existing Loops and Recursion slices | E03–E09, E11–E14, E18–E24 pass for relevant paths; two differing misconceptions produce different meaningful tasks; two variants per cycle and optional replay before assessment |
 | 3 — Recursion completeness review | Close any gaps in the existing Recursion vertical slice and verify full integration from Phase 2; do not rebuild a working scene | R fixtures and E09/E19–E23 pass; two complete worlds |
 | 4A — Concept registry | Register existing trials, separate world presentation and concept semantics | E33–E35 plus E01–E32 regressions |
 | 4B — Core concept expansion | Advanced for, while, do-while; same forest map and full V2 flow | E36–E40, per-trial semantic, diagnostic and assessment gates |
-| 4C — Optional depth/profile | Break/continue, bounded nested loops, My Learning if time permits | E41–E42 if shipped |
+| 4C — Recursion expansion (current milestone) | Shared invocation/frame contract; advanced linear, tail and branching recursion (§25) | E46–E54 and existing regressions |
+| 4D — Optional depth/profile | Break/continue, bounded nested loops, My Learning if time permits | E41–E42 if shipped |
 | Later — Pointers and question import | Separate optional milestones; no core release dependency | P fixtures/E10 or E43–E45 as applicable |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
 | 6 — Release | Freeze features, test production URL, public repo/README, evidence doc, video, submission write-up | Release checklist complete |
@@ -972,7 +976,7 @@ The prototype is submission-ready only when all core items below are true. An un
 - [ ] Pilot export works and actual evaluation or transparent plan documented. No fabricated evidence or guaranteed learning/winning claim.
 - [ ] Public URL, repository, video and final submission are verified; official requirements checked.
 
-**Do not build features beyond §24 core until its technical gates pass; prioritise polish, pilot and release over optional breadth.** The prototype's quality is defined by the complete educational loop, not by the number of features, volume of generated code or number of supported subjects.
+**Preserve §24 core gates and implement §25 incrementally; prioritise polish, pilot and release over further optional breadth.** The prototype's quality is defined by the complete educational loop, not by the number of features, volume of generated code or number of supported subjects.
 
 ## 21. Risks, mitigations and future scope
 
@@ -1152,10 +1156,13 @@ Flow: World → Trial → Challenge 1 (Discover) → diagnostic checkpoint → C
 | Loopwood Forest | loops.do_while | Do-While Loops | Core: first body unconditional, post-condition |
 | Loopwood Forest | loops.control | Break & Continue | Optional later, bounded early exit/skip |
 | Loopwood Forest | loops.nested | Nested Loops | Optional later, two bounded counters, inner reset/order |
-| Recursive Depths | recursion.basic | Basic Recursion | Existing; migrate without regression; future concepts use registry |
+| Recursive Depths | recursion.basic | Basic Recursion | Existing; preserve without regression |
+| Recursive Depths | recursion.linear.advanced | Advanced Linear Recursion | Alternate base conditions and multiplicative returns (§25) |
+| Recursive Depths | recursion.tail | Tail Recursion | Accumulator arguments and direct returns (§25) |
+| Recursive Depths | recursion.branching | Branching Recursion | Two sequenced child calls and saved results (§25) |
 | Memory Vault | future IDs | Pointers | Later, not a release blocker |
 
-Core order: registry and existing trial migration → advanced for → while → do-while → polish and evaluation. Optional later: break/continue, nested loops, read-only My Learning, more recursion trials, Pointers and source analysis. Expose only validated complete trials. Keep 3–5 minute cycle design target; measure actual timing.
+Implemented core order: registry/migration → advanced for → while → do-while. Next: recursion expansion (§25), then polish and evaluation. Optional later: break/continue, nested loops, read-only My Learning, Pointers and source analysis. Expose only validated complete trials. Keep 3–5 minute cycle design target; measure actual timing.
 
 ### 24.2 Architecture and ownership
 
@@ -1290,4 +1297,137 @@ Core only: registry/migration → advanced for → while → do-while → regres
 
 Run lint, strict typecheck, existing and new unit/integration tests, independent trusted C++ fixture checks, generator sweeps, production build and Playwright; inspect canvas and screenshots at desktop/narrow sizes. Record actual results in docs/EVALUATION.md and reference use in docs/LEARNING_REFERENCES.md. Technical tests do not establish educational gains. Prioritise pilot and submission quality over optional breadth. If expansion cannot safely complete, retain polished existing worlds and omit unfinished trials with disclosure.
 
-**Current Codex mandate:** implement §24 core Concept Trial System only; preserve Adaptive Engine V2 and world assets, prepare registry/request extension point for future source analysis. No upload implementation or new world in this milestone.
+**Completed §24 core mandate:** preserve Concept Trial System, Adaptive Engine V2 and typed registry/request boundary. Next approved milestone is §25. No upload implementation or new world.
+
+
+---
+
+## 25. Recursive Depths expansion — normative amendment
+
+**Status:** Approved design; implementation pending. Extends §§5, 8, 10–12, 15, 17, 23 and 24 for bounded recursion concepts. Preserve all five implemented trials and their regressions. Inspection of src/engine/recursion.ts, types.ts, concepts/registry.ts and candidates.ts shows existing single-child additive/multiplicative semantics, alternative base fixtures, fixed n-1 child arguments, one childResult and argument-derived frame IDs (f-n). Internal fixtures are not completed trials. Extend those contracts rather than create a parallel engine.
+
+### 25.1 Educational objective and scope
+
+Address ConstructEd's goals of deeper understanding, overcoming learning barriers and exploring knowledge differently: make invisible calls, local state, pending expressions and returns observable; diagnose reasoning errors; repair them in context; verify independent near transfer.
+
+| Trial ID | Display title | Learning focus |
+|---|---|---|
+| recursion.basic | Basic Recursion | Preserve existing base check, call argument, frame-local value, return expression and immediate caller |
+| recursion.linear.advanced | Advanced Linear Recursion | Alternative base predicates/values, multiplication and deferred computation |
+| recursion.tail | Tail Recursion | Multiple arguments, accumulator propagation, direct return without further computation |
+| recursion.branching | Branching Recursion | Two sequenced child calls, distinct invocations, saved first result and combining both results |
+
+Reuse the exact Recursive Depths map, sprite sheet, portals, altar, return rune, Room scene, controls, theme and shared React journey. Only semantic interaction labels, active code, state, stack inspector and prompts change. No new environment, combat, timing challenge or third gameplay challenge. Show active invocation, local arguments and pending statements/available child results. Physical chambers remain within one gameplay trace.
+
+Each trial follows existing V2 World → Trial → Discover → checkpoint → one targeted/parallel Practise → checkpoint → optional fresh same-trial replay OR three-item independent assessment → report. No new global learner model, forced replay, automatic progression or recommendations. Keep all applicable weaknesses, select one strongest feasible unresolved target, retain untested gaps and verify fresh incidental opportunities under §23.
+
+### 25.2 Supported C++ families and reviewed fixtures
+
+Advanced Linear Recursion starts with factorial-style computation:
+
+```cpp
+int f(int n) {
+    if (n <= 1) return 1;
+    return n * f(n - 1);
+}
+```
+
+Bounded nonnegative integer input, explicitly authored base predicates (<=1 or valid descending ==0), small base constants and approved add/multiply expressions. Preserve basic trial semantics. Required independent fixtures: f(4)=24, f(1)=1, f(0)=1 (distinguishes <=1 from ==1); alternate <=1 base constant 2 gives f(3)=12 (not standard factorial). Caller retains n and evaluates its pending expression after child's return. Select operands that distinguish multiplication, addition and dropped operands.
+
+Tail Recursion starts with accumulator-style computation:
+
+```cpp
+int f(int n, int acc) {
+    if (n == 0) return acc;
+    return f(n - 1, acc + n);
+}
+```
+
+Required fixtures: f(3,0)=6, f(3,2)=8, f(0,7)=7. Compute both child arguments from unchanged caller locals. Each invocation owns its own locals. Base returns its accumulator; waiting callers return the child's result unchanged. Teach source-level call/return semantics, not compiler optimisation: C++ does not guarantee tail-call optimisation. The visual stack is conceptual. Nonzero accumulator and n distinguish replacement, omitted accumulation and erroneous extra addition on return. No arbitrary argument expressions or implicit mutation.
+
+Branching Recursion starts with explicitly sequenced Fibonacci-style computation:
+
+```cpp
+int fib(int n) {
+    if (n <= 1) return n;
+    int a = fib(n - 1);
+    int b = fib(n - 2);
+    return a + b;
+}
+```
+
+Required fixtures: fib(0)=0, fib(1)=1, fib(3)=2 with five total invocations, fib(4)=3 with nine. For fib(3), first call fib(2), which calls fib(1) then fib(0); after fib(2) returns, root calls its own fib(1). Same argument does not mean same invocation. Do not memoise or merge repeated calls. Store a before calling second child; store b after second return; combine only with both results. Return to immediate caller and exact pending statement. Separate C++ statements guarantee sequencing; do not assume left-to-right evaluation of arbitrary operands. Optional compact call-tree view must derive from actual trace events; active stack remains primary.
+
+Proposed engineering bounds: safe integer arguments/results, at most five live frames; linear/tail at most five invocations; branching at most nine total invocations; at most 60 semantic decisions. Reject unsupported, nonterminating, overflowing and over-budget configs before rendering. Prefer branching n=2..4; validate discovery includes relevant opportunities. Author additional bounded variants with small constants and approved operations as needed for freshness, without introducing untaught constructs. No fake fresh signatures or silent difficulty increase. If content cannot pass full trial gate, omit incomplete trial. Bounds are design defaults, not evidence of optimal difficulty.
+
+### 25.3 Invocation engine and registry architecture
+
+Refactor incrementally using existing Program, Step, Decision, typed config union, registry, session controller, renderer. No arbitrary C++ interpreter. Preserve legacy fixtures and isolate new families with discriminated configs. Illustrative frame contract (adapt to actual types):
+
+```ts
+type InvocationFrame = {
+  invocationId: string;
+  parentId: string | null;
+  args: Readonly<Record<string, number>>;
+  locals: Readonly<Record<string, number>>;
+  pc: string; // authored statement/state
+  pending?: { childId: string; destination: string; resumeAt: string };
+  childResults: Readonly<Record<string, number>>;
+};
+```
+
+Deterministic unique IDs derive from variant + call ordinal/path, never just n. Preserve parent relationship, active invocation, exact continuation and immutable state snapshots. Calls evaluate supported arguments, suspend caller, push one child. Return pops one child and resumes recorded caller in designated result slot. Tail continuation returns unchanged result; branching first return advances to next call, not final sum. Keep correct source-line mapping and locals. No forced one-option decision earns independent credit; use meaningful decisions. Audit frame.n/frameId consumers in renderer, HUD, receiver choices, signatures and tests before refactor; preserve basic appearance.
+
+Register new trial IDs with typed entry/accepts/build/candidates/assessment/signature, skill and misconception metadata. Reuse registry-aware V2 generation, validation, diagnosis, repair, assessment and persistence. Canonical signatures encode actual predicate, call expressions, ordered statements, return operands and inputs, not seed/title/transient invocation ID. Preserve legacy signatures or recognise migration aliases. Reserve assessment/pilot signatures across all trials. Keep immutable historical reports and per-trial evidence, explicit schema/content/policy migrations where necessary. No cross-trial credit by default.
+
+### 25.4 Diagnostic rules and targeted practice
+
+Reuse R_BASE, R_CALL, R_RETURN, R_LIFO only for equivalent rules. Introduce narrowly scoped skills/tags for new semantics; example IDs below are proposed, not present implementation. Every tag needs a distinct predicted wrong action, contextual reasoning confirmation/repair, discriminating fresh candidate and direct assessment evidence.
+
+| Target | Misconception | Required discriminating opportunity |
+|---|---|---|
+| Advanced base (R_BASE) | Treats n<=1 as n==1 | n=0, <=1; correct condition differs |
+| Deferred multiplication (R_RETURN) | Adds, drops local or child operand | Noncoincident correct vs incorrect values |
+| Accumulator propagation (R_TAIL_ARGS) | Replaces acc, omits acc+n or changes caller locals | Nonzero acc/n, distinct child argument pair and caller locals |
+| Tail return (R_TAIL_RETURN) | Adds n again on unwind | Nonzero waiting n and child result |
+| Branch sequencing (R_BRANCH_ORDER) | Skips second child or calls it before first return | Two distinct pending statements and both required children |
+| Saved result (R_BRANCH_RESULT) | Overwrites a with b or ignores a child | Distinct child results, both nonzero where appropriate |
+| Invocation identity (R_BRANCH_FRAME / R_LIFO as applicable) | Reuses same-valued completed call, skips correct caller/slot | Real repeated argument with different invocation identity, or meaningful pending receiver choice |
+
+Repeated n need not be live simultaneously: do not invent simultaneous frames. Test a new invocation vs reusing previous result, or actual pending caller choice. Do not diagnose memoisation from correct numeric answers alone. Ambiguous distractors retain uncertainty. Explicitly correct wrong reasoning confirmations before retry. V2 ranks applicable gaps, tests predicted misconception versus canonical execution, retains untested/unselected gaps; assisted, repeated, one-option and retry choices never prove independent understanding. Same taught family and comparable difficulty in Game 2. Honest unavailable path if no valid fresh variant.
+
+### 25.5 Assessment, future import and reporting
+
+For each trial, at least three distinct reserved items per primary assessed skill. Independent trusted C++ answer/trace verification; direct discrimination for claimed misconception credit. Three-question manifest frozen at start: actual recent target, strongest remaining applicable gap, other eligible coverage under §§23–24. No branching items in linear/tail trials, no out-of-scope content, early feedback, hints or repeated credit. Global signature reservation across all trials and pilot forms. Three items sample, not exhaust skills. Report existing statuses Understanding demonstrated / Needs more practice / Not assessed, no next-topic recommendation. Preserve separate run records and optional replay.
+
+Future AST matcher (§24.7) may recognise direct self-call, tail-position returned self-call and two sequential self-calls, then validate supported base/argument/return templates. Syntax alone cannot establish termination, runtime call count, tail-call optimisation or exact equivalence; distinguish mutually exclusive call sites from genuine branching. Unsupported/dependent fragments get concept-practice label or rejection. No parser dependency or upload UI in this milestone.
+
+### 25.6 Research and open-source references
+
+- OpenDSA: https://github.com/OpenDSA/OpenDSA ; recursion chapters RST/en/MengBridgeCourse/2114Recursion.rst and RST/en/PL/RecursiveFunctions.rst as educational tracing references.
+- Python Tutor: https://github.com/pythontutor-dev/pythontutor ; per-frame locals and visualisation design, not a runtime execution backend.
+- VisuAlgo: https://visualgo.net/en/recursion ; call-tree and repeated-subproblem visualisation reference.
+- Kiesler recursion research: https://www.ppig.org/papers/2022-ppig-33rd-kiesler/ ; review actual study when defining misconception labels; distinguish study observations from proposed MindTrace rules.
+- C++ evaluation order: https://en.cppreference.com/w/cpp/language/eval_order ; explicitly sequence child calls.
+
+These are design/research references, not tested integrations or validation of MindTrace efficacy. Review exact relevant source/papers and licences before reusing code/data. No additional runtime library or training dataset required. Write original bounded TypeScript and reviewed fixtures. Independently compile trusted authored C++ snippets during development only, never learner uploads. Preserve existing references in §§22–24.
+
+### 25.7 Milestones and acceptance gates
+
+Order: A shared invocation/continuation contract and basic regression; B advanced linear; C tail; D branching; E full regression, accessibility, polish and learner evaluation. Each increment stays runnable and passes full trial gate before exposing card. Defer mutual recursion, memoisation, backtracking, arbitrary recursion, additional loop trials, profile, Pointers and question upload. Preserve E01–E40; E41–E45 retain optional/future scope.
+
+| ID | Acceptance requirement |
+|---|---|
+| E46 | All five existing trials, routes, saved reports and V2 replay/assessment survive refactor; deterministic unique invocation IDs and immutable frames. |
+| E47 | Advanced linear traces match independent fixtures including <=1, n=0, alternative base values and multiplication; accurate repair and fresh targeted variants. |
+| E48 | Tail arguments and caller locals correct with zero/nonzero accumulator; base returns acc, callers propagate same value; no false optimisation claims. |
+| E49 | Branching fib(3)/fib(4) yields five/nine invocations, correct sequence, distinct repeated-argument identities, saved results and return slots. |
+| E50 | Every new misconception has discriminating diagnosis and fresh verification fixtures; ambiguity and unavailable opportunities do not imply mastery; bounded exhaustion honest. |
+| E51 | Each new trial passes full V2 two-game, checkpoint, replay, independent verification, assessment and reporting flow; no cross-trial or exposed-signature credit. |
+| E52 | Independent trusted C++ keys/traces, ≥200 seeds per relevant family, validated depth/invocation/value/decision budgets, valid reachable choices; verify every reserved item. |
+| E53 | Same dungeon map/assets/scene/controls; inspect actual stack, active source and child slots at desktop/375px; keyboard usability, no answer leak or fake states. |
+| E54 | Record actual lint/typecheck/unit/integration/build/browser results and limitations in docs/EVALUATION.md; document reference usage; no unmeasured learning claims. |
+
+Run regression and trusted C++ checks at each increment, then complete browser flows with wrong decision and confirmation, repair, targeted practice, replay, assessment and reload. Keep production build working. Existing remote deployment failure is outside this milestone by explicit user decision; do not claim deployment fixed or latest version public. Release/pilot requirements still apply. If branching or any trial cannot pass in time, retain earlier validated trials and omit incomplete ones with disclosure. Protect pilot time.
+
+**Current Codex mandate:** implement §25 only. Preserve §§23–24 contracts, existing worlds, trials and assets; no upload, new world, learner profile or unrelated scope. Implement incrementally and report actual results.
