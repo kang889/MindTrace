@@ -95,10 +95,18 @@ export type SessionEvent = {
   payload: Record<string, unknown>
 }
 
+export function latestTrialReport(records: readonly LearningReport[], topic: Topic, trialId: TrialId) {
+  return records.find((record) => record.topic === topic && (record.trialId ?? defaultTrial(topic).id) === trialId)
+}
+
 export function linkedPracticeCycles(report: LearningReport, records: readonly LearningReport[]) {
   const trialId = report.trialId ?? defaultTrial(report.topic).id
-  const byId = new Map(records.filter((record) => record.topic === report.topic
-    && (record.trialId ?? defaultTrial(record.topic).id) === trialId).map((record) => [record.runId, record]))
+  const byId = new Map<string, LearningReport>()
+  for (const record of records) {
+    if (record.topic === report.topic && (record.trialId ?? defaultTrial(record.topic).id) === trialId && !byId.has(record.runId)) {
+      byId.set(record.runId, record)
+    }
+  }
   byId.delete(report.runId)
   const cycles: LearningReport[] = []
   for (let id = report.previousRunId; id;) {

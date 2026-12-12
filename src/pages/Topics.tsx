@@ -9,9 +9,12 @@ export default function Topics() {
   return (
     <main className="topics content-width">
       <header className="topics-heading">
-        <div className="title-lockup">
-          <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} alt="" width={48} height={48} />
-          <h1>MindTrace</h1>
+        <div className="topics-title">
+          <div className="title-lockup">
+            <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} alt="" width={48} height={48} />
+            <h1>MindTrace</h1>
+          </div>
+          <Link className="button button-quiet" to="/journal">My Learning</Link>
         </div>
         <p>Play the logic. Understand the code.</p>
       </header>

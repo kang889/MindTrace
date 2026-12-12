@@ -12,7 +12,7 @@ import { cumulativeEvidence, learnerSnapshot } from '../learning/diagnose'
 import { conceptFeedback } from '../learning/feedback'
 import { conceptStatusLabels, summarizeLearningReport } from '../learning/learningReport'
 import type { LearningReport } from '../learning/mastery'
-import { linkedPracticeCycles } from '../learning/mastery'
+import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import { makeReport } from '../session/controller'
 import { clearProgress, readProgress } from '../storage/progress'
 
@@ -49,12 +49,12 @@ export default function Results() {
   const [clearFailed, setClearFailed] = useState(false)
   const saved = useMemo(() => readProgress(), [])
   const heading = useRef<HTMLHeadingElement>(null)
-  const report = session.phase === 'results' ? makeReport(session) : saved.data.reports.find((attempt) => attempt.trialId === trial.id)
+  const report = session.phase === 'results' ? makeReport(session) : latestTrialReport(saved.data.reports, topic, trial.id)
   useEffect(() => { heading.current?.focus() }, [])
   if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id)} replace />
   if (!report) return <Navigate to={trialPicker(topic)} replace state={{ noReport: true }} />
 
-  const records = [...saved.data.reports, ...session.archivedCycles]
+  const records = [...session.archivedCycles, ...saved.data.reports]
   const previous = linkedPracticeCycles(report, records)
   const { review, concepts, overview } = summarizeLearningReport(report, previous)
   const totalCorrect = review.filter(({ correct }) => correct).length
@@ -128,6 +128,7 @@ export default function Results() {
       <Link className="button button-primary" to={trialPath('play', topic, trial.id)} onClick={restart}>Play again</Link>
       <Link className="button" to={trialPicker(topic)}>Choose another trial</Link>
       <Link className="button" to="/topics">Choose another world</Link>
+      <Link className="button" to={`/journal?world=${topic}&trial=${trial.id}`}>My Learning</Link>
       <button type="button" onClick={() => exportReport(report, records)}>Export my progress</button>
       <button type="button" className="button-quiet" onClick={() => setConfirmClear(true)}>Clear local progress</button>
     </div>

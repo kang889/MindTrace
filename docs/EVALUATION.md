@@ -111,3 +111,16 @@ Lint, strict TypeScript and the production build passed on Node 22.24.0. All 129
 Readability and technical checks were local to Microsoft Edge. Historical examples stay at the concept level when the original decision cannot be reliably reconstructed. The existing assessment and practice pools are finite. The observations from automated runs do not measure learner comprehension, gains or retention. [Feedback design references](LEARNING_REFERENCES.md#beginner-friendly-feedback)
 
 [Correction at 375 px](screenshots/feedback-repair-375.png) · [Discovery at 375 px](screenshots/feedback-discovery-375.png) · [Practice at 375 px](screenshots/feedback-practice-375.png) · [Desktop answer review](screenshots/feedback-report-desktop.png)
+
+## Adventurer’s Journal
+
+E42 uses the latest saved report for each registered trial and follows only its linked same-trial runs. The journal uses the existing report statuses and Feedback Registry definitions. It lists concepts with unresolved difficulties first and retains separate labels for incomplete and unassessed work. A missing predecessor is identified as unavailable history.
+
+Lint, strict TypeScript, the production build and all **129 automated tests** passed on Node 22.24.0, including the native C++ regression. All **29 Microsoft Edge tests** passed against the production preview, including five E42 cases. The build retained the existing Phaser bundle-size warning.
+
+- The keyboard walkthrough used the world tabs and selected all eight registered trials. It launched Branching Recursion from the journal at 375 px and verified the bundled font, both original world images, focus and page width.
+- The saved-record fixtures covered a completed legacy assessment, a newer unfinished session, duplicate runs, linked versus unrelated history, and shared skills across trials. A report link opened the same evidence as the selected journal entry. Reading either view left saved records intact, and clearing progress from another tab updated the journal and survived reload.
+- Separate cases checked help-only work, repeated assessment answers, incomplete assessment submissions, an evicted predecessor, a corrupt record alongside valid records, and browser storage that throws on read.
+- I inspected the selected trial and field notes at 1280 px and 375 px, including the empty state. The first browser run identified a test selector that matched two similar trial names. The final run used exact trial names. [Loopwood on desktop](screenshots/journal-loopwood-desktop.png) · [Recursive Depths at 375 px](screenshots/journal-depths-375.png) · [Empty progress at 375 px](screenshots/journal-empty-375.png)
+
+The journal and its report links read browser-local records. Future Personal Quests can link to the existing trial and run identifiers when that feature is approved. Browser verification was local to Edge. The learner pilot and screen-reader checks remain pending. [Journal design references](LEARNING_REFERENCES.md#adventurers-journal)

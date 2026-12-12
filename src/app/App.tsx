@@ -3,6 +3,7 @@ import { createHashRouter, Link, RouterProvider } from 'react-router-dom'
 import Topics from '../pages/Topics'
 import Trials from '../pages/Trials'
 
+const Journal = lazy(() => import('../pages/Journal'))
 const Play = lazy(() => import('../pages/Play'))
 const Journey = lazy(() => import('./Journey'))
 const Transfer = lazy(() => import('../pages/Transfer'))
@@ -17,6 +18,7 @@ const router = createHashRouter([
   { path: '/', element: <Topics /> },
   { path: '/topics', element: <Topics /> },
   { path: '/trials/:topic', element: <Trials /> },
+  { path: '/journal', element: <Suspense fallback={<main className="content-width unavailable" role="status">Opening your journal…</main>}><Journal /></Suspense> },
   {
     element: <Suspense fallback={<main className="content-width unavailable" role="status">Opening MindTrace…</main>}><Journey /></Suspense>,
     errorElement: <Unavailable failed />,
