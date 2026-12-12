@@ -1,13 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { assessmentForms, assessmentSignatures } from '../src/content/assessmentForms'
+import { assessmentSignatures, productAssessmentBank } from '../src/content/assessmentForms'
 import { loops } from '../src/content/loops'
 import { recursion } from '../src/content/recursion'
 import { buildProgram } from '../src/engine/generate'
 import { signature } from '../src/engine/signature'
 import type { Program, Step, Topic } from '../src/engine/types'
 import type { LearningReport } from '../src/learning/mastery'
+import { skillNames } from '../src/learning/misconceptions'
 
 const action = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 const entryFor = (topic: Topic) => buildProgram(topic === 'loops' ? loops.entry : recursion.entry)
@@ -46,11 +47,12 @@ async function completeTransfer(page: Page, topic: Topic, failFirst = false) {
   await expect(page.locator('[aria-current="step"] > span:last-child')).toHaveText('Assessment')
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Help' })).toHaveCount(0)
-  const choiceOne = await page.locator('.answer-choice span').allTextContents()
-  const bank = assessmentForms[topic][choiceOne.some((choice) => choice.trim() === assessmentForms[topic].A[0].answers[0]) ? 'A' : 'B']
-  for (const [index, item] of bank.entries()) {
+  for (let index = 0; index < 3; index++) {
     await expect(page.getByRole('heading', { name: `Final assessment ${index + 1} of 3` })).toBeVisible()
     await expect(page.getByText('Expected answer', { exact: true })).toHaveCount(0)
+    const code = (await page.locator('.line-text').allTextContents()).map((line) => line.trim()).join('\n')
+    const item = productAssessmentBank[topic].find(({ code: itemCode }) => itemCode.map((line) => line.trim()).join('\n') === code)
+    if (!item) throw new Error(`Unrecognised assessment item: ${code}`)
     await page.getByRole('radio', { name: item.answers[failFirst && index === 0 ? 1 : item.correct], exact: true }).check()
     await action(page, index === 2 ? 'Submit and view report' : 'Submit and continue')
   }
@@ -104,12 +106,12 @@ for (const topic of ['loops', 'recursion'] as const) {
     const saved = await report(page)
     expect(saved.rooms.map(({ reason }) => reason)).toEqual(['initial', 'parallel'])
     expect(saved.events.filter(({ kind }) => kind === 'variant_started')).toHaveLength(2)
-    expect(saved.patterns).toEqual([])
     if (topic === 'recursion') {
-      const base = conceptRow(page, 'Base cases')
-      await expect(base).toHaveCount(1)
-      await expect(base.getByText('Needs more practice', { exact: true })).toBeVisible()
-      await expect(base.getByText('Missed on the assessment.')).toBeVisible()
+      if (!saved.assessment || !('items' in saved.assessment)) throw new Error('Missing manifest')
+      const missed = conceptRow(page, skillNames[saved.assessment.items[0].primary])
+      await expect(missed).toHaveCount(1)
+      await expect(missed.getByText('Needs more practice', { exact: true })).toBeVisible()
+      await expect(missed.getByText(/Missed on the assessment/)).toBeVisible()
       await expect(conceptResults(page).getByText('Understanding demonstrated', { exact: true })).toHaveCount(3)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
       await expect(page.getByText('Expected answer').first()).toBeHidden()
@@ -139,11 +141,11 @@ for (const topic of ['loops', 'recursion'] as const) {
 }
 
 test('assisted-only gameplay and a previously seen assessment leave a concept unassessed', async ({ page }, info) => {
-  await page.addInitScript(() => {
+  await page.addInitScript((signatures) => {
     if (!localStorage.getItem('mindtrace:v1')) {
-      localStorage.setItem('mindtrace:v1', JSON.stringify({ schemaVersion: 1, seen: { loops: ['A', 'B'] } }))
+      localStorage.setItem('mindtrace:v1', JSON.stringify({ schemaVersion: 1, assessmentExposed: { loops: signatures } }))
     }
-  })
+  }, productAssessmentBank.loops.map(({ signature }) => signature))
   await openWorld(page, 'loops')
   const useHelpOnUpdates = async ({ decision }: Step) => {
     if (decision.skill !== 'L_UPDATE') return
@@ -155,12 +157,12 @@ test('assisted-only gameplay and a previously seen assessment leave a concept un
   await action(page, 'Start Challenge 2')
   await playTrace(page, await readPractice(page, 'loops'), useHelpOnUpdates)
   await action(page, 'Start final assessment')
-  await expect(page.getByText(/Practice assessment, previously seen question pool/)).toBeVisible()
+  await expect(page.getByText('This question is familiar and counts as practice.')).toBeVisible()
   await completeTransfer(page, 'loops')
   await expect(page.getByRole('heading', { name: 'Practice assessment results' })).toBeVisible()
-  await expect(page.getByText('Practice score from a previously seen question pool.')).toBeVisible()
+  await expect(page.getByText('All three questions were previously seen.')).toBeVisible()
   const saved = await report(page)
-  expect(saved.assessment?.repeatedPool).toBe(true)
+  expect(saved.assessment && 'items' in saved.assessment && saved.assessment.items.every(({ fresh }) => !fresh)).toBe(true)
   expect(saved.evidence.some(({ kind }) => kind === 'transfer_pass')).toBe(false)
   const counter = conceptRow(page, 'Counter updates')
   await expect(counter.getByText('Not assessed', { exact: true })).toBeVisible()
@@ -241,13 +243,12 @@ for (const scenario of targeted) {
     expect(saved.rooms[1].signature).not.toBe(saved.rooms[0].signature)
     expect(saved.rooms[1].opportunities?.length).toBeGreaterThan(0)
     expect(saved.evidence.some(({ kind, mistakeTag }) => kind === 'repair_pass' && mistakeTag === tag)).toBe(!error)
-    if (error) expect(saved.patterns.some(({ status, mistakeTag }) => status === 'open' && mistakeTag === tag)).toBe(true)
+    expect(saved.assessment && 'items' in saved.assessment && saved.assessment.items[0].tags.includes(tag)).toBe(true)
     const target = conceptRow(page, new RegExp(`^${skill}$`, 'i'))
     await expect(target).toHaveCount(1)
     if (error) {
-      await expect(target.getByText('Needs more practice', { exact: true })).toBeVisible()
-      await expect(target.getByText(/Correct on the assessment.*Gameplay did not independently verify/)).toBeVisible()
-      await expect(target.getByText('Understanding demonstrated', { exact: true })).toHaveCount(0)
+      await expect(target.getByText('Understanding demonstrated', { exact: true })).toBeVisible()
+      await expect(target.getByText(/A new assessment question cleared an earlier difficulty/)).toBeVisible()
       await page.screenshot({ path: info.outputPath(`report-with-assistance-${topic}.png`), fullPage: true })
     } else {
       await expect(target.getByText('Understanding demonstrated', { exact: true })).toBeVisible()
@@ -257,6 +258,48 @@ for (const scenario of targeted) {
 }
 
 for (const topic of ['loops', 'recursion'] as const) {
+  test(`E25–E30: ${topic} verifies two weaknesses and exposes only the assessment item displayed`, async ({ page }, info) => {
+    const targets = targeted.filter((scenario) => scenario.topic === topic)
+    const mistakes = new Set<string>()
+    await openWorld(page, topic)
+    await playTrace(page, entryFor(topic), async ({ decision }) => {
+      const target = targets.find(({ tag }) => !mistakes.has(tag) && decision.options.some(({ mistakeTag }) => mistakeTag === tag))
+      if (!target) return
+      const wrong = decision.options.find(({ mistakeTag }) => mistakeTag === target.tag)!
+      const check = decision.check!
+      mistakes.add(target.tag)
+      await action(page, wrong.label)
+      await action(page, check.options.find((label, index) => label === target.confirm && index !== check.correct)
+        ?? check.options[check.correct === 0 ? 1 : 0])
+      await action(page, 'Try again')
+    })
+    expect(mistakes.size).toBe(2)
+    await expect(page.getByRole('region', { name: 'Where you struggled' }).getByRole('listitem')).toHaveCount(2)
+    await action(page, 'Start Challenge 2')
+    await playTrace(page, await readPractice(page, topic))
+    await expect(page.getByText('Verified without help')).toBeVisible()
+    await expect(page.getByText('Still needs a check')).toHaveCount(0)
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.screenshot({ path: info.outputPath(`v2-verified-${topic}-narrow.png`), fullPage: true })
+    await action(page, 'Start final assessment')
+    await expect(page.getByRole('heading', { name: 'Final assessment 1 of 3' })).toBeVisible()
+    await expect.poll(() => page.evaluate((world) => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').assessmentExposed?.[world]?.length, topic)).toBe(1)
+    await page.getByRole('link', { name: 'Worlds' }).click()
+    await action(page, 'Leave assessment')
+    await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+    const stored: { reports: LearningReport[]; assessmentExposed: Record<Topic, string[]> } = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('mindtrace:v1')!))
+    const [saved] = stored.reports
+    expect(saved.completed).toBe(false)
+    expect(saved.evidence.filter(({ kind }) => kind === 'repair_pass').map(({ mistakeTag }) => mistakeTag)).toEqual(targets.map(({ tag }) => tag))
+    if (!saved.assessment || !('items' in saved.assessment)) throw new Error('Missing frozen assessment')
+    expect(saved.assessment.answers).toEqual([])
+    expect(saved.assessment.items[0].tags).toContain(targets[0].tag)
+    expect(stored.assessmentExposed[topic]).toEqual([saved.assessment.items[0].signature])
+    expect(saved.events.filter(({ kind }) => kind === 'assessment_item_displayed').map(({ payload }) => payload.signature))
+      .toEqual(stored.assessmentExposed[topic])
+  })
+
   test(`optional ${topic} replays preserve each cycle and adapt to the latest discovery`, async ({ page }, info) => {
     const targets = targeted.filter((scenario) => scenario.topic === topic)
     const signatures = new Set<string>()
@@ -301,7 +344,7 @@ for (const topic of ['loops', 'recursion'] as const) {
       }
       await expect(page.getByRole('radio')).toHaveCount(0)
       await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').reports?.length)).toBe(index + 1)
-      expect(await page.evaluate((world) => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').seen?.[world], topic)).toBeUndefined()
+      expect(await page.evaluate((world) => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').assessmentExposed?.[world], topic)).toBeUndefined()
     }
     expect(signatures.size).toBe(6)
     expect([...signatures].some((identity) => assessmentSignatures.has(identity))).toBe(false)
@@ -320,7 +363,7 @@ for (const topic of ['loops', 'recursion'] as const) {
     expect([last.previousRunId, second.previousRunId]).toEqual([second.runId, first.runId])
     expect([first.rooms[1].target?.mistakeTag, second.rooms[1].target?.mistakeTag]).toEqual(targets.map(({ tag }) => tag))
     expect(last.rooms[1].reason).toBe('parallel')
-    expect(last.patterns).toEqual([])
+    expect(last.patterns.filter(({ status }) => status === 'open')).toEqual([])
     expect(second.rooms[1].assistedSteps).toBe(1)
     expect(second.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
     expect([first, second].every((cycle) => cycle.evidence.some(({ kind }) => kind === 'supported')
@@ -330,6 +373,8 @@ for (const topic of ['loops', 'recursion'] as const) {
     await action(page, 'Export my progress')
     const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'))
     expect(exported.previousPracticeCycles.map(({ runId }: LearningReport) => runId)).toEqual([first.runId, second.runId])
+    expect(exported.evidenceSummary.includedRunIds).toEqual([first.runId, second.runId, last.runId])
+    expect(exported.evidenceSummary.exposedAssessmentSignatures).toHaveLength(3)
   })
 
   test(`a correct ${topic} reasoning answer explains and rehearses the original step before resuming`, async ({ page }) => {

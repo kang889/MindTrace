@@ -43,3 +43,18 @@ Lint, TypeScript checking, 61 unit and integration tests, the production build, 
 ## Learning checkpoints and replay
 
 Lint, TypeScript checking, 65 unit and integration tests, the production build, and 15 Edge browser cases passed. In each world, a browser playthrough completed three two-challenge cycles, exported the two linked practice records after reload, and verified six distinct gameplay signatures outside the assessment bank. The tests also verified that a different mistake in the next entry changes the practice target, that assisted practice leaves assessment available, and that neither optional replay selects an assessment form. Desktop and 375 px reviews checked heading focus, the progress indicator and action placement. [Discovery checkpoint](screenshots/practice-loop-boundaries.png) · [Practice checkpoint at 375 px](screenshots/practice-checkpoint-narrow.png)
+
+## Adaptive Engine V2
+
+Lint, strict TypeScript checking, 74 unit and integration tests, the production build, and 17 Edge browser cases passed. The generator sweep uses 200 seeds for each of 14 loop and recursion configurations. A separate test traces all 24 product C++ question snippets independently of the game engine and checks frozen question selection and answer order over 200 seeds per world. The fixed A/B fixtures retain their independent key checks.
+
+| Gate | Local verification |
+| --- | --- |
+| E25–E27 | Linked cycles preserve unresolved evidence and separate gameplay scores. Tests cover missing opportunities, reopened gaps, repeated traces, hints, and a single Challenge 2 independently clearing two gaps in either world. |
+| E28 | Generated traces require a real discriminating choice, accessible option locations and a signature outside the reserved assessment bank. Tests compare different targets, exercise bounded exhaustion and verify the planner records rejected targets. |
+| E29–E30 | Assessment tests cover the actual practice focus, other unresolved skills, counter updates and child arguments, clean diversity, shuffled choices, mixed freshness and unavailable banks. Browser cases leave after the first question and verify that only that displayed signature is recorded. |
+| E31–E32 | Reports distinguish gameplay repair from a specific difficulty cleared by a new assessment question. Both optional replay flows preserve separate records after reload and select assessment only on request. Clean and assisted paths remain playable. |
+
+V2 writes schema and content version 2 reports under the existing local storage key. Version 1 reports and pilot assessment forms remain readable. Exports include linked cycles and a derived evidence summary with skill and misconception states, supporting IDs, distinct error contexts, verification, assistance and exposures. A standalone new session starts a new evidence chain. Practice and assessment content are finite. Repeats in an assessment are labelled and provide no new independent evidence. The three-question assessment samples skills, and the tests provide no estimate of retention or learning gains. Browser verification used Edge at 1280 × 720 and 375 px. The production build retained its existing Phaser bundle-size warning.
+
+[Loopwood discovery at 1280 px](screenshots/v2-discovery-loopwood.png) · [Two independently verified Recursion difficulties at 375 px](screenshots/v2-practice-recursion-narrow.png)

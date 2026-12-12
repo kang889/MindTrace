@@ -1,11 +1,11 @@
-import { createContext, useContext, useEffect, useReducer, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react'
 import { matchPath, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { isTopic } from '../content/worlds'
 import { signature } from '../engine/signature'
 import type { Topic } from '../engine/types'
 import { createSession, makeReport, reduceSession } from '../session/controller'
 import type { Command, Session } from '../session/controller'
-import { readProgress, rememberForm, rememberVariant, saveReport } from '../storage/progress'
+import { readProgress, rememberAssessmentItem, rememberVariant, saveReport } from '../storage/progress'
 
 type Run = {
   session: Session
@@ -14,6 +14,7 @@ type Run = {
   practiseAgain: () => void
   abandon: (reason: 'left' | 'restart') => void
   storageFailed: boolean
+  recordAssessmentExposure: (signature: string, itemId: string) => void
 }
 const Context = createContext<Run | null>(null)
 
@@ -22,7 +23,7 @@ function runParameters(topic: Topic) {
   const seed = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? (Date.now() >>> 0)
   return {
     seed, runId: newRunId(seed),
-    options: { exposed: data.exposed[topic], forms: data.seen[topic] },
+    options: { exposed: data.exposed[topic], assessmentExposed: data.assessmentExposed[topic] },
   }
 }
 
@@ -38,7 +39,6 @@ function ActiveJourney({ topic }: { topic: Topic }) {
   })
   const [storageFailed, setStorageFailed] = useState(false)
   const start = useRef(performance.now())
-  const form = session.assessment?.form
   const exposedSignature = signature(session.program.config)
   const previousCycle = session.archivedCycles.at(-1)
 
@@ -48,15 +48,17 @@ function ActiveJourney({ topic }: { topic: Topic }) {
   useEffect(() => {
     if (previousCycle && !saveReport(previousCycle)) setStorageFailed(true)
   }, [previousCycle])
-  useEffect(() => {
-    if (form && !rememberForm(topic, form)) setStorageFailed(true)
-  }, [topic, form])
+  const recordAssessmentExposure = useCallback((signature: string, itemId: string) => {
+    if (!rememberAssessmentItem(topic, signature)) setStorageFailed(true)
+    dispatch({ type: 'assessment-item-displayed', itemId, elapsed: performance.now() - start.current })
+  }, [topic])
   useEffect(() => {
     if ((session.phase === 'results' || session.phase === 'complete' && session.practice === 'completed')
       && !saveReport(makeReport(session))) setStorageFailed(true)
   }, [session])
 
   function send(command: Command) {
+    if (command.type === 'start-transfer') command = { ...command, exposed: readProgress().data.assessmentExposed[topic] }
     dispatch({ ...command, elapsed: performance.now() - start.current })
   }
 
@@ -79,7 +81,7 @@ function ActiveJourney({ topic }: { topic: Topic }) {
     start.current = performance.now()
   }
 
-  return <Context.Provider value={{ session, dispatch: send, abandon, restart, practiseAgain, storageFailed }}><Outlet /></Context.Provider>
+  return <Context.Provider value={{ session, dispatch: send, abandon, restart, practiseAgain, storageFailed, recordAssessmentExposure }}><Outlet /></Context.Provider>
 }
 
 export function useJourney() {

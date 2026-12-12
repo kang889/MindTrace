@@ -3,13 +3,14 @@ import { loops } from '../content/loops'
 import { roomFor } from '../content/maps'
 import { recursion } from '../content/recursion'
 import { canWalk, distance, key, reachable } from '../game/world/grid'
-import { testsGap } from '../learning/diagnose'
+import { gapKey, gapOpportunities, testsGap } from '../learning/diagnose'
 import type { Gap } from '../learning/diagnose'
 import { misconceptionRules } from '../learning/misconceptions'
 import { buildProgram } from './generate'
 import { shuffled } from './rng'
 import { signature } from './signature'
 import type { LevelConfig, LoopConfig, Program, RecursionConfig } from './types'
+import { validTraceChoices } from './validate'
 
 export type VariantReason = 'initial' | 'repair' | 'parallel' | 'skill_practice'
 export type VariantRequest = {
@@ -21,6 +22,8 @@ export type VariantRequest = {
   seen: readonly string[]
   exposed?: readonly string[]
   fresh?: boolean
+  otherGaps?: readonly Gap[]
+  reject?: (identity: string, reason: string) => void
 }
 
 function loopCandidates(previous: LoopConfig, { target, seed }: VariantRequest): LoopConfig[] {
@@ -48,7 +51,8 @@ function recursionCandidates(previous: RecursionConfig, { reason, target, seed, 
   // token and depth to provide fresh traces within the existing family.
   const values = shuffled([0, 1, 2, 3], seed)
   const replayDepths = reason === 'initial' ? depths
-    : target?.skill === 'R_RETURN' || target?.skill === 'R_LIFO' ? [5, 4, 3] : [4, 3, 2, 5]
+    : target?.skill === 'R_BASE' ? [4, 3, 2]
+      : target?.skill === 'R_RETURN' || target?.skill === 'R_LIFO' ? [5, 4, 3] : [4, 3, 2, 5]
   return [
     ...candidates,
     ...replayDepths.flatMap((depth) => values.map((baseValue) => ({
@@ -58,14 +62,11 @@ function recursionCandidates(previous: RecursionConfig, { reason, target, seed, 
 }
 
 export function validateRoomBindings(program: Program) {
-  return program.steps.every(({ decision }) => {
+  return validTraceChoices(program) && program.steps.every(({ decision }) => {
     const { objects, spawn, blocked } = roomFor(program.config.topic, decision.options)
     if (!canWalk(spawn, blocked, objects) || new Set(objects.map(key)).size !== objects.length) return false
     const floor = reachable(spawn, blocked, objects)
     return objects.every((object) => canWalk(object, blocked, []) && floor.some((tile) => distance(tile, object) === 1))
-      && new Set(decision.options.map(({ id }) => id)).size === decision.options.length
-      && decision.options.some(({ id }) => id === decision.expectedChoiceId)
-      && decision.line >= 1 && decision.line <= program.code.length
   })
 }
 
@@ -77,10 +78,14 @@ export function generateVariant(request: VariantRequest): Program | undefined {
       && previous.combine === 'add' && target?.skill !== 'R_BASE' ? [recursion.similar] : []
   const excluded = new Set([...seen, ...assessmentSignatures, ...(request.fresh ? request.exposed ?? [] : [])])
   const exposed = new Set(request.exposed)
-  let repeat: Program | undefined
+  const incidental = request.otherGaps?.filter((gap) => !target || gapKey(gap) !== gapKey(target)) ?? []
+  let best: { program: Program; rank: number[] } | undefined
   for (const candidate of [...sampled.slice(0, 32), ...fallback]) {
     const identity = signature(candidate)
-    if (excluded.has(identity)) continue
+    if (excluded.has(identity)) {
+      request.reject?.(identity, 'reserved_or_seen')
+      continue
+    }
     excluded.add(identity)
     const config: LevelConfig = {
       ...candidate,
@@ -92,15 +97,26 @@ export function generateVariant(request: VariantRequest): Program | undefined {
     try {
       const program = buildProgram(config)
       // Discovery needs an observable return mistake even when two wrong values coincide.
-      if (request.reason === 'initial' && config.topic === 'recursion'
-        && !program.steps.some((step) => testsGap(step, { skill: 'R_RETURN', mistakeTag: 'R_RETURN.IGNORE_CHILD' }))) continue
-      if ((!target || program.steps.some((step) => testsGap(step, target))) && validateRoomBindings(program)) {
-        if (!exposed.has(identity)) return program
-        repeat ??= program
+      const primary = target ? gapOpportunities(program, target).length : 0
+      if (target && !primary || request.reason === 'initial' && config.topic === 'recursion'
+        && !program.steps.some((step) => testsGap(step, { skill: 'R_RETURN', mistakeTag: 'R_RETURN.IGNORE_CHILD' }))) {
+        request.reject?.(identity, 'no_discriminating_opportunity')
+        continue
       }
+      if (!validateRoomBindings(program)) {
+        request.reject?.(identity, 'unreachable_or_invalid_choices')
+        continue
+      }
+      const rank = [Number(!exposed.has(identity)), primary,
+        incidental.reduce((count, gap) => count + gapOpportunities(program, gap).length, 0)]
+      const firstChange = rank.findIndex((value, index) => value !== best?.rank[index])
+      if (!best || firstChange >= 0 && rank[firstChange] > best.rank[firstChange]) {
+        if (best) request.reject?.(signature(best.program.config), 'lower_coverage')
+        best = { program, rank }
+      } else request.reject?.(identity, firstChange < 0 ? 'seeded_tie_break' : 'lower_coverage')
     } catch {
-      // Invalid samples never reach the session.
+      request.reject?.(identity, 'invalid_trace')
     }
   }
-  return repeat
+  return best?.program
 }

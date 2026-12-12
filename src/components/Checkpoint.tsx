@@ -67,11 +67,13 @@ function DiscoverySummary({ session, startPractice, startAssessment }: Pick<Prop
 }
 
 function PracticeSummary({ session, startAssessment, practiseAgain }: Pick<Props, 'session' | 'startAssessment' | 'practiseAgain'>) {
-  const { title, outcome } = describePractice(session)
+  const { title, outcome, verified, remaining } = describePractice(session)
   return <div className="checkpoint-notes">
     <section aria-labelledby="practice-focus-heading">
       <h2 id="practice-focus-heading">{title}</h2>
       <p className="checkpoint-outcome">{outcome}</p>
+      {verified.length > 0 && <p><strong>Verified without help</strong> · {list.format(verified.map((name) => name.toLowerCase()))}</p>}
+      {remaining.length > 0 && <p><strong>Still needs a check</strong> · {list.format(remaining.map((name) => name.toLowerCase()))}</p>}
     </section>
     <section aria-labelledby="compare-heading">
       <h2 id="compare-heading">How you did in both challenges</h2>

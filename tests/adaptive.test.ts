@@ -1,15 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
-import { assessmentForms, assessmentSignatures } from '../src/content/assessmentForms'
+import { assessmentSignatures } from '../src/content/assessmentForms'
 import { loops } from '../src/content/loops'
 import { recursion } from '../src/content/recursion'
+import { buildProgram } from '../src/engine/generate'
 import { signature } from '../src/engine/signature'
 import type { LevelConfig, Topic } from '../src/engine/types'
 import { generateVariant, validateRoomBindings } from '../src/engine/variants'
 import * as planner from '../src/learning/adaptive'
-import { assessmentReview, questionAt, startAssessment } from '../src/learning/assessment'
-import { rankGaps, testsGap } from '../src/learning/diagnose'
+import { activeQuestion, assessmentReview, selectAssessment } from '../src/learning/assessment'
+import { cumulativeEvidence, gapKey, rankGaps, testsGap } from '../src/learning/diagnose'
 import type { Gap } from '../src/learning/diagnose'
-import { createSession, getStep, makeReport, reduceSession } from '../src/session/controller'
+import { createSession, getStep, learnerEvidence, makeReport, reduceSession } from '../src/session/controller'
 import type { Intent, Session } from '../src/session/controller'
 
 function command(session: Session, choiceId = getStep(session).decision.expectedChoiceId) {
@@ -49,6 +50,82 @@ function makeMistake(session: Session, gap: Gap, response: number | null) {
   session = reduceSession(session, { type: 'confirm', answer: response })
   return accept(reduceSession(session, { type: 'retry' }))
 }
+
+function missEach(session: Session, gaps: readonly Gap[]) {
+  const waiting = [...gaps]
+  while (session.phase === 'play') {
+    const step = getStep(session)
+    const index = waiting.findIndex((gap) => testsGap(step, gap))
+    if (index === -1) session = accept(session)
+    else {
+      const [gap] = waiting.splice(index, 1)
+      const wanted = gap.mistakeTag === 'R_RETURN.IGNORE_CHILD' ? 1 : undefined
+      session = makeMistake(session, gap, wanted ?? (step.decision.check?.correct === 0 ? 1 : 0))
+    }
+  }
+  expect(waiting).toEqual([])
+  return session
+}
+
+const multiple = {
+  loops: [
+    { skill: 'L_BOUND', mistakeTag: 'L_BOUND.INCLUSIVE_AS_EXCLUSIVE' },
+    { skill: 'L_ACCUM', mistakeTag: 'L_ACCUM.OVERWRITE' },
+  ],
+  recursion: [
+    { skill: 'R_BASE', mistakeTag: 'R_BASE.MISSED' },
+    { skill: 'R_RETURN', mistakeTag: 'R_RETURN.IGNORE_CHILD' },
+  ],
+} as const satisfies Record<Topic, readonly Gap[]>
+
+it.each<Topic>(['loops', 'recursion'])('E25–E27: verifies incidental %s gaps and only reopens on contradictory evidence', (topic) => {
+  const gaps = multiple[topic]
+  const discovery = missEach(begin(topic), gaps)
+  expect(rankGaps(topic, learnerEvidence(discovery)).map(gapKey)).toEqual(gaps.map(gapKey))
+  const practice = reduceSession(discovery, { type: 'next-room' })
+  const familiar = finish({ ...practice, variant: { ...practice.variant, repeated: true } })
+  expect(rankGaps(topic, learnerEvidence(familiar)).map(gapKey)).toEqual(gaps.map(gapKey))
+  const checkpoint = finish(practice)
+  expect(checkpoint.evidence.filter(({ kind }) => kind === 'repair_pass').map(gapKey)).toEqual(gaps.map(gapKey))
+  const replay = reduceSession(checkpoint, { type: 'practise-again', fromRunId: checkpoint.runId, runId: 'cycle-two' })
+  expect(replay.archivedCycles).toHaveLength(1)
+  const archived = replay.archivedCycles[0]
+  const combined = cumulativeEvidence(topic, [archived, archived], replay.runId, [])
+  expect(combined).toHaveLength(archived.evidence.length)
+  expect(new Set(combined.map(({ evidenceId }) => evidenceId)).size).toBe(combined.length)
+  expect(rankGaps(topic, combined)).toEqual([])
+  const playing = reduceSession(replay, { type: 'orient', runId: replay.runId })
+  const clean = finish(playing)
+  expect(clean.next?.reason).toBe('parallel')
+  const reopened = missEach(playing, [gaps[1]])
+  expect(reopened.next?.target?.mistakeTag).toBe(gaps[1].mistakeTag)
+  expect(rankGaps(topic, learnerEvidence(reopened)).map(gapKey)).toEqual([gapKey(gaps[1])])
+})
+
+it.each<Topic>(['loops', 'recursion'])('E25–E26: clean %s replay keeps earlier gaps when opportunities are missing', (topic) => {
+  const discovery = missEach(begin(topic), multiple[topic])
+  const practice = reduceSession(discovery, { type: 'next-room' })
+  let session = practice
+  while (session.phase === 'play') {
+    if (multiple[topic].some((gap) => testsGap(getStep(session), gap))) {
+      session = reduceSession(reduceSession(session, { type: 'hint' }), { type: 'retry' })
+    }
+    session = accept(session)
+  }
+  expect(session.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
+  const program = buildProgram(topic === 'loops'
+    ? { ...loops.exclusive, start: 2, bound: 5 } : { ...recursion.entry, n: 1, baseValue: 1 })
+  const replay = reduceSession({ ...session, replay: { program, seed: 7, exposed: session.rooms.map((room) => room.signature) } },
+    { type: 'practise-again', fromRunId: session.runId, runId: 'limited-replay' })
+  const checkpoint = finish(reduceSession(replay, { type: 'orient', runId: replay.runId }))
+  const remaining = rankGaps(topic, learnerEvidence(checkpoint))
+  const missing = topic === 'loops' ? multiple.loops[0] : multiple.recursion[1]
+  expect(remaining.map(gapKey)).toContain(gapKey(missing))
+  expect(checkpoint.evidence.some((item) => item.kind === 'repair_pass' && gapKey(item) === gapKey(missing))).toBe(false)
+  if (topic === 'recursion') expect(checkpoint.next?.target?.mistakeTag).toBe(missing.mistakeTag)
+  else expect(checkpoint.events.find(({ kind }) => kind === 'practice_planned')?.payload.rejected).toEqual(
+    expect.arrayContaining([expect.objectContaining({ target: gapKey(missing), reason: 'no_fresh_valid_variant' })]))
+})
 
 describe('the two-challenge policy', () => {
   it.each<Topic>(['loops', 'recursion'])('E19: gives a clean %s entry one fresh parallel variant and then transfer', (topic) => {
@@ -199,7 +276,8 @@ describe('the two-challenge policy', () => {
   })
 
   it('offers assessment when the checkpoint has no new replay traces', () => {
-    const exposed = Array.from({ length: 11 }, (_, start) => signature({ ...loops.entry, start, bound: start + 2 }))
+    const exposed = Array.from({ length: 11 }, (_, start) => start).filter((start) => start !== 2)
+      .map((start) => signature({ ...loops.entry, start, bound: start + 2 }))
     const start = createSession('loops', 'test', 1, { exposed })
     const discovery = finish(reduceSession(start, { type: 'orient', runId: start.runId }))
     const checkpoint = finish(reduceSession(discovery, { type: 'next-room' }))
@@ -236,7 +314,7 @@ describe('generator families', () => {
     const original = signature(previous)
     for (let seed = 0; seed < 200; seed++) {
       const request = { previous, target, seed: Math.imul(seed, 0x9e3779b9) >>> 0, ordinal: 2,
-        seen: [original], reason: target ? 'repair' as const : 'parallel' as const }
+        seen: [original], fresh: true, reason: target ? 'repair' as const : 'parallel' as const }
       const program = generateVariant(request)
       if (!program) throw new Error(`No valid generation at seed ${seed} for ${target?.mistakeTag ?? previous.topic}`)
       const identity = signature(program.config)
@@ -254,16 +332,15 @@ it.each<Topic>(['loops', 'recursion'])('keeps %s transfer held out and withholds
   const entry = finish(begin(topic))
   const checkpoint = finish(reduceSession(entry, { type: 'next-room' }))
   let session = reduceSession(checkpoint, { type: 'start-transfer' })
-  const form = session.assessment!.form
-  const items = assessmentForms[topic][form]
-  expect(startAssessment(1234, [form]).form).not.toBe(form)
-  expect(startAssessment(1234, ['A', 'B']).repeatedPool).toBe(true)
+  const items = session.assessment!.items
+  expect(new Set(items.map(({ primary }) => primary)).size).toBe(3)
   for (const [index, item] of items.entries()) {
-    const shown = questionAt(topic, session.seed, form, index)
+    const shown = activeQuestion(session.assessment!)
     expect(shown).not.toHaveProperty('correct')
     expect(shown).not.toHaveProperty('explanation')
     expect(assessmentReview(topic, session.assessment!)).toEqual([])
-    const submit = { type: 'submit-transfer' as const, itemId: item.id, choice: index === 0 ? 1 : 0 }
+    expect(shown?.choices.map(({ id }) => id)).toEqual(item.order)
+    const submit = { type: 'submit-transfer' as const, itemId: item.id, choice: index === 0 ? 1 : item.correct }
     session = reduceSession(session, submit)
     expect(reduceSession(session, submit)).toBe(session)
   }
@@ -272,6 +349,6 @@ it.each<Topic>(['loops', 'recursion'])('keeps %s transfer held out and withholds
   expect(report.skills.find(({ skill }) => skill === items[0].primary)?.status).toBe('needs_practice')
   expect(report.skills.find(({ skill }) => skill === items[0].secondary)?.status).not.toBe('transfer_demonstrated')
   expect(assessmentReview(topic, session.assessment!).filter(({ correct }) => correct)).toHaveLength(2)
-  const repeated = makeReport({ ...session, assessment: { ...session.assessment!, repeatedPool: true } })
-  expect(repeated.skills.some(({ status }) => status === 'transfer_demonstrated')).toBe(false)
+  const seen = items.map(({ signature }) => signature)
+  expect(selectAssessment(topic, session.seed, [], undefined, seen).items.every(({ fresh }) => fresh)).toBe(true)
 })

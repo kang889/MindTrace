@@ -6,26 +6,31 @@ import { Dialog } from '../components/Dialog'
 import { LearningProgress } from '../components/LearningProgress'
 import { worlds } from '../content/worlds'
 import { assessmentReview } from '../learning/assessment'
+import { cumulativeEvidence, learnerSnapshot } from '../learning/diagnose'
 import { skillNames } from '../learning/misconceptions'
 import { conceptStatusLabels, summarizeLearningReport } from '../learning/learningReport'
 import type { LearningReport } from '../learning/mastery'
+import { linkedPracticeCycles } from '../learning/mastery'
 import { makeReport } from '../session/controller'
 import { clearProgress, readProgress } from '../storage/progress'
 
 function exportReport(report: LearningReport, records: readonly LearningReport[]) {
   const transfer = report.assessment && report.completed ? assessmentReview(report.topic, report.assessment) : []
-  const earlier = new Map(records.filter((entry) => entry.topic === report.topic).map((entry) => [entry.runId, entry]))
-  const previousPracticeCycles: LearningReport[] = []
-  earlier.delete(report.runId)
-  for (let id = report.previousRunId; id;) {
-    const cycle = earlier.get(id)
-    if (!cycle) break
-    previousPracticeCycles.unshift(cycle)
-    earlier.delete(id)
-    id = cycle.previousRunId
+  const previousPracticeCycles = linkedPracticeCycles(report, records)
+  const cycles = [...previousPracticeCycles, report]
+  const evidenceSummary = {
+    chainId: report.chainId ?? cycles[0].runId,
+    includedRunIds: cycles.map(({ runId }) => runId),
+    exposedGameplaySignatures: [...new Set(cycles.flatMap(({ rooms, events }) => [
+      ...rooms.map(({ signature }) => signature),
+      ...events.flatMap(({ kind, payload }) => kind === 'variant_started' && typeof payload.signature === 'string' ? [payload.signature] : []),
+    ]))],
+    exposedAssessmentSignatures: [...new Set(cycles.flatMap(({ events }) => events.flatMap(({ kind, payload }) =>
+      kind === 'assessment_item_displayed' && typeof payload.signature === 'string' ? [payload.signature] : [])))],
+    concepts: learnerSnapshot(report.topic, cumulativeEvidence(report.topic, previousPracticeCycles, report.runId, report.evidence)),
   }
   const download = document.createElement('a')
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ ...report, transfer, previousPracticeCycles }, null, 2)], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ ...report, transfer, previousPracticeCycles, evidenceSummary }, null, 2)], { type: 'application/json' }))
   download.href = url
   download.download = `mindtrace-${report.topic}-${report.seed.toString(16)}.json`
   download.click()
@@ -45,8 +50,14 @@ export default function Results() {
   if (session.phase === 'transfer') return <Navigate to={`/transfer/${topic}`} replace />
   if (!report) return <Navigate to="/topics" replace state={{ noReport: true }} />
 
-  const { review, concepts, overview } = summarizeLearningReport(report)
+  const records = [...saved.data.reports, ...session.archivedCycles]
+  const previous = linkedPracticeCycles(report, records)
+  const { review, concepts, overview } = summarizeLearningReport(report, previous)
   const totalCorrect = review.filter(({ correct }) => correct).length
+  const freshSuccesses = new Set(review.filter(({ fresh, correct }) => fresh && correct).map(({ primary }) => primary))
+  const newQuestions = review.filter(({ fresh }) => fresh).length
+  const unavailable = report.assessment && 'items' in report.assessment && report.assessment.items.length === 0
+  const allRepeated = review.length > 0 && !newQuestions
 
   return <main className={`study study-results content-width theme-${topic}`}>
     <header className="study-header">
@@ -57,15 +68,18 @@ export default function Results() {
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save the report. You can export it now.</p>}
     <section className="report-overview" aria-labelledby="assessment-heading">
-      <div><h2 id="assessment-heading">{report.assessment?.repeatedPool ? 'Practice assessment results' : 'Independent assessment results'}</h2>
-        <p>{report.assessment?.repeatedPool ? 'Practice score from a previously seen question pool.'
-          : report.completed ? 'Three C++ questions answered without gameplay help.' : 'The score is available after all three questions are submitted.'}</p>
+      <div><h2 id="assessment-heading">{unavailable ? 'Assessment unavailable' : allRepeated ? 'Practice assessment results' : 'Independent assessment results'}</h2>
+        <p>{unavailable ? 'There were fewer than three distinct questions available.'
+          : allRepeated ? 'All three questions were previously seen.'
+            : report.completed && newQuestions < review.length ? `${newQuestions} of 3 questions were new. Only new questions contribute independent assessment evidence.`
+              : report.completed ? 'Three C++ questions answered without gameplay help.' : 'The score is available after all three questions are submitted.'}</p>
       </div>
-      <p className="result-score">{report.completed ? `${totalCorrect} / ${review.length} correct` : `${report.assessment?.answers.length ?? 0} / 3 submitted`}</p>
+      {!unavailable && <p className="result-score">{report.completed ? `${totalCorrect} / ${review.length} correct` : `${report.assessment?.answers.length ?? 0} / 3 submitted`}</p>}
     </section>
     <section className="report-section report-summary" aria-labelledby="summary-heading">
       <h2 id="summary-heading">Session summary</h2>
       <p>{overview}</p>
+      {previous.length > 0 && <p>Concept results include earlier practice cycles in this session.</p>}
     </section>
     <section className="report-section" aria-labelledby="skills-heading">
       <h2 id="skills-heading">Concept results</h2>
@@ -77,6 +91,8 @@ export default function Results() {
           </div>
           {current && <p>{current}</p>}
           {history && <p>{history}</p>}
+          {status === 'understanding_demonstrated' && !current && !history
+            && <p>{freshSuccesses.has(skill) ? 'Correct on a new assessment question.' : 'Demonstrated without help in gameplay.'}</p>}
         </li>)}
       </ul>
     </section>
@@ -98,6 +114,7 @@ export default function Results() {
       {review.map((item, index) => <details key={item.id}>
         <summary><span>{index + 1}. {item.prompt}</span><strong data-status={item.correct ? 'transfer_demonstrated' : 'needs_practice'}>{item.correct ? 'Correct' : 'Incorrect'}</strong></summary>
         <div className="review-body">
+          {!item.fresh && <p>Previously seen question</p>}
           <CodePanel code={item.code} />
           <dl><dt>Your answer</dt><dd>{item.selected}</dd><dt>Expected answer</dt><dd>{item.answer}</dd></dl>
           <p>{item.explanation}</p>
@@ -107,7 +124,7 @@ export default function Results() {
     <div className="button-row report-actions">
       <Link className="button button-primary" to={`/play/${topic}`} onClick={restart}>Play again</Link>
       <Link className="button" to="/topics">Choose another world</Link>
-      <button type="button" onClick={() => exportReport(report, [...saved.data.reports, ...session.archivedCycles])}>Export my progress</button>
+      <button type="button" onClick={() => exportReport(report, records)}>Export my progress</button>
       <button type="button" className="button-quiet" onClick={() => setConfirmClear(true)}>Clear local progress</button>
     </div>
     {confirmClear && <Dialog title="Clear local progress?" close={() => setConfirmClear(false)}>

@@ -2,7 +2,7 @@ import type { Skill, Topic } from '../engine/types'
 import type { RoomSummary } from './adaptive'
 import { assessmentReview } from './assessment'
 import type { Assessment } from './assessment'
-import { gapKey, rankGaps } from './diagnose'
+import { gapKey, inspectEvidence } from './diagnose'
 import type { Evidence } from './diagnose'
 import { topicSkills } from './misconceptions'
 
@@ -20,8 +20,8 @@ export function trackSkills(topic: Topic, decisions: readonly LearningDecision[]
     } else if (!decision.assisted && decision.attempt === 1) statuses.set(decision.skill, 'independent_gameplay')
     else if (statuses.get(decision.skill) !== 'independent_gameplay') statuses.set(decision.skill, 'practised_with_help')
   }
-  if (assessment && !assessment.repeatedPool) {
-    const review = assessmentReview(topic, assessment)
+  if (assessment) {
+    const review = assessmentReview(topic, assessment).filter(({ fresh }) => fresh)
     for (const skill of topicSkills[topic]) {
       const direct = review.filter((item) => item.primary === skill)
       if (direct.length) statuses.set(skill, direct.every(({ correct }) => correct) ? 'transfer_demonstrated' : 'needs_practice')
@@ -35,35 +35,34 @@ export type PatternResult = {
   mistakeTag?: string
   status: 'corrected' | 'open'
   evidence: 'supported' | 'possible'
+  verifiedBy?: 'gameplay' | 'transfer'
 }
 
 export function reportPatterns(topic: Topic, evidence: readonly Evidence[]): PatternResult[] {
-  const observedErrors = new Set(evidence.filter(({ kind }) => kind === 'suspected' || kind === 'generic_error')
-    .map(({ evidenceId }) => evidenceId))
-  // A hint can guide adaptive selection without establishing a conceptual difficulty.
-  const open = rankGaps(topic, evidence).filter(({ sourceIds }) => sourceIds?.some((id) => observedErrors.has(id)))
-  const openKeys = new Set(open.map(gapKey))
-  const corrected = new Map<string, Evidence>()
-  for (const item of evidence) {
-    if (item.kind === 'repair_pass' && item.unassisted && !openKeys.has(gapKey(item))) corrected.set(gapKey(item), item)
-  }
+  const { gaps, resolved } = inspectEvidence(topic, evidence)
+  const open = gaps.filter(({ confidence }) => confidence !== 'assistance')
+  const earlier = new Set(evidence.filter(({ kind }) => kind === 'suspected' || kind === 'generic_error' || kind === 'transfer_fail').map(gapKey))
+  const corrected = [...resolved.values()].filter((item) => item.mistakeTag && item.kind !== 'refuted'
+    && (item.kind === 'repair_pass' || earlier.has(gapKey(item))))
   return [
     ...open.map(({ skill, mistakeTag, confidence }): PatternResult => ({
       skill, mistakeTag, status: 'open', evidence: confidence === 'supported' ? 'supported' : 'possible',
     })),
-    ...[...corrected.values()].map(({ skill, mistakeTag }): PatternResult => ({
-      skill, mistakeTag, status: 'corrected', evidence: 'supported',
+    ...corrected.map(({ skill, mistakeTag, source }): PatternResult => ({
+      skill, mistakeTag, status: 'corrected', evidence: 'supported', verifiedBy: source === 'transfer' ? 'transfer' : 'gameplay',
     })),
   ]
 }
 
 export type PracticeStatus = 'pending' | 'completed' | 'unavailable'
-export const policyVersion = 'two-challenge-v1'
+export const policyVersion = 'adaptive-v2'
+type PolicyVersion = typeof policyVersion | 'two-challenge-v1'
 export type LearningReport = {
-  schemaVersion: 1
-  contentVersion: 1
-  policyVersion: typeof policyVersion
+  schemaVersion: 1 | 2
+  contentVersion: 1 | 2
+  policyVersion: PolicyVersion
   runId: string
+  chainId?: string
   previousRunId?: string
   topic: Topic
   seed: number
@@ -78,8 +77,8 @@ export type LearningReport = {
 }
 
 export type SessionEvent = {
-  schemaVersion: 1
-  policyVersion: typeof policyVersion
+  schemaVersion: 1 | 2
+  policyVersion: PolicyVersion
   runId: string
   topic: Topic
   variantId: string
@@ -89,4 +88,18 @@ export type SessionEvent = {
   timestampRelativeMs: number
   kind: string
   payload: Record<string, unknown>
+}
+
+export function linkedPracticeCycles(report: LearningReport, records: readonly LearningReport[]) {
+  const byId = new Map(records.filter(({ topic }) => topic === report.topic).map((record) => [record.runId, record]))
+  byId.delete(report.runId)
+  const cycles: LearningReport[] = []
+  for (let id = report.previousRunId; id;) {
+    const cycle = byId.get(id)
+    if (!cycle) break
+    cycles.push(cycle)
+    byId.delete(id)
+    id = cycle.previousRunId
+  }
+  return cycles.reverse()
 }

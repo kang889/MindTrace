@@ -55,14 +55,14 @@ const rules = [
   rule('L_BOUND.EXCLUSIVE_AS_INCLUSIVE', 'L_BOUND', 'L-EXCLUSIVE', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),
   rule('L_STOP.BODY_AFTER_FALSE', 'L_STOP', 'L-BOUND-REPAIR', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),
   rule('L_UPDATE.ASSUME_UNIT', 'L_UPDATE', 'L-STEP2', ({ state, next }) => state.topic === 'loops' && state.phase === 'UPDATE'
-    && next.topic === 'loops' && next.i - state.i > 1, (answer) => answer === 1),
+    && next.topic === 'loops' && next.i !== state.i + 1, (answer) => answer === 1),
   rule('L_UPDATE.UNCHANGED', 'L_UPDATE', 'L-ENTRY', ({ state }) => state.phase === 'UPDATE', (answer, count) => answer === count - 1),
   rule('L_ACCUM.OVERWRITE', 'L_ACCUM', 'L-ACCUM', ({ state }) => state.topic === 'loops' && state.phase === 'BODY' && state.sum !== 0),
   rule('R_BASE.MISSED', 'R_BASE', 'R-SIMILAR', ({ state }) => state.phase === 'ENTER'),
   rule('R_CALL.UNCHANGED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 1),
   rule('R_CALL.INCREASED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 2),
   rule('R_RETURN.IGNORE_CHILD', 'R_RETURN', 'R-RETURN2', ({ state }) => state.topic === 'recursion'
-    && state.phase === 'COMBINE' && state.token !== 0, (answer) => answer === 1),
+    && state.phase === 'COMBINE' && Boolean(state.frames.at(-1)?.childResult), (answer) => answer === 1),
   rule('R_RETURN.IGNORE_LOCAL', 'R_RETURN', 'R-RETURN2', ({ state }) => state.phase === 'COMBINE', (answer) => answer === 2),
   rule('R_LIFO.SKIP_CALLER', 'R_LIFO', 'R-SIMILAR', ({ state }) => state.topic === 'recursion'
     && state.phase === 'RECEIVER' && state.frames.length >= 3),

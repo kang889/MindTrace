@@ -1,5 +1,4 @@
 import { deriveSeed } from '../engine/rng'
-import { signature } from '../engine/signature'
 import { generateVariant } from '../engine/variants'
 import type { VariantReason } from '../engine/variants'
 import type { Program } from '../engine/types'
@@ -26,30 +25,36 @@ export type RoomSummary = {
 }
 
 export type PracticePlan =
-  | { kind: 'ready'; variant: VariantPlan }
-  | { kind: 'unavailable'; target?: Gap; seed: number }
+  | { kind: 'ready'; variant: VariantPlan; audit: PracticeAudit }
+  | { kind: 'unavailable'; target?: Gap; seed: number; audit: PracticeAudit }
+
+type PracticeAudit = { ranked: readonly Gap[]; rejected: readonly { target?: string; signature?: string; reason: string }[] }
 
 export function planPractice({
-  seed, rooms, evidence, exposed = [], seen = [], fresh = false,
+  seed, rooms, evidence, exposed = [], seen = [],
 }: {
   seed: number
   rooms: readonly RoomSummary[]
   evidence: readonly Evidence[]
   exposed?: readonly string[]
   seen?: readonly string[]
-  fresh?: boolean
 }): PracticePlan | undefined {
   const entry = rooms[0]
   if (rooms.length !== 1 || entry.reason !== 'initial') return
   const previous = entry.config
-  const target = rankGaps(previous.topic, evidence)[0]
-  const reason = target?.mistakeTag ? 'repair' : target ? 'skill_practice' : 'parallel'
+  const ranked = rankGaps(previous.topic, evidence)
+  const rejected: { target?: string; signature?: string; reason: string }[] = []
   const practiceSeed = deriveSeed(seed, 2)
-  const program = generateVariant({
-    previous, seed: practiceSeed, ordinal: 2, reason, target,
-    seen: [entry.signature, ...seen], exposed, fresh,
-  })
-  return program
-    ? { kind: 'ready', variant: { program, reason, target, repeated: exposed.includes(signature(program.config)) } }
-    : { kind: 'unavailable', target, seed: practiceSeed }
+  for (const target of [...ranked, undefined]) {
+    const reason = target?.mistakeTag ? 'repair' : target ? 'skill_practice' : 'parallel'
+    const key = target?.mistakeTag ?? target?.skill
+    const program = generateVariant({
+      previous, seed: practiceSeed, ordinal: 2, reason, target, otherGaps: ranked,
+      seen: [entry.signature, ...seen], exposed, fresh: true,
+      reject: (signature, reason) => rejected.push({ target: key, signature, reason }),
+    })
+    if (program) return { kind: 'ready', variant: { program, reason, target, repeated: false }, audit: { ranked, rejected } }
+    rejected.push({ target: key, reason: 'no_fresh_valid_variant' })
+  }
+  return { kind: 'unavailable', target: ranked[0], seed: practiceSeed, audit: { ranked, rejected } }
 }

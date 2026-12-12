@@ -74,10 +74,79 @@ export const assessmentForms: Record<Topic, Record<Form, readonly AssessmentItem
   },
 }
 
+export type ProductItem = AssessmentItem & {
+  topic: Topic
+  tags: readonly string[]
+  mistakes: Readonly<Record<number, string>>
+  signature: string
+  templateId: string
+  contentVersion: 2
+  difficulty: 1
+}
+
+const loopSkills = ['L_BOUND', 'L_STOP', 'L_UPDATE', 'L_ACCUM'] as const
+const loopItems = loopSkills.flatMap((primary, group) => [0, 1, 2].map((index): ProductItem => {
+  const start = 2 + index
+  const bound = start + 3 + group % 2
+  const sum = 2 + group
+  const total = sum + (bound - start + 1) * (start + bound) / 2
+  const data = {
+    L_BOUND: ['What is the last value of i that executes the body?', [bound, bound - 1, bound + 1],
+      'L_BOUND.INCLUSIVE_AS_EXCLUSIVE', `The condition includes equality, so the body still executes at i = ${bound}.`],
+    L_STOP: ['What is the first value of i for which the condition is false?', [bound + 1, bound + 2, bound],
+      'L_STOP.BODY_AFTER_FALSE', `The first check above ${bound} is at i = ${bound + 1}, so the body does not run at that value.`],
+    L_UPDATE: ['What is i just after the first counter update?', [start + 1, start, start + 2],
+      'L_UPDATE.UNCHANGED', `The first update applies i++ to ${start}, giving ${start + 1}.`],
+    L_ACCUM: ['What is sum after the loop finishes?', [total, bound, total - sum],
+      'L_ACCUM.OVERWRITE', `Start at ${sum} and add every i from ${start} through ${bound}, giving ${total}.`],
+  } as const
+  const [prompt, answers, tag, explanation] = data[primary]
+  return {
+    id: `MT-${primary}-${index + 1}`, topic: 'loops', primary, tags: [tag], mistakes: { 1: tag },
+    signature: loopSignature(start, '<=', bound, 1, sum), templateId: primary, contentVersion: 2, difficulty: 1,
+    code: loopCode(start, `<= ${bound}`, 'i++', sum), prompt, answers: answers.map(String), correct: 0, explanation,
+  }
+}))
+
+const recursionParameters = {
+  R_BASE: [[2, 0], [2, 1], [2, 2]],
+  R_CALL: [[3, 0], [3, 1], [2, 3]],
+  R_RETURN: [[4, 1], [5, 2], [5, 0]],
+  R_LIFO: [[4, 0], [5, 1], [5, 3]],
+} as const
+const recursionItems = (Object.keys(recursionParameters) as (keyof typeof recursionParameters)[]).flatMap((primary) =>
+  recursionParameters[primary].map(([n, value], index): ProductItem => {
+    const child = value + n * (n - 1) / 2 - 1
+    const data = {
+      R_BASE: ['Which call returns without making another call?', [1, 0, n], { 1: 'R_BASE.MISSED', 2: 'R_BASE.EARLY_STOP' },
+        `At n = 1, the base case returns ${value} without another call.`],
+      R_CALL: [`What argument does f(${n}) pass to its first child?`, [n - 1, n, n + 1],
+        { 1: 'R_CALL.UNCHANGED_ARG', 2: 'R_CALL.INCREASED_ARG' }, `The first call passes n - 1, so its child receives ${n - 1}.`],
+      R_RETURN: [`What value does f(${n}) return?`, [n + child, n, child],
+        { 1: 'R_RETURN.IGNORE_CHILD', 2: 'R_RETURN.IGNORE_LOCAL' }, `The child returns ${child}. The caller adds its own n of ${n} and returns ${n + child}.`],
+      R_LIFO: ['Which call first receives the value returned by f(1)?', [2, 3, 4],
+        { 1: 'R_LIFO.SKIP_CALLER', 2: 'R_LIFO.SKIP_CALLER' }, 'The value returns to f(2), the call that directly invoked f(1).'],
+    } as const
+    const [prompt, values, mistakes, explanation] = data[primary]
+    return {
+      id: `MT-${primary}-${index + 1}`, topic: 'recursion', primary, tags: [...new Set(Object.values(mistakes))], mistakes,
+      signature: recursionSignature(n, 1, value, 'add'), templateId: primary, contentVersion: 2, difficulty: 1,
+      code: recursionCode(1, value, 'n', n), prompt,
+      answers: values.map((answer) => primary === 'R_BASE' || primary === 'R_LIFO' ? `f(${answer})` : String(answer)),
+      correct: 0, explanation,
+    }
+  }))
+
+export const productBankVersion = 1
+export const productAssessmentBank: Record<Topic, readonly ProductItem[]> = { loops: loopItems, recursion: recursionItems }
+
 // The count++ and literal-2 return bodies are outside the gameplay grammar.
-export const assessmentSignatures: ReadonlySet<string> = new Set([
+export const pilotAssessmentSignatures: ReadonlySet<string> = new Set([
   loopSignature(2, '<', 6, 2, 0), loopSignature(1, '<=', 3, 1, 3),
   loopSignature(3, '<', 9, 3, 0), loopSignature(2, '<=', 4, 1, 5),
   recursionSignature(3, 1, 2, 'add'), recursionSignature(2, 0, 3, 'add'),
   recursionSignature(4, 1, 3, 'add'), recursionSignature(2, 0, 2, 'add'),
+])
+export const assessmentSignatures: ReadonlySet<string> = new Set([
+  ...pilotAssessmentSignatures, ...[...loopItems, ...recursionItems].map(({ signature }) => signature),
 ])

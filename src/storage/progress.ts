@@ -1,10 +1,10 @@
-import { assessmentForms } from '../content/assessmentForms'
+import { assessmentForms, productBankVersion } from '../content/assessmentForms'
 import { integer, validateConfig } from '../engine/validate'
 import type { Skill, Topic } from '../engine/types'
 import type { Form } from '../content/assessmentForms'
 import { policyVersion } from '../learning/mastery'
 import type { LearningReport } from '../learning/mastery'
-import { topicSkills } from '../learning/misconceptions'
+import { misconceptionNames, topicSkills } from '../learning/misconceptions'
 
 export const progressKey = 'mindtrace:v1'
 const maxSize = 2_000_000
@@ -16,9 +16,10 @@ type Progress = {
   reports: LearningReport[]
   seen: Partial<Record<Topic, Form[]>>
   exposed: Partial<Record<Topic, string[]>>
+  assessmentExposed: Partial<Record<Topic, string[]>>
 }
 type StorageStatus = 'ok' | 'damaged' | 'unavailable'
-const blank = (): Progress => ({ schemaVersion: 1, sound: false, reports: [], seen: {}, exposed: {} })
+const blank = (): Progress => ({ schemaVersion: 1, sound: false, reports: [], seen: {}, exposed: {}, assessmentExposed: {} })
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isForm = (value: unknown): value is Form => value === 'A' || value === 'B'
 const isTopic = (value: unknown): value is Topic => value === 'loops' || value === 'recursion'
@@ -29,8 +30,10 @@ const evidenceKinds = new Set(['suspected', 'supported', 'refuted', 'generic_err
   'assisted_pass', 'repair_pass', 'transfer_pass', 'transfer_fail'])
 
 function validReport(value: unknown): value is LearningReport {
-  if (!object(value) || value.schemaVersion !== 1 || value.policyVersion !== policyVersion
-    || value.contentVersion !== 1 || !isTopic(value.topic) || !short(value.runId) || !whole(value.seed)
+  if (!object(value) || !((value.schemaVersion === 2 && value.contentVersion === 2 && value.policyVersion === policyVersion)
+    || (value.schemaVersion === 1 && value.contentVersion === 1 && value.policyVersion === 'two-challenge-v1'))
+    || !isTopic(value.topic) || !short(value.runId) || !whole(value.seed)
+    || (value.chainId !== undefined && !short(value.chainId))
     || (value.previousRunId !== undefined && (!short(value.previousRunId) || value.previousRunId === value.runId))
     || typeof value.completed !== 'boolean' || !['pending', 'completed', 'unavailable'].includes(String(value.practice))) return false
   const topic = value.topic
@@ -53,6 +56,9 @@ function validReport(value: unknown): value is LearningReport {
     && ['corrected', 'open'].includes(String(record.status)))) return false
   if (!Array.isArray(value.evidence) || !value.evidence.every((item: unknown) => object(item) && gap(item)
     && short(item.evidenceId) && short(item.decisionId) && short(item.contextKey) && short(item.variantId)
+    && (item.runId === undefined || item.runId === value.runId)
+    && (item.meaningful === undefined || typeof item.meaningful === 'boolean')
+    && (item.fresh === undefined || typeof item.fresh === 'boolean')
     && typeof item.unassisted === 'boolean' && typeof item.kind === 'string' && evidenceKinds.has(item.kind)
     && ['gameplay', 'confirmation', 'transfer'].includes(String(item.source))
     && (item.relatedEvidenceIds === undefined || Array.isArray(item.relatedEvidenceIds) && item.relatedEvidenceIds.every(short)))
@@ -60,8 +66,41 @@ function validReport(value: unknown): value is LearningReport {
     || !value.events.every((event: unknown) => object(event) && whole(event.seq) && short(event.kind) && object(event.payload))) return false
   if (value.assessment === undefined) return !value.completed
   const assessment = value.assessment
-  if (!object(assessment) || !isForm(assessment.form) || typeof assessment.repeatedPool !== 'boolean' || !Array.isArray(assessment.answers)
-    || assessment.answers.length > 3 || (value.completed && assessment.answers.length !== 3)) return false
+  if (!object(assessment) || !Array.isArray(assessment.answers) || assessment.answers.length > 3
+    || (value.completed && assessment.answers.length !== 3)) return false
+  const submissions: unknown[] = assessment.answers
+  if ('items' in assessment) {
+    const tag = (name: unknown) => short(name) && Object.hasOwn(misconceptionNames, name)
+    const items = assessment.items
+    if (assessment.bankVersion !== productBankVersion || !whole(assessment.seed)
+      || !Array.isArray(items) || ![0, 3].includes(items.length) || assessment.answers.length > items.length
+      || !Array.isArray(assessment.unassessed) || assessment.unassessed.length > 20
+      || !assessment.unassessed.every((entry: unknown) => object(entry) && gap(entry)
+        && ['no_eligible_item', 'primary_only', 'previously_seen'].includes(String(entry.reason)))
+      || !items.every((item: unknown, index) => {
+        if (!object(item) || !short(item.id) || !short(item.signature) || item.topic !== topic || !skill(item.primary)
+          || (item.secondary !== undefined && !skill(item.secondary)) || !short(item.templateId)
+          || item.contentVersion !== 2 || item.difficulty !== 1 || typeof item.fresh !== 'boolean'
+          || !['recent_target', 'unresolved', 'unverified', 'coverage'].includes(String(item.reason))
+          || !Array.isArray(item.code) || item.code.length > 30 || !item.code.every(short)
+          || !short(item.prompt) || !short(item.explanation) || !Array.isArray(item.answers)
+          || item.answers.length < 3 || item.answers.length > 6 || !item.answers.every(short)
+          || new Set(item.answers).size !== item.answers.length || !whole(item.correct, 0, item.answers.length - 1)
+          || !Array.isArray(item.tags) || !item.tags.every(tag) || !object(item.mistakes)
+          || !Array.isArray(item.sourceEvidenceIds) || !item.sourceEvidenceIds.every(short)
+          || !Array.isArray(item.order) || item.order.length !== item.answers.length
+          || new Set(item.order).size !== item.order.length) return false
+        const last = item.answers.length - 1
+        const tags: unknown[] = item.tags
+        return Object.entries(item.mistakes).every(([choice, name]) => whole(Number(choice), 0, last)
+          && Number(choice) !== item.correct && tags.includes(name))
+          && item.order.every((choice) => whole(choice, 0, last))
+          && (index >= submissions.length || whole(submissions[index], 0, last))
+      })) return false
+    return new Set(items.map((item) => item.id)).size === items.length
+      && new Set(items.map((item) => item.signature)).size === items.length
+  }
+  if (!isForm(assessment.form) || typeof assessment.repeatedPool !== 'boolean') return false
   const items = assessmentForms[topic][assessment.form]
   return assessment.answers.every((answer: unknown, index: number) => whole(answer, 0, items[index].answers.length - 1))
 }
@@ -83,6 +122,8 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
       if (Array.isArray(forms)) data.seen[topic] = forms.filter(isForm).slice(-2)
       const signatures = object(value.exposed) && value.exposed[topic]
       if (Array.isArray(signatures)) data.exposed[topic] = signatures.filter(short).slice(-100)
+      const assessmentSignatures = object(value.assessmentExposed) && value.assessmentExposed[topic]
+      if (Array.isArray(assessmentSignatures)) data.assessmentExposed[topic] = assessmentSignatures.filter(short).slice(-100)
     }
     const damaged = value.reports !== undefined && (!Array.isArray(value.reports) || value.reports.some((report) => !validReport(report)))
     return { data, status: damaged ? 'damaged' : 'ok' }
@@ -122,6 +163,12 @@ export function rememberForm(topic: Topic, form: Form, storage?: StorageLike) {
 export function rememberVariant(topic: Topic, signature: string, storage?: StorageLike) {
   return update((data) => {
     data.exposed[topic] = [...(data.exposed[topic] ?? []).filter((item) => item !== signature), signature].slice(-100)
+  }, storage)
+}
+
+export function rememberAssessmentItem(topic: Topic, signature: string, storage?: StorageLike) {
+  return update((data) => {
+    data.assessmentExposed[topic] = [...new Set([...(data.assessmentExposed[topic] ?? []), signature])].slice(-100)
   }, storage)
 }
 

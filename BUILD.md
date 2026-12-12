@@ -24,7 +24,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
-**12 December 2026 — Adaptive Engine V2 specification (implementation pending).** Preserve two challenges per cycle, optional replay, three final assessment questions, existing worlds and S$0 runtime. Supersede current-entry-only targeting, selected-target-only verification and fixed A/B product assessment with cumulative evidence, unresolved-gap selection, discriminating generation, continuous verification and personalised assessment. See §23 for the normative implementation contract and acceptance gate. This amendment changes the specification only.
+**12 December 2026 — Adaptive Engine V2.** Preserve two challenges per cycle, optional replay, three final assessment questions, existing worlds and S$0 runtime. Supersede current-entry-only targeting, selected-target-only verification and fixed A/B product assessment with cumulative evidence, unresolved-gap selection, discriminating generation, continuous verification and personalised assessment. See §23 for the contract and [V2 verification](docs/EVALUATION.md#adaptive-engine-v2).
 
 **12 December 2026 — Learning checkpoints.** Show a discovery recap after Challenge 1 and a practice recap after Challenge 2. Start the assessment only when the learner chooses it. Learners can optionally start a separate, fresh two-challenge cycle within the same world before assessment.
 
@@ -1039,7 +1039,7 @@ As of the v1.1 revision, the team reports initial Loops and Recursion implementa
 
 ## 23. Adaptive Engine V2 — normative amendment (P0)
 
-**Implementation status:** specification approved; code changes pending. This section supersedes any conflicting wording in §§5, 7–8, 10–12, 14–17 and 20. Keep all unrelated requirements. Implement in Loops and Recursion before starting Pointers. Do not rebuild the existing game engine, introduce a third challenge, add a backend/LLM, or change the visual identity.
+**Implementation status.** Implemented in Loops and Recursion. This section supersedes any conflicting wording in §§5, 7–8, 10–12, 14–17 and 20. Keep all unrelated requirements. Do not rebuild the existing game engine, introduce a third challenge, add a backend/LLM, or change the visual identity.
 
 ### 23.1 Educational objective and flow
 

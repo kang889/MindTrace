@@ -5,15 +5,17 @@ import { CodePanel } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
 import { LearningProgress } from '../components/LearningProgress'
 import { worlds } from '../content/worlds'
-import { questionAt } from '../learning/assessment'
+import { activeQuestion } from '../learning/assessment'
 
 export default function Transfer() {
-  const { session, dispatch, abandon } = useJourney()
+  const { session, dispatch, abandon, recordAssessmentExposure } = useJourney()
   const navigate = useNavigate()
   const topic = session.program.config.topic
   const assessment = session.assessment
   const index = assessment?.answers.length ?? 0
-  const question = assessment && questionAt(topic, session.seed, assessment.form, index)
+  const question = assessment && activeQuestion(assessment)
+  const displayedSignature = session.phase === 'transfer' ? question?.signature : undefined
+  const displayedItem = question?.id
   const [selection, select] = useState<{ item: string; choice: number }>()
   const heading = useRef<HTMLHeadingElement>(null)
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
@@ -22,9 +24,20 @@ export default function Transfer() {
     if (session.phase === 'results') void navigate(`/results/${topic}`, { replace: true })
   }, [session.phase, navigate, topic])
   useEffect(() => { heading.current?.focus({ preventScroll: index === 0 }) }, [index])
+  useEffect(() => {
+    if (displayedSignature && displayedItem) recordAssessmentExposure(displayedSignature, displayedItem)
+  }, [displayedSignature, displayedItem, recordAssessmentExposure])
 
   if (session.phase === 'results') return <main className="content-width unavailable" role="status">Opening learning report…</main>
-  if (session.phase !== 'transfer' || !question) return <Navigate to={`/play/${topic}`} replace />
+  if (session.phase !== 'transfer' || !assessment) return <Navigate to={`/play/${topic}`} replace />
+  if (!question) return <main className={`study study-transfer content-width theme-${topic}`}>
+    <header className="study-header">
+      <LearningProgress stage="Assessment" />
+      <h1 ref={heading} tabIndex={-1}>Final assessment unavailable</h1>
+      <p>There aren’t three distinct questions available for this assessment. Your gameplay results are ready.</p>
+    </header>
+    <button type="button" className="button-primary" onClick={() => dispatch({ type: 'finish-unavailable-assessment' })}>View learning report</button>
+  </main>
   const choice = selection?.item === question.id ? selection.choice : undefined
 
   return <main className={`study study-transfer content-width theme-${topic}`}>
@@ -32,7 +45,8 @@ export default function Transfer() {
       <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
       <LearningProgress stage="Assessment" />
       <h1 ref={heading} tabIndex={-1}>Final assessment <span className="study-counter">{index + 1} of 3</span></h1>
-      <p>{worlds[topic].name} · {assessment?.repeatedPool ? 'Practice assessment, previously seen question pool' : 'Three new C++ questions'}</p>
+      <p>{worlds[topic].name} · {assessment.items.every(({ fresh }) => fresh) ? 'Three new C++ questions' : 'Includes previously seen questions'}</p>
+      {!question.fresh && <p>This question is familiar and counts as practice.</p>}
     </header>
     <div className="question-layout">
       <CodePanel code={question.code} />

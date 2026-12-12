@@ -1,5 +1,6 @@
 import type { Skill } from '../engine/types'
 import { assessmentReview } from './assessment'
+import { cumulativeEvidence } from './diagnose'
 import { reportPatterns } from './mastery'
 import type { LearningReport } from './mastery'
 import { misconceptionNames, topicSkills } from './misconceptions'
@@ -15,20 +16,22 @@ type ConceptSummary = { skill: Skill; status: ConceptStatus; current?: string; h
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
-export function summarizeLearningReport(report: LearningReport) {
+export function summarizeLearningReport(report: LearningReport, previous: readonly LearningReport[] = []) {
   const review = report.completed && report.assessment ? assessmentReview(report.topic, report.assessment) : []
-  const freshReview = report.assessment?.repeatedPool ? [] : review
-  const patterns = report.evidence.length ? reportPatterns(report.topic, report.evidence) : report.patterns
+  const freshReview = review.filter(({ fresh }) => fresh)
+  const cumulative = cumulativeEvidence(report.topic, previous, report.runId, report.evidence)
+  const patterns = cumulative.length ? reportPatterns(report.topic, cumulative) : report.patterns
   const concepts = topicSkills[report.topic].map((skill): ConceptSummary => {
-    const evidence = report.evidence.filter((item) => item.skill === skill)
+    const evidence = cumulative.filter((item) => item.skill === skill)
     const direct = freshReview.filter(({ primary }) => primary === skill)
     const missed = direct.some(({ correct }) => !correct)
     const passed = direct.length > 0 && !missed
     // The skill record excludes steps that only offer one choice. A linked
     // practice pass separately records an independently tested target.
-    const independent = report.skills.some((record) => record.skill === skill && record.status === 'independent_gameplay')
-      || evidence.some(({ kind, unassisted, relatedEvidenceIds }) => unassisted
-        && (kind === 'repair_pass' || kind === 'independent_pass' && relatedEvidenceIds?.length))
+    const independent = [...previous, report].some(({ skills }) => skills.some((record) =>
+      record.skill === skill && record.status === 'independent_gameplay'))
+      || evidence.some(({ kind, unassisted, relatedEvidenceIds, meaningful, fresh }) => unassisted && fresh !== false
+        && (kind === 'repair_pass' || kind === 'independent_pass' && (relatedEvidenceIds?.length || meaningful === true)))
     const wasAssisted = evidence.some(({ kind }) => kind === 'assisted_pass')
       || !evidence.length && report.skills.some((record) => record.skill === skill && record.status === 'practised_with_help')
     const observations = patterns.filter((pattern) => pattern.skill === skill)
@@ -50,9 +53,11 @@ export function summarizeLearningReport(report: LearningReport) {
     const assessment = missed ? 'Missed on the assessment.' : passed && gap ? 'Correct on the assessment.' : undefined
     const current = [assessment, gap].filter(Boolean).join(' ') || undefined
 
-    const repaired = names(observations.filter(({ status }) => status === 'corrected'))
+    const repaired = names(observations.filter(({ status, verifiedBy }) => status === 'corrected' && verifiedBy !== 'transfer'))
+    const assessedRepair = names(observations.filter(({ status, verifiedBy }) => status === 'corrected' && verifiedBy === 'transfer'))
     const earlierError = evidence.some(({ kind }) => kind === 'suspected' || kind === 'generic_error') || open.length > 0
-    const history = repaired ? `In a fresh challenge, you independently corrected an earlier mistake involving ${repaired}.`
+    const history = assessedRepair ? `A new assessment question cleared an earlier difficulty involving ${assessedRepair}.`
+      : repaired ? `In a fresh challenge, you independently corrected an earlier mistake involving ${repaired}.`
       : !gap && earlierError ? 'Earlier gameplay included a mistake.'
       : !gap && wasAssisted ? 'Some gameplay steps used help.' : undefined
     return { skill, status, current, history }
