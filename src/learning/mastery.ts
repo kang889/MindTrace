@@ -64,6 +64,7 @@ export type LearningReport = {
   contentVersion: 1
   policyVersion: typeof policyVersion
   runId: string
+  previousRunId?: string
   topic: Topic
   seed: number
   completed: boolean

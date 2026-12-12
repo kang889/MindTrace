@@ -58,10 +58,14 @@ describe('the two-challenge policy', () => {
     const practice = reduceSession(entry, { type: 'next-room' })
     expect(reduceSession(practice, { type: 'next-room' })).toBe(practice)
     expect(signature(practice.program.config)).not.toBe(signature(entry.program.config))
-    const transfer = finish(practice)
+    const checkpoint = finish(practice)
+    expect(checkpoint.phase).toBe('complete')
+    expect(checkpoint.assessment).toBeUndefined()
+    expect(checkpoint.rooms).toHaveLength(2)
+    expect(reduceSession(checkpoint, { type: 'next-room' })).toBe(checkpoint)
+    expect(reduceSession(entry, { type: 'start-transfer' })).toBe(entry)
+    const transfer = reduceSession(checkpoint, { type: 'start-transfer' })
     expect(transfer.phase).toBe('transfer')
-    expect(transfer.rooms).toHaveLength(2)
-    expect(reduceSession(transfer, { type: 'next-room' })).toBe(transfer)
     expect(transfer.events.filter(({ kind }) => kind === 'variant_started')).toHaveLength(2)
   })
 
@@ -74,9 +78,9 @@ describe('the two-challenge policy', () => {
     const practice = reduceSession(entry, { type: 'next-room' })
     const opportunities = practice.program.steps.filter((step) => testsGap(step, gap))
     expect(opportunities.length).toBeGreaterThan(0)
-    const transfer = finish(practice)
-    expect(transfer.evidence.filter(({ kind }) => kind === 'repair_pass')).toHaveLength(1)
-    expect(transfer.rooms[1].opportunities).toEqual(opportunities.map(({ decision }) => ({
+    const checkpoint = finish(practice)
+    expect(checkpoint.evidence.filter(({ kind }) => kind === 'repair_pass')).toHaveLength(1)
+    expect(checkpoint.rooms[1].opportunities).toEqual(opportunities.map(({ decision }) => ({
       decisionId: decision.id, independentlyCorrect: true,
     })))
   })
@@ -138,12 +142,12 @@ describe('the two-challenge policy', () => {
       practice = reduceSession(practice, command(practice, wrong.id))
     }
     practice = reduceSession(practice, { type: 'guide' })
-    const transfer = finish(practice)
-    expect(transfer.phase).toBe('transfer')
-    expect(transfer.rooms).toHaveLength(2)
-    expect(transfer.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
-    expect(rankGaps(topic, transfer.evidence)[0]).toMatchObject({ mistakeTag: gap.mistakeTag })
-    expect(transfer.events.filter(({ kind }) => kind === 'guided_step')).toHaveLength(1)
+    const checkpoint = finish(practice)
+    expect(checkpoint.phase).toBe('complete')
+    expect(checkpoint.rooms).toHaveLength(2)
+    expect(checkpoint.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
+    expect(rankGaps(topic, checkpoint.evidence)[0]).toMatchObject({ mistakeTag: gap.mistakeTag })
+    expect(checkpoint.events.filter(({ kind }) => kind === 'guided_step')).toHaveLength(1)
   })
 
   it('E22: revealing any target opportunity prevents repair credit', () => {
@@ -151,10 +155,10 @@ describe('the two-challenge policy', () => {
     const entry = finish(makeMistake(begin('loops'), gap, 1))
     let practice = atOpportunity(reduceSession(entry, { type: 'next-room' }), gap)
     practice = reduceSession(practice, { type: 'hint' })
-    const transfer = finish(reduceSession(practice, { type: 'retry' }))
-    expect(transfer.phase).toBe('transfer')
-    expect(transfer.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
-    expect(transfer.rooms[1].opportunities?.some(({ independentlyCorrect }) => !independentlyCorrect)).toBe(true)
+    const checkpoint = finish(reduceSession(practice, { type: 'retry' }))
+    expect(checkpoint.phase).toBe('complete')
+    expect(checkpoint.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
+    expect(checkpoint.rooms[1].opportunities?.some(({ independentlyCorrect }) => !independentlyCorrect)).toBe(true)
   })
 
   it('E23: exhausts candidate and fallback signatures, records unavailability once and allows transfer', () => {
@@ -177,9 +181,42 @@ describe('the two-challenge policy', () => {
       expect(transfer.rooms).toHaveLength(1)
     } finally { stub.mockRestore() }
   })
+
+  it.each<Topic>(['loops', 'recursion'])('restarts %s only from the practice checkpoint and preserves the closed cycle', (topic) => {
+    const entry = finish(begin(topic))
+    const replay = { type: 'practise-again' as const, fromRunId: entry.runId, runId: 'replay' }
+    expect(reduceSession(entry, replay)).toBe(entry)
+    const checkpoint = finish(reduceSession(entry, { type: 'next-room' }))
+    const next = reduceSession(checkpoint, replay)
+    expect(next).toMatchObject({ runId: 'replay', phase: 'orient', rooms: [], evidence: [], history: [] })
+    expect(reduceSession(next, replay)).toBe(next)
+    expect(next.archivedCycles[0]).toMatchObject({ runId: entry.runId, practice: 'completed', completed: false, evidence: checkpoint.evidence })
+    expect(next.archivedCycles[0].assessment).toBeUndefined()
+    expect(checkpoint.rooms.map(({ signature: identity }) => identity)).not.toContain(signature(next.program.config))
+    const replayEntry = finish(reduceSession(next, { type: 'orient', runId: next.runId }))
+    expect(replayEntry.next?.reason).toBe('parallel')
+    expect(replayEntry.next?.repeated).toBe(false)
+  })
+
+  it('offers assessment when the checkpoint has no new replay traces', () => {
+    const exposed = Array.from({ length: 11 }, (_, start) => signature({ ...loops.entry, start, bound: start + 2 }))
+    const start = createSession('loops', 'test', 1, { exposed })
+    const discovery = finish(reduceSession(start, { type: 'orient', runId: start.runId }))
+    const checkpoint = finish(reduceSession(discovery, { type: 'next-room' }))
+    expect(checkpoint.practice).toBe('completed')
+    expect(checkpoint.replay).toBeUndefined()
+    expect(reduceSession(checkpoint, { type: 'start-transfer' }).phase).toBe('transfer')
+  })
 })
 
 describe('generator families', () => {
+  it('rejects a replay discovery trace when the recursion return mistakes have identical answers', () => {
+    const seen = [2, 3].flatMap((n) => [0, 1, 2, 3].filter((baseValue) => n !== 2 || baseValue !== 1)
+      .map((baseValue) => signature({ ...recursion.entry, n, baseValue })))
+    seen.push(signature(recursion.similar))
+    expect(generateVariant({ previous: recursion.entry, seed: 4, seen, ordinal: 1, reason: 'initial', fresh: true })).toBeUndefined()
+  })
+
   const cases: [LevelConfig, Gap?][] = [
     [loops.entry], [recursion.entry],
     [loops.entry, { skill: 'L_BOUND', mistakeTag: 'L_BOUND.INCLUSIVE_AS_EXCLUSIVE' }],
@@ -215,7 +252,8 @@ describe('generator families', () => {
 
 it.each<Topic>(['loops', 'recursion'])('keeps %s transfer held out and withholds review until three distinct submissions', (topic) => {
   const entry = finish(begin(topic))
-  let session = finish(reduceSession(entry, { type: 'next-room' }))
+  const checkpoint = finish(reduceSession(entry, { type: 'next-room' }))
+  let session = reduceSession(checkpoint, { type: 'start-transfer' })
   const form = session.assessment!.form
   const items = assessmentForms[topic][form]
   expect(startAssessment(1234, [form]).form).not.toBe(form)

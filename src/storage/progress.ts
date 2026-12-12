@@ -31,6 +31,7 @@ const evidenceKinds = new Set(['suspected', 'supported', 'refuted', 'generic_err
 function validReport(value: unknown): value is LearningReport {
   if (!object(value) || value.schemaVersion !== 1 || value.policyVersion !== policyVersion
     || value.contentVersion !== 1 || !isTopic(value.topic) || !short(value.runId) || !whole(value.seed)
+    || (value.previousRunId !== undefined && (!short(value.previousRunId) || value.previousRunId === value.runId))
     || typeof value.completed !== 'boolean' || !['pending', 'completed', 'unavailable'].includes(String(value.practice))) return false
   const topic = value.topic
   const skill = (input: unknown): input is Skill => typeof input === 'string' && topicSkills[topic].includes(input as Skill)

@@ -11,6 +11,7 @@ type Run = {
   session: Session
   dispatch: (command: Command) => void
   restart: () => void
+  practiseAgain: () => void
   abandon: (reason: 'left' | 'restart') => void
   storageFailed: boolean
 }
@@ -20,12 +21,17 @@ function runParameters(topic: Topic) {
   const { data } = readProgress()
   const seed = globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? (Date.now() >>> 0)
   return {
-    seed, runId: globalThis.crypto?.randomUUID?.() ?? `run-${seed}-${performance.now()}`,
+    seed, runId: newRunId(seed),
     options: { exposed: data.exposed[topic], forms: data.seen[topic] },
   }
 }
 
+function newRunId(seed: number) {
+  return globalThis.crypto?.randomUUID?.() ?? `run-${seed}-${performance.now()}`
+}
+
 function ActiveJourney({ topic }: { topic: Topic }) {
+  const { pathname } = useLocation()
   const [session, dispatch] = useReducer(reduceSession, topic, (value) => {
     const { runId, seed, options } = runParameters(value)
     return createSession(value, runId, seed, options)
@@ -33,16 +39,21 @@ function ActiveJourney({ topic }: { topic: Topic }) {
   const [storageFailed, setStorageFailed] = useState(false)
   const start = useRef(performance.now())
   const form = session.assessment?.form
-  const practiceSignature = session.variant.reason !== 'initial' ? signature(session.program.config) : undefined
+  const exposedSignature = signature(session.program.config)
+  const previousCycle = session.archivedCycles.at(-1)
 
   useEffect(() => {
-    if (practiceSignature && !rememberVariant(topic, practiceSignature)) setStorageFailed(true)
-  }, [topic, practiceSignature])
+    if (pathname.startsWith('/play/') && !rememberVariant(topic, exposedSignature)) setStorageFailed(true)
+  }, [topic, pathname, exposedSignature])
+  useEffect(() => {
+    if (previousCycle && !saveReport(previousCycle)) setStorageFailed(true)
+  }, [previousCycle])
   useEffect(() => {
     if (form && !rememberForm(topic, form)) setStorageFailed(true)
   }, [topic, form])
   useEffect(() => {
-    if (session.phase === 'results' && !saveReport(makeReport(session))) setStorageFailed(true)
+    if ((session.phase === 'results' || session.phase === 'complete' && session.practice === 'completed')
+      && !saveReport(makeReport(session))) setStorageFailed(true)
   }, [session])
 
   function send(command: Command) {
@@ -62,7 +73,13 @@ function ActiveJourney({ topic }: { topic: Topic }) {
     send({ type: 'restart', ...runParameters(topic) })
   }
 
-  return <Context.Provider value={{ session, dispatch: send, abandon, restart, storageFailed }}><Outlet /></Context.Provider>
+  function practiseAgain() {
+    if (!session.replay) return
+    send({ type: 'practise-again', fromRunId: session.runId, runId: newRunId(session.replay.seed) })
+    start.current = performance.now()
+  }
+
+  return <Context.Provider value={{ session, dispatch: send, abandon, restart, practiseAgain, storageFailed }}><Outlet /></Context.Provider>
 }
 
 export function useJourney() {

@@ -16,10 +16,11 @@ export type VariantRequest = {
   previous: LevelConfig
   seed: number
   ordinal: number
-  reason: Exclude<VariantReason, 'initial'>
+  reason: VariantReason
   target?: Gap
   seen: readonly string[]
   exposed?: readonly string[]
+  fresh?: boolean
 }
 
 function loopCandidates(previous: LoopConfig, { target, seed }: VariantRequest): LoopConfig[] {
@@ -34,15 +35,26 @@ function loopCandidates(previous: LoopConfig, { target, seed }: VariantRequest):
   return ordered.map((start) => ({ ...previous, templateId, start, bound: start + checks * previous.step }))
 }
 
-function recursionCandidates(previous: RecursionConfig, { target, seed }: VariantRequest): RecursionConfig[] {
+function recursionCandidates(previous: RecursionConfig, { reason, target, seed, fresh }: VariantRequest): RecursionConfig[] {
   // Base practice uses a shorter trace with both branches. Return practice has several
   // waiting frames and nonzero child contributions, with the same base and operator.
-  const depths = target?.skill === 'R_BASE' ? [3, 2]
+  const depths = reason === 'initial' ? shuffled([4, 3], seed) : target?.skill === 'R_BASE' ? [3, 2]
     : target?.skill === 'R_RETURN' ? [5] : target?.skill === 'R_LIFO' ? [5, 3] : shuffled([3, 5, 2], seed)
   const family = target?.mistakeTag ? misconceptionRules.get(target.mistakeTag)?.targetFamily : undefined
-  return depths.map((depth) => ({
-    ...previous, n: previous.base + depth - 1, templateId: family ?? 'R-SIMILAR',
-  }))
+  const templateId = family ?? 'R-SIMILAR'
+  const candidates = depths.map((depth) => ({ ...previous, n: previous.base + depth - 1, templateId }))
+  if (!fresh) return candidates
+  // Replay retains the same base condition and operator. Vary the base return
+  // token and depth to provide fresh traces within the existing family.
+  const values = shuffled([0, 1, 2, 3], seed)
+  const replayDepths = reason === 'initial' ? depths
+    : target?.skill === 'R_RETURN' || target?.skill === 'R_LIFO' ? [5, 4, 3] : [4, 3, 2, 5]
+  return [
+    ...candidates,
+    ...replayDepths.flatMap((depth) => values.map((baseValue) => ({
+      ...previous, n: previous.base + depth - 1, baseValue, templateId,
+    }))),
+  ]
 }
 
 export function validateRoomBindings(program: Program) {
@@ -63,7 +75,7 @@ export function generateVariant(request: VariantRequest): Program | undefined {
   const fallback = previous.topic === 'loops' && previous.compare === '<=' && previous.step === 1 && previous.initialSum === 0
     ? [loops.boundary] : previous.topic === 'recursion' && previous.base === 0 && previous.baseValue === 0
       && previous.combine === 'add' && target?.skill !== 'R_BASE' ? [recursion.similar] : []
-  const excluded = new Set([...seen, ...assessmentSignatures])
+  const excluded = new Set([...seen, ...assessmentSignatures, ...(request.fresh ? request.exposed ?? [] : [])])
   const exposed = new Set(request.exposed)
   let repeat: Program | undefined
   for (const candidate of [...sampled.slice(0, 32), ...fallback]) {
@@ -79,6 +91,9 @@ export function generateVariant(request: VariantRequest): Program | undefined {
     }
     try {
       const program = buildProgram(config)
+      // Discovery needs an observable return mistake even when two wrong values coincide.
+      if (request.reason === 'initial' && config.topic === 'recursion'
+        && !program.steps.some((step) => testsGap(step, { skill: 'R_RETURN', mistakeTag: 'R_RETURN.IGNORE_CHILD' }))) continue
       if ((!target || program.steps.some((step) => testsGap(step, target))) && validateRoomBindings(program)) {
         if (!exposed.has(identity)) return program
         repeat ??= program

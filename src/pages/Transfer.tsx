@@ -3,6 +3,7 @@ import { Link, Navigate, useBlocker, useNavigate } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
 import { CodePanel } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
+import { LearningProgress } from '../components/LearningProgress'
 import { worlds } from '../content/worlds'
 import { questionAt } from '../learning/assessment'
 
@@ -29,7 +30,8 @@ export default function Transfer() {
   return <main className={`study study-transfer content-width theme-${topic}`}>
     <header className="study-header">
       <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
-      <h1 ref={heading} tabIndex={-1}>Transfer check <span className="study-counter">{index + 1} of 3</span></h1>
+      <LearningProgress stage="Assessment" />
+      <h1 ref={heading} tabIndex={-1}>Final assessment <span className="study-counter">{index + 1} of 3</span></h1>
       <p>{worlds[topic].name} · {assessment?.repeatedPool ? 'Practice assessment, previously seen question pool' : 'Three new C++ questions'}</p>
     </header>
     <div className="question-layout">
@@ -51,10 +53,10 @@ export default function Transfer() {
         </button>
       </form>
     </div>
-    {blocker.state === 'blocked' && <Dialog title="Leave the transfer check?" close={() => blocker.reset()}>
+    {blocker.state === 'blocked' && <Dialog title="Leave the assessment?" close={() => blocker.reset()}>
       <p>This attempt will be saved as incomplete. Answer review is available after all three questions.</p>
       <div className="button-row"><button type="button" className="button-primary" onClick={() => blocker.reset()}>Keep going</button>
-        <button type="button" onClick={() => { abandon('left'); blocker.proceed() }}>Leave check</button></div>
+        <button type="button" onClick={() => { abandon('left'); blocker.proceed() }}>Leave assessment</button></div>
     </Dialog>}
   </main>
 }

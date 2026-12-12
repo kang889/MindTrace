@@ -76,8 +76,8 @@ test('Loopwood plays through a boundary repair and finishes with sum 6', async (
   await action(page, 'sum = 6')
   await action(page, 'i = 4')
   await action(page, 'Exit loop')
-  await expect(page.getByRole('heading', { name: 'Entry challenge complete' })).toBeVisible()
-  await expect(page.locator('.completion strong')).toHaveText('6')
+  await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeFocused()
+  await expect(page.locator('.checkpoint-scene strong')).toHaveText('6')
   expect(errors).toEqual([])
 })
 
@@ -104,9 +104,8 @@ test('Recursive Depths repairs a skipped caller and ignored return value', async
   await keyAction(page, 'Try again')
   await keyAction(page, 'Return 3')
   await keyAction(page, 'Return 6')
-  await expect(page.getByRole('heading', { name: 'Entry challenge complete' })).toBeVisible()
-  await expect(page.locator('.completion strong')).toHaveText('6')
-  await expect(page.getByText('All frames have returned.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeFocused()
+  await expect(page.locator('.checkpoint-scene strong')).toHaveText('6')
 })
 
 test('narrow layout keeps controls available and guards leaving a live run', async ({ page }, info) => {

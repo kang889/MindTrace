@@ -1,0 +1,94 @@
+import { useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { worlds } from '../content/worlds'
+import { describeDiscovery, describePractice } from '../learning/checkpoints'
+import { skillNames } from '../learning/misconceptions'
+import type { Session } from '../session/controller'
+import { LearningProgress } from './LearningProgress'
+
+type Props = {
+  session: Session
+  startPractice: () => void
+  startAssessment: () => void
+  practiseAgain: () => void
+  storageFailed: boolean
+}
+const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
+
+export function Checkpoint({ session, startPractice, startAssessment, practiseAgain, storageFailed }: Props) {
+  const { topic } = session.program.config
+  const world = worlds[topic]
+  const practiced = session.practice === 'completed'
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { heading.current?.focus() }, [])
+
+  return <main className={`study checkpoint content-width theme-${topic}`}>
+    <header className="study-header">
+      <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
+      <LearningProgress stage={practiced ? 'Practise' : 'Discover'} />
+      <h1 ref={heading} tabIndex={-1}>{practiced ? 'Practice checkpoint' : 'Discovery checkpoint'}</h1>
+      <p>{world.name} · Challenge {practiced ? '2' : '1'} of 2 complete</p>
+    </header>
+    {storageFailed && <p className="topic-notice" role="status">This browser could not save progress. Keep this tab open to export your evidence from the report.</p>}
+    <div className="checkpoint-layout">
+      {practiced
+        ? <PracticeSummary session={session} startAssessment={startAssessment} practiseAgain={practiseAgain} />
+        : <DiscoverySummary session={session} startPractice={startPractice} startAssessment={startAssessment} />}
+      <figure className="checkpoint-scene">
+        <img src={`${import.meta.env.BASE_URL}assets/${world.folder}/preview.png`} width={320} height={192} alt="" />
+        <figcaption><span>{topic === 'loops' ? 'Final sum' : 'Final return'}</span> <strong>{session.program.result}</strong></figcaption>
+      </figure>
+    </div>
+  </main>
+}
+
+function DiscoverySummary({ session, startPractice, startAssessment }: Pick<Props, 'session' | 'startPractice' | 'startAssessment'>) {
+  const { strengths, difficulties, next } = describeDiscovery(session)
+  return <div className="checkpoint-notes">
+    <section aria-labelledby="strengths-heading">
+      <h2 id="strengths-heading">What you did well</h2>
+      <p>{strengths.length ? `You answered questions about ${list.format(strengths.map((skill) => skillNames[skill].toLowerCase()))} correctly without help.`
+        : 'There were no concepts you answered consistently without help in this challenge.'}</p>
+    </section>
+    <section aria-labelledby="difficulties-heading">
+      <h2 id="difficulties-heading">Where you struggled</h2>
+      {difficulties.length > 1 ? <ul>{difficulties.map((note) => <li key={note}>{note}</li>)}</ul>
+        : <p>{difficulties[0] ?? 'You completed this challenge without a recorded mistake or hint.'}</p>}
+    </section>
+    <section aria-labelledby="next-challenge-heading">
+      <h2 id="next-challenge-heading">Your next challenge</h2>
+      <p>{session.next ? next : 'A fresh practice challenge is unavailable. You can still take the final assessment.'}</p>
+    </section>
+    <div className="button-row checkpoint-actions">
+      {session.next ? <button type="button" className="button-primary" onClick={startPractice}>Start Challenge 2</button>
+        : <button type="button" className="button-primary" onClick={startAssessment}>Start final assessment</button>}
+    </div>
+  </div>
+}
+
+function PracticeSummary({ session, startAssessment, practiseAgain }: Pick<Props, 'session' | 'startAssessment' | 'practiseAgain'>) {
+  const { title, outcome } = describePractice(session)
+  return <div className="checkpoint-notes">
+    <section aria-labelledby="practice-focus-heading">
+      <h2 id="practice-focus-heading">{title}</h2>
+      <p className="checkpoint-outcome">{outcome}</p>
+    </section>
+    <section aria-labelledby="compare-heading">
+      <h2 id="compare-heading">How you did in both challenges</h2>
+      <dl className="checkpoint-comparison">
+        {session.rooms.map((room, index) => <div key={room.signature}>
+          <dt>Challenge {index + 1}</dt>
+          <dd>{room.independentAttempts ? <><strong>{room.independentCorrect} / {room.independentAttempts}</strong> correct on the first try without help</>
+            : 'No first tries without help'}</dd>
+          <dd>{room.assistedSteps} {room.assistedSteps === 1 ? 'step' : 'steps'} completed with help</dd>
+        </div>)}
+      </dl>
+    </section>
+    <div className="button-row checkpoint-actions">
+      <button type="button" className="button-primary" onClick={startAssessment}>Start final assessment</button>
+      {session.replay && <button type="button" onClick={practiseAgain}>Practise again</button>}
+    </div>
+    <p className="checkpoint-note">{session.replay ? 'Practise again starts a fresh Challenge 1 in this world.'
+      : 'There are no fresh traces available for another cycle. The assessment is ready.'}</p>
+  </div>
+}

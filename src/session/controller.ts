@@ -1,8 +1,10 @@
 import { loops } from '../content/loops'
 import { recursion } from '../content/recursion'
 import { buildProgram } from '../engine/generate'
+import { deriveSeed } from '../engine/rng'
 import { signature } from '../engine/signature'
 import type { Program, Skill, Topic } from '../engine/types'
+import { generateVariant } from '../engine/variants'
 import { planPractice } from '../learning/adaptive'
 import type { RoomSummary, VariantPlan } from '../learning/adaptive'
 import { answerEvidence, assessmentReview, questionIds, startAssessment, submitAnswer } from '../learning/assessment'
@@ -36,6 +38,8 @@ export type Session = {
   variant: VariantPlan
   rooms: readonly RoomSummary[]
   next?: VariantPlan
+  replay?: { program: Program; seed: number; exposed: readonly string[] }
+  archivedCycles: readonly LearningReport[]
   practice: PracticeStatus
   options: RunOptions
   index: number
@@ -62,6 +66,7 @@ export type Command = (
   | { type: 'hint' }
   | { type: 'next-room' }
   | { type: 'start-transfer' }
+  | { type: 'practise-again'; fromRunId: string; runId: string }
   | { type: 'submit-transfer'; itemId: string; choice: number }
   | { type: 'abandon'; reason: 'left' | 'restart' }
 ) & { elapsed?: number }
@@ -93,13 +98,20 @@ function variantStarted(session: Session, elapsed = 0) {
 }
 
 export function createSession(topic: Topic, runId: string, seed = 0, options: RunOptions = {}): Session {
-  const program = buildProgram(topic === 'loops' ? loops.entry : recursion.entry)
+  return startCycle(buildProgram(topic === 'loops' ? loops.entry : recursion.entry), runId, seed, options)
+}
+
+function startCycle(program: Program, runId: string, seed: number, options: RunOptions, archivedCycles: readonly LearningReport[] = []): Session {
   const session: Session = {
     runId, seed: seed >>> 0, program, variant: { program, reason: 'initial' }, rooms: [], practice: 'pending', options,
+    archivedCycles,
     phase: 'orient', index: 0, revision: 0, attempts: 0, assisted: false, hinted: false,
     evidence: [], history: [], events: [],
   }
-  return variantStarted(event(session, 'run_started', 0, { seed: session.seed, mode: 'normal', contentVersion: 1 }))
+  return variantStarted(event(session, 'run_started', 0, {
+    seed: session.seed, mode: archivedCycles.length ? 'replay' : 'normal', contentVersion: 1,
+    previousRunId: archivedCycles.at(-1)?.runId,
+  }))
 }
 
 export function getStep(session: Session) {
@@ -108,7 +120,7 @@ export function getStep(session: Session) {
 
 function beginTransfer(session: Session, elapsed: number) {
   const assessment = startAssessment(session.seed, session.options.forms ?? [])
-  return event({ ...session, assessment, next: undefined, phase: 'transfer', revision: session.revision + 1 },
+  return event({ ...session, assessment, next: undefined, replay: undefined, phase: 'transfer', revision: session.revision + 1 },
     'transfer_started', elapsed, {
       form: assessment.form, repeatedPool: assessment.repeatedPool,
       questionIds: questionIds(session.program.config.topic, assessment.form),
@@ -118,7 +130,7 @@ function beginTransfer(session: Session, elapsed: number) {
 function completeRoom(session: Session, elapsed: number) {
   const { config } = session.program
   const decisions = session.history.filter(({ variantId }) => variantId === config.variantId)
-  const independent = decisions.filter(({ attempt, assisted }) => attempt === 1 && !assisted)
+  const independent = decisions.filter(({ attempt, assisted, meaningful }) => attempt === 1 && !assisted && meaningful)
   const { target, repeated, reason } = session.variant
   const practice = session.rooms.length === 1
   const opportunities = target ? session.program.steps.filter((step) => testsGap(step, target)).map(({ decision }) => ({
@@ -147,8 +159,18 @@ function completeRoom(session: Session, elapsed: number) {
     independentCorrect: room.independentCorrect, independentAttempts: room.independentAttempts,
     assistedSteps: room.assistedSteps, unresolved: rankGaps(config.topic, evidence), opportunities,
   })
-  if (practice) return beginTransfer(completed, elapsed)
-  const plan = planPractice({ ...completed, exposed: session.options.exposed })
+  if (practice) {
+    const exposed = [...(session.options.exposed ?? []), ...rooms.map((room) => room.signature)]
+    const seed = deriveSeed(session.seed, 3)
+    const previous = config.topic === 'loops' ? loops.entry : recursion.entry
+    const program = generateVariant({ previous, seed, ordinal: 1, reason: 'initial', seen: exposed, fresh: true })
+    if (!program || !generateVariant({
+      previous: program.config, seed: deriveSeed(seed, 2), ordinal: 2, reason: 'parallel',
+      seen: [...exposed, signature(program.config)], fresh: true,
+    })) return completed
+    return { ...completed, replay: { seed, program, exposed } }
+  }
+  const plan = planPractice({ ...completed, exposed: session.options.exposed, fresh: session.archivedCycles.length > 0 })
   if (plan?.kind === 'ready') return { ...completed, next: plan.variant }
   return event({ ...completed, practice: 'unavailable' }, 'practice_unavailable', elapsed, {
     target: plan?.kind === 'unavailable' ? plan.target : undefined,
@@ -217,7 +239,15 @@ export function reduceSession(session: Session, command: Command): Session {
       }, elapsed)
     }
     case 'start-transfer': {
-      return session.phase === 'complete' && session.practice === 'unavailable' ? beginTransfer(session, elapsed) : session
+      return session.phase === 'complete' && session.practice !== 'pending' ? beginTransfer(session, elapsed) : session
+    }
+    case 'practise-again': {
+      const replay = session.replay
+      if (session.phase !== 'complete' || session.practice !== 'completed' || !replay
+        || command.fromRunId !== session.runId || !command.runId || command.runId === session.runId) return session
+      const archived = makeReport(event(session, 'cycle_replayed', elapsed, { nextRunId: command.runId }))
+      return startCycle(replay.program, command.runId, replay.seed, { ...session.options, exposed: replay.exposed },
+        [...session.archivedCycles, archived])
     }
     case 'submit-transfer': {
       if (session.phase !== 'transfer' || !session.assessment) return session
@@ -296,6 +326,7 @@ export function makeReport(session: Session): LearningReport {
   return {
     schemaVersion: 1, contentVersion: 1, policyVersion, runId: session.runId, topic, seed: session.seed,
     completed: session.phase === 'results', practice: session.practice, rooms: session.rooms,
+    previousRunId: session.archivedCycles.at(-1)?.runId,
     patterns, skills, assessment: session.assessment, evidence: session.evidence, events: session.events,
   }
 }

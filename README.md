@@ -15,7 +15,7 @@ Open the URL printed by Vite, normally `http://localhost:5173/ConstructED/`. Cho
 
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Sound starts muted.
 
-Each run starts with an authored challenge and offers one generated practice trace. After practice, answer three C++ questions and review your learning report. Reports and question history are saved in this browser. The report can also be exported as JSON.
+Each world starts with a discovery challenge and an adaptive practice challenge. The practice checkpoint lets you start the three-question C++ assessment or practise again with fresh traces in the same world. Cycle records and question history are saved in this browser. The learning report can also be exported as JSON.
 
 ## Verification
 
@@ -42,6 +42,6 @@ The current milestone covers loops and recursion. The practice generator keeps t
 
 [World selection](docs/screenshots/worlds.png) · [Loopwood Forest](docs/screenshots/loopwood.png) · [Recursive Depths](docs/screenshots/recursion.png) · [Boundary repair](docs/screenshots/loopwood-repair.png) · [Narrow screen](docs/screenshots/narrow.png)
 
-[Targeted practice](docs/screenshots/practice-loop-boundaries.png) · [Transfer on a narrow screen](docs/screenshots/transfer-narrow.png) · [Learning report](docs/screenshots/report-loops.png)
+[Discovery checkpoint](docs/screenshots/practice-loop-boundaries.png) · [Assessment on a narrow screen](docs/screenshots/transfer-narrow.png) · [Learning report](docs/screenshots/report-loops.png)
 
 [Build specification](BUILD.md) · [Design system](DESIGN.md) · [Asset manifest](docs/ASSET_MANIFEST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Milestone verification](docs/EVALUATION.md) · [Implementation references](docs/LEARNING_REFERENCES.md)

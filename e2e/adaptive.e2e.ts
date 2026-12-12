@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { assessmentForms } from '../src/content/assessmentForms'
+import { assessmentForms, assessmentSignatures } from '../src/content/assessmentForms'
 import { loops } from '../src/content/loops'
 import { recursion } from '../src/content/recursion'
 import { buildProgram } from '../src/engine/generate'
@@ -21,6 +21,7 @@ async function playTrace(page: Page, program: Program, interrupt?: (step: Step) 
 }
 
 async function readPractice(page: Page, topic: Topic) {
+  await expect(page.locator('.line-text').first()).toBeVisible()
   const source = (await page.locator('.line-text').allTextContents()).join('\n')
   if (topic === 'loops') {
     const match = /sum = (-?\d+);\s*for \(int i = (-?\d+); i <= (-?\d+); i\+\+\)/.exec(source)
@@ -28,8 +29,9 @@ async function readPractice(page: Page, topic: Topic) {
     return buildProgram({ ...loops.entry, start: Number(match[2]), bound: Number(match[3]), initialSum: Number(match[1]) })
   }
   const call = /Trace f\((\d+)\)/.exec(source)
-  if (!call) throw new Error(`Expected an equivalent recursion trace, got ${source}`)
-  return buildProgram({ ...recursion.entry, n: Number(call[1]) })
+  const base = /if \(n == (0|1)\) return (\d+);/.exec(source)
+  if (!call || !base) throw new Error(`Expected an equivalent recursion trace, got ${source}`)
+  return buildProgram({ ...recursion.entry, n: Number(call[1]), base: base[1] === '1' ? 1 : 0, baseValue: Number(base[2]) })
 }
 
 async function openWorld(page: Page, topic: Topic) {
@@ -39,14 +41,15 @@ async function openWorld(page: Page, topic: Topic) {
 }
 
 async function completeTransfer(page: Page, topic: Topic, failFirst = false) {
-  const first = page.getByRole('heading', { name: 'Transfer check 1 of 3' })
+  const first = page.getByRole('heading', { name: 'Final assessment 1 of 3' })
   await expect(first).toBeVisible()
+  await expect(page.locator('[aria-current="step"] > span:last-child')).toHaveText('Assessment')
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Help' })).toHaveCount(0)
   const choiceOne = await page.locator('.answer-choice span').allTextContents()
   const bank = assessmentForms[topic][choiceOne.some((choice) => choice.trim() === assessmentForms[topic].A[0].answers[0]) ? 'A' : 'B']
   for (const [index, item] of bank.entries()) {
-    await expect(page.getByRole('heading', { name: `Transfer check ${index + 1} of 3` })).toBeVisible()
+    await expect(page.getByRole('heading', { name: `Final assessment ${index + 1} of 3` })).toBeVisible()
     await expect(page.getByText('Expected answer', { exact: true })).toHaveCount(0)
     await page.getByRole('radio', { name: item.answers[failFirst && index === 0 ? 1 : item.correct], exact: true }).check()
     await action(page, index === 2 ? 'Submit and view report' : 'Submit and continue')
@@ -75,16 +78,25 @@ for (const topic of ['loops', 'recursion'] as const) {
     const entry = entryFor(topic)
     await openWorld(page, topic)
     await playTrace(page, entry)
-    await expect(page.getByText('Challenge 2 uses the same rules with a fresh trace.')).toBeVisible()
-    await action(page, 'Start practice')
+    await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeFocused()
+    await expect(page.locator('[aria-current="step"] > span:last-child')).toHaveText('Discover')
+    await expect(page.getByText(/same rules with a fresh example/)).toBeVisible()
+    await expect(page.getByText(/without a recorded mistake or hint/)).toBeVisible()
+    await action(page, 'Start Challenge 2')
     await expect(page.getByText('Challenge 2 of 2')).toBeVisible()
     const practice = await readPractice(page, topic)
     expect(signature(practice.config)).not.toBe(signature(entry.config))
     await playTrace(page, practice)
+    await expect(page.getByRole('heading', { name: 'Practice checkpoint' })).toBeFocused()
+    await expect(page.locator('[aria-current="step"] > span:last-child')).toHaveText('Practise')
+    await expect(page.getByText(/practice decisions correctly on your first try/)).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Practise again' })).toBeVisible()
+    await expect(page).toHaveURL(/#\/play\//)
+    await action(page, 'Start final assessment')
     await expect(page).toHaveURL(/#\/transfer\//)
     if (topic === 'recursion') {
       await page.setViewportSize({ width: 375, height: 812 })
-      await expect(page.getByRole('heading', { name: 'Transfer check 1 of 3' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Final assessment 1 of 3' })).toBeVisible()
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
       await page.screenshot({ path: info.outputPath('transfer-narrow.png'), fullPage: true })
     }
@@ -140,8 +152,9 @@ test('assisted-only gameplay and a previously seen assessment leave a concept un
     await action(page, 'Return to the room')
   }
   await playTrace(page, entryFor('loops'), useHelpOnUpdates)
-  await action(page, 'Start practice')
+  await action(page, 'Start Challenge 2')
   await playTrace(page, await readPractice(page, 'loops'), useHelpOnUpdates)
+  await action(page, 'Start final assessment')
   await expect(page.getByText(/Practice assessment, previously seen question pool/)).toBeVisible()
   await completeTransfer(page, 'loops')
   await expect(page.getByRole('heading', { name: 'Practice assessment results' })).toBeVisible()
@@ -187,9 +200,10 @@ for (const scenario of targeted) {
       await action(page, 'Try again')
     })
     expect(missed).toBe(true)
-    await expect(page.getByText(`Challenge 2 gives you another way to practise ${skill}.`)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Where you struggled' }).getByText(/You had trouble/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Your next challenge' }).getByText(/after a mistake in Challenge 1/)).toBeVisible()
     await page.screenshot({ path: info.outputPath(`practice-${skill.replaceAll(' ', '-')}.png`), fullPage: true })
-    await action(page, 'Start practice')
+    await action(page, 'Start Challenge 2')
     const practice = await readPractice(page, topic)
     let interrupted = false
     await playTrace(page, practice, async (step) => {
@@ -215,6 +229,12 @@ for (const scenario of targeted) {
       }
     })
     expect(interrupted).toBe(Boolean(error))
+    await expect(page.getByRole('heading', { name: new RegExp(`^${skill}$`, 'i') })).toBeVisible()
+    await expect(page.getByText(error ? /still needed help with some of those decisions/ : /got each of those decisions right/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'How you did in both challenges' }).getByText('Challenge 1')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'How you did in both challenges' }).getByText('Challenge 2')).toBeVisible()
+    await page.screenshot({ path: info.outputPath(`checkpoint-${skill.replaceAll(' ', '-')}.png`), fullPage: true })
+    await action(page, 'Start final assessment')
     await completeTransfer(page, topic)
     const saved = await report(page)
     expect(saved.rooms[1].target?.mistakeTag).toBe(tag)
@@ -237,6 +257,81 @@ for (const scenario of targeted) {
 }
 
 for (const topic of ['loops', 'recursion'] as const) {
+  test(`optional ${topic} replays preserve each cycle and adapt to the latest discovery`, async ({ page }, info) => {
+    const targets = targeted.filter((scenario) => scenario.topic === topic)
+    const signatures = new Set<string>()
+    await openWorld(page, topic)
+    for (const [index, target] of [...targets, undefined].entries()) {
+      if (index) {
+        await action(page, 'Practise again')
+        await expect(page.getByRole('button', { name: 'Read the sign' })).toBeFocused()
+        await action(page, 'Read the sign')
+      }
+      const entry = await readPractice(page, topic)
+      signatures.add(signature(entry.config))
+      let missed = false
+      await playTrace(page, entry, async (step) => {
+        const wrong = step.decision.options.find(({ mistakeTag }) => mistakeTag && mistakeTag === target?.tag)
+        if (!target || !wrong || missed) return
+        missed = true
+        await action(page, wrong.label)
+        // The base-case check needs the answer opposite to the live condition.
+        const check = step.decision.check!
+        await action(page, check.options.find((_, choice) => choice !== check.correct && check.options[choice] === target.confirm)
+          ?? check.options[check.correct === 0 ? 1 : 0])
+        await action(page, 'Try again')
+      })
+      expect(missed).toBe(Boolean(target))
+      await action(page, 'Start Challenge 2')
+      const practice = await readPractice(page, topic)
+      signatures.add(signature(practice.config))
+      let neededHelp = false
+      await playTrace(page, practice, async ({ decision }) => {
+        if (index !== 1 || !target || neededHelp || !decision.options.some(({ mistakeTag }) => mistakeTag === target.tag)) return
+        neededHelp = true
+        await action(page, 'Help')
+        await action(page, 'Show the current step with help')
+        await action(page, 'Return to the room')
+      })
+      await expect(page.getByRole('heading', { name: 'Practice checkpoint' })).toBeVisible()
+      if (target) await expect(page.getByRole('heading', { name: new RegExp(`^${target.skill}$`, 'i') })).toBeVisible()
+      if (index === 1) {
+        expect(neededHelp).toBe(true)
+        await expect(page.getByText(/still needed help with some of those decisions/)).toBeVisible()
+      }
+      await expect(page.getByRole('radio')).toHaveCount(0)
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').reports?.length)).toBe(index + 1)
+      expect(await page.evaluate((world) => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').seen?.[world], topic)).toBeUndefined()
+    }
+    expect(signatures.size).toBe(6)
+    expect([...signatures].some((identity) => assessmentSignatures.has(identity))).toBe(false)
+
+    await page.setViewportSize({ width: 375, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+    await page.screenshot({ path: info.outputPath(`checkpoint-replay-${topic}-narrow.png`), fullPage: true })
+    await action(page, 'Start final assessment')
+    await completeTransfer(page, topic)
+    await report(page)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Learning report' })).toBeVisible()
+    const completed: LearningReport[] = await page.evaluate(() => JSON.parse(localStorage.getItem('mindtrace:v1')!).reports)
+    const [last, second, first] = completed
+    expect(new Set(completed.map(({ runId }) => runId)).size).toBe(3)
+    expect([last.previousRunId, second.previousRunId]).toEqual([second.runId, first.runId])
+    expect([first.rooms[1].target?.mistakeTag, second.rooms[1].target?.mistakeTag]).toEqual(targets.map(({ tag }) => tag))
+    expect(last.rooms[1].reason).toBe('parallel')
+    expect(last.patterns).toEqual([])
+    expect(second.rooms[1].assistedSteps).toBe(1)
+    expect(second.evidence.some(({ kind }) => kind === 'repair_pass')).toBe(false)
+    expect([first, second].every((cycle) => cycle.evidence.some(({ kind }) => kind === 'supported')
+      && !cycle.assessment && cycle.events.at(-1)?.kind === 'cycle_replayed')).toBe(true)
+    for (const cycle of completed) expect(cycle.events.filter(({ kind }) => kind === 'variant_started')).toHaveLength(2)
+    const download = page.waitForEvent('download')
+    await action(page, 'Export my progress')
+    const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+    expect(exported.previousPracticeCycles.map(({ runId }: LearningReport) => runId)).toEqual([first.runId, second.runId])
+  })
+
   test(`a correct ${topic} reasoning answer explains and rehearses the original step before resuming`, async ({ page }) => {
     await openWorld(page, topic)
     const choice = topic === 'loops' ? 'Exit loop' : 'Base altar'

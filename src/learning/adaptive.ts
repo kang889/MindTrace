@@ -30,13 +30,14 @@ export type PracticePlan =
   | { kind: 'unavailable'; target?: Gap; seed: number }
 
 export function planPractice({
-  seed, rooms, evidence, exposed = [], seen = [],
+  seed, rooms, evidence, exposed = [], seen = [], fresh = false,
 }: {
   seed: number
   rooms: readonly RoomSummary[]
   evidence: readonly Evidence[]
   exposed?: readonly string[]
   seen?: readonly string[]
+  fresh?: boolean
 }): PracticePlan | undefined {
   const entry = rooms[0]
   if (rooms.length !== 1 || entry.reason !== 'initial') return
@@ -46,7 +47,7 @@ export function planPractice({
   const practiceSeed = deriveSeed(seed, 2)
   const program = generateVariant({
     previous, seed: practiceSeed, ordinal: 2, reason, target,
-    seen: [entry.signature, ...seen], exposed,
+    seen: [entry.signature, ...seen], exposed, fresh,
   })
   return program
     ? { kind: 'ready', variant: { program, reason, target, repeated: exposed.includes(signature(program.config)) } }
