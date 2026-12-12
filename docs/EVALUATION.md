@@ -93,3 +93,21 @@ Lint, strict TypeScript checking, 116 automated tests and the production build p
 The desktop and 375 px screenshots were inspected after the layout update. The final desktop case checks that an action button is visible with both saved branch results on screen. [Branching return at 1280 px](screenshots/recursive-depths-branching.png) · [Pending child at 375 px](screenshots/recursive-depths-branching-375.png) · [Tail recursion correction at 375 px](screenshots/recursive-depths-tail-repair-375.png)
 
 The native test is enabled by setting `MINDTRACE_CXX` to a C++17 compiler before running `tests/recursionNative.test.ts`. On Windows, set it to `cl.exe` from a Visual Studio developer shell. Fresh gameplay and assessment pools are finite, and each assessment has three questions. Local verification used Microsoft Edge. The learner pilot, other browsers and public deployment remain outside these results.
+
+## Beginner-friendly feedback
+
+The feedback registry uses the current trace and the existing skills and misconception rules. Gameplay corrections show the choice, the rule and the resulting values. The discovery checkpoint explains the practice selection using the planner’s recorded evidence and availability. The practice checkpoint separates independent checks, mistakes, help, familiar examples and skills the challenge did not test. The final report keeps the existing concept statuses and separates assessment answers from gameplay history.
+
+Lint, strict TypeScript and the production build passed on Node 22.24.0. All 129 automated tests passed, including the existing native C++ trace and assessment regression. All 24 Microsoft Edge browser cases passed against the production preview. The build retained Vite’s existing Phaser bundle-size warning.
+
+| Gate | Verification |
+| --- | --- |
+| E55 | Tests cover wrong actions from all eight trial entries, all registered concepts and misconception labels, actual C++ source lines, and concrete loop and recursion values. They distinguish ambiguous choices, supported and refuted reasoning, and incorrect reasoning that supports no specific explanation. |
+| E56 | Session tests cover one wrong choice, repeated errors in different steps, help-only practice, clean runs, similar eligible priorities, an unavailable higher-ranked target, earlier evidence and exhausted generation. The discovery examples come from the current run’s recorded choice and trace. Earlier evidence is identified by its origin. |
+| E57 | Tests distinguish fresh unassisted practice, missed or assisted steps, familiar traces and untested gaps. The report still shows an open gameplay difficulty when the learner answers a fresh assessment question correctly and that question does not test the specific difficulty. Assessment answers and explanations stay hidden until submission is complete. |
+| E58 | Edge playthroughs cover wrong choices and reasoning, pauses, keyboard retry, both checkpoints, independent questions and report review in all eight trials. The desktop and 375 px screenshots informed two small changes to remove repeated focus text and bring mobile feedback into view. The final mobile case asserts that the retry button is fully visible. |
+| E59 | The [pilot protocol](../BUILD.md#162-small-pilot-protocol) now asks participants to explain a correction and their earlier choice, then answer a fresh tracing item without help. Record actual explanations and answers separately from the paired pre/post scores. The learner pilot is pending. |
+
+Readability and technical checks were local to Microsoft Edge. Historical examples stay at the concept level when the original decision cannot be reliably reconstructed. The existing assessment and practice pools are finite. The observations from automated runs do not measure learner comprehension, gains or retention. [Feedback design references](LEARNING_REFERENCES.md#beginner-friendly-feedback)
+
+[Correction at 375 px](screenshots/feedback-repair-375.png) · [Discovery at 375 px](screenshots/feedback-discovery-375.png) · [Practice at 375 px](screenshots/feedback-practice-375.png) · [Desktop answer review](screenshots/feedback-report-desktop.png)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Step } from '../engine/types'
-import { repairPreview } from '../learning/repairs'
+import { explainStep } from '../learning/feedback'
 import type { Session } from '../session/controller'
 
 type Props = {
@@ -18,11 +18,15 @@ export function FeedbackPanel({ session, step, onConfirm, onRetry, onGuide }: Pr
   const guided = useRef<HTMLButtonElement>(null)
   const confirming = session.phase === 'confirm' && decision.check
   const result = session.feedback?.confirmation
-  const [before, after] = repairPreview(step)
+  const correction = result?.verdict === 'incorrect' ? result.correction : undefined
+  const repair = confirming ? undefined : explainStep(session.program, step, session.lastAction?.choiceId)
   const title = confirming ? 'Check your reasoning'
     : result?.verdict === 'correct' ? 'Correct reasoning answer'
       : result?.verdict === 'incorrect' ? 'Incorrect reasoning answer' : 'See how the code runs'
-  useEffect(() => { heading.current?.focus() }, [session.phase])
+  useEffect(() => {
+    heading.current?.focus()
+    if (window.matchMedia('(max-width: 760px)').matches) heading.current?.closest('section')?.scrollIntoView({ block: 'nearest' })
+  }, [session.phase])
   useEffect(() => { if (revealed) guided.current?.focus() }, [revealed])
   return <section className="feedback-panel" aria-labelledby="feedback-title">
     <h2 id="feedback-title" tabIndex={-1} ref={heading} data-verdict={result?.verdict}>{title}</h2>
@@ -33,14 +37,14 @@ export function FeedbackPanel({ session, step, onConfirm, onRetry, onGuide }: Pr
         {confirming.options.map((option, index) => <button type="button" key={option} onClick={() => onConfirm(index)}>{option}</button>)}
         <button type="button" className="button-quiet" onClick={() => onConfirm(null)}>Skip to explanation</button>
       </div>
-    </> : <>
+    </> : repair && <>
       {result?.verdict === 'incorrect' && <p className="reasoning-answer">You answered <strong>{result.selected}</strong>. The correct answer is <strong>{result.expected}</strong>.</p>}
-      <p>{result?.verdict === 'incorrect' ? result.correction ?? decision.explanation : decision.explanation}</p>
+      {correction && <p>{correction}</p>}
+      <p>{(!correction || session.feedback?.evidence?.kind !== 'supported') && repair.action && <>{repair.action}{' '}</>}{repair.explanation}</p>
       <figure className="repair-preview" aria-label="Correct operation preview">
-        <figcaption><span>Preview</span><code>{decision.preview}</code></figcaption>
+        <figcaption><span>What the code does</span><code>{repair.operation}</code></figcaption>
         <dl>
-          <div><dt>{before.label}</dt><dd>{before.value}</dd></div>
-          <div><dt>{after.label}</dt><dd>{after.value}</dd></div>
+          {repair.preview.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
         </dl>
       </figure>
       <div className="button-row">

@@ -4,7 +4,7 @@ import { assessmentReview } from './assessment'
 import { cumulativeEvidence } from './diagnose'
 import { reportPatterns } from './mastery'
 import type { LearningReport } from './mastery'
-import { misconceptionNames } from './misconceptions'
+import { conceptFeedback } from './feedback'
 
 export const conceptStatusLabels = {
   understanding_demonstrated: 'Understanding demonstrated',
@@ -41,7 +41,7 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
     const open = observations.filter(({ status }) => status === 'open')
     const specific = open.filter(({ mistakeTag }) => mistakeTag !== undefined)
     const names = (items: typeof observations) => list.format([...new Set(items.flatMap(({ mistakeTag }) => {
-      const label = mistakeTag && misconceptionNames[mistakeTag]
+      const label = mistakeTag && conceptFeedback(skill, mistakeTag).focus
       return typeof label === 'string' && label ? [label.toLowerCase()] : []
     }))])
 
@@ -50,19 +50,23 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
     const unresolved = passed ? specific : open
     const status: ConceptStatus = missed || unresolved.length ? 'needs_practice'
       : passed || independent ? 'understanding_demonstrated' : 'not_assessed'
-    const unverified = names(unresolved)
-    const gap = unverified ? `Gameplay did not independently verify ${unverified}.`
-      : unresolved.length ? 'An earlier gameplay mistake remains unverified.' : undefined
-    const assessment = missed ? 'Missed on the assessment.' : passed && gap ? 'Correct on the assessment.' : undefined
-    const current = [assessment, gap].filter(Boolean).join(' ') || undefined
+    const observed = names(unresolved.filter(({ evidence }) => evidence === 'supported'))
+    const possible = names(unresolved.filter(({ evidence }) => evidence === 'possible'))
+    const gap = [observed && `Still needs a check without help for ${observed}.`,
+      possible && `An earlier answer may point to difficulty with ${possible}.`,
+      !observed && !possible && unresolved.length ? 'An earlier mistake still needs a check without help.' : undefined].filter(Boolean).join(' ')
+    const result = missed ? 'Missed on the assessment.' : passed ? 'Correct on a new assessment question.'
+      : status === 'understanding_demonstrated' ? 'You showed this without help in gameplay.'
+        : status === 'not_assessed' ? 'Too little evidence from fresh steps without help.' : undefined
+    const current = [result, gap].filter(Boolean).join(' ') || undefined
 
     const repaired = names(observations.filter(({ status, verifiedBy }) => status === 'corrected' && verifiedBy !== 'transfer'))
     const assessedRepair = names(observations.filter(({ status, verifiedBy }) => status === 'corrected' && verifiedBy === 'transfer'))
     const earlierError = evidence.some(({ kind }) => kind === 'suspected' || kind === 'generic_error') || open.length > 0
-    const history = assessedRepair ? `A new assessment question cleared an earlier difficulty involving ${assessedRepair}.`
+    const repairHistory = assessedRepair ? `A new assessment question cleared an earlier difficulty involving ${assessedRepair}.`
       : repaired ? `In a fresh challenge, you independently corrected an earlier mistake involving ${repaired}.`
-      : !gap && earlierError ? 'Earlier gameplay included a mistake.'
-      : !gap && wasAssisted ? 'Some gameplay steps used help.' : undefined
+      : !gap && earlierError ? 'Earlier gameplay included a mistake.' : undefined
+    const history = [repairHistory, wasAssisted && 'Some gameplay steps used help.'].filter(Boolean).join(' ') || undefined
     return { skill, status, current, history }
   })
 
@@ -71,7 +75,7 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
   const unassessed = concepts.filter(({ status }) => status === 'not_assessed').length
   const overview = [
     demonstrated ? `You demonstrated understanding of ${demonstrated} ${demonstrated === 1 ? 'concept' : 'concepts'}.`
-      : 'Understanding has yet to be demonstrated independently.',
+      : 'There is too little evidence to show understanding without help yet.',
     gaps === 1 ? 'One concept has an unresolved difficulty.' : gaps ? `${gaps} concepts have unresolved difficulties.` : '',
     unassessed === 1 ? 'One concept had too little independent evidence.' : unassessed ? `${unassessed} concepts had too little independent evidence.` : '',
   ].filter(Boolean).join(' ')

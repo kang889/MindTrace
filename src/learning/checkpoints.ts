@@ -1,76 +1,124 @@
-import type { Skill } from '../engine/types'
 import { trialForConfig } from '../engine/concepts/registry'
 import { learnerEvidence } from '../session/controller'
 import type { Session } from '../session/controller'
-import { gapKey } from './diagnose'
+import { gapKey, inspectEvidence } from './diagnose'
+import type { Evidence, Gap } from './diagnose'
+import { conceptFeedback, explainStep } from './feedback'
 import { reportPatterns } from './mastery'
-import { misconceptionNames, skillNames } from './misconceptions'
 
-const namePattern = ({ skill, mistakeTag }: { skill: Skill; mistakeTag?: string }) =>
-  mistakeTag && misconceptionNames[mistakeTag] || skillNames[skill]
+const label = ({ skill, mistakeTag }: Gap) => conceptFeedback(skill, mistakeTag).focus
+const error = ({ kind }: Evidence) => kind === 'suspected' || kind === 'generic_error' || kind === 'transfer_fail'
+type RankedGap = ReturnType<typeof inspectEvidence>['gaps'][number]
 
-const skillInAction: Record<Skill, string> = {
-  L_BOUND: 'deciding what happens when the counter reaches its limit',
-  L_STOP: 'deciding when the loop should stop',
-  L_UPDATE: 'working out how the counter changes',
-  L_ACCUM: 'keeping track of the running total',
-  L_WHILE_CHECK: 'checking the condition before entering the while body',
-  L_DO_FLOW: 'following the order of a do-while loop',
-  R_BASE: 'working out when a call stops or what it returns at that point',
-  R_CALL: 'working out which value to pass to the next call',
-  R_RETURN: 'combining the current call’s value with the smaller call’s result',
-  R_LIFO: 'following which call receives a returned value',
-  R_TAIL_ARGS: 'passing the updated total to the next call',
-  R_TAIL_RETURN: 'passing a child’s return back unchanged',
-  R_BRANCH_ORDER: 'finishing the first child before starting the second',
-  R_BRANCH_RESULT: 'keeping and combining both child results',
-  R_BRANCH_FRAME: 'tracking separate calls with the same input',
+function recordedPlan(session: Session) {
+  const event = session.events.find(({ kind }) => kind === 'practice_planned' || kind === 'practice_unavailable')
+  const ranked: readonly RankedGap[] = Array.isArray(event?.payload.ranked) ? event.payload.ranked : []
+  const rejected: readonly { target?: string; reason: string }[] = Array.isArray(event?.payload.rejected) ? event.payload.rejected : []
+  return { ranked, rejected }
+}
+
+function nextChallenge(session: Session, evidence: readonly Evidence[]) {
+  const { next } = session
+  if (!next) return { action: 'A fresh practice challenge is unavailable. You can still take the final assessment.' }
+  const { ranked, rejected } = recordedPlan(session)
+  const rejectedTarget = (gap: Gap) => rejected.some(({ target, reason }) => target === gapKey(gap) && reason === 'no_fresh_valid_variant')
+  const example = next.repeated ? 'a familiar example' : 'a fresh example'
+  if (!next.target) {
+    const unavailable = ranked.find(rejectedTarget)
+    return {
+      action: `You’ll use the same rules with ${example} to see how they apply to different values.`,
+      reason: unavailable ? `A fresh challenge for ${label(unavailable).toLowerCase()} was unavailable.`
+        : 'The review found no specific difficulty to target.',
+    }
+  }
+  const selected = next.target
+  const index = ranked.findIndex((gap) => gapKey(gap) === gapKey(selected))
+  const source = evidence.filter(({ evidenceId }) => selected.sourceIds?.includes(evidenceId))
+  const failures = source.filter(error)
+  const contexts = new Set(failures.filter(({ unassisted }) => unassisted).map(({ contextKey }) => contextKey))
+  const previousOnly = source.length > 0 && source.every(({ runId }) => runId !== session.runId)
+  const place = previousOnly ? 'in earlier practice' : source.some(({ runId }) => runId !== session.runId)
+    ? 'across your practice cycles' : 'in Challenge 1'
+  const reason = source.some(({ kind }) => kind === 'supported')
+    ? `Your reasoning answer showed this difficulty ${place}.`
+    : contexts.size > 1 ? `You made a similar mistake in different steps ${place}.`
+      : failures.length ? `You made a mistake ${place}. The next challenge checks whether you can apply this rule on your own.`
+        : source.some(({ kind }) => kind === 'assisted_pass') ? `You used help with this ${place}.` : undefined
+  const current = ranked[index]
+  const skipped = index > 0 ? ranked.slice(0, index).find(rejectedTarget) : undefined
+  const tied = current && ranked.some((candidate, position) => position !== index && candidate.confidence === current.confidence
+    && candidate.contexts.length === current.contexts.length)
+  const focus = selected.mistakeTag?.startsWith('L_BOUND.') ? 'what happens right at the loop limit' : label(selected).toLowerCase()
+  return {
+    action: `Challenge 2 will check ${focus} with ${example}.`,
+    reason: [reason, skipped ? `A fresh example for ${label(skipped).toLowerCase()}, considered first, was unavailable.`
+      : tied ? 'Several difficulties had similar evidence. The challenge starts with this one.' : undefined].filter(Boolean).join(' ') || undefined,
+  }
 }
 
 export function describeDiscovery(session: Session) {
   const topic = session.program.config.topic
   const { skills } = trialForConfig(session.program.config)
   const cumulative = learnerEvidence(session)
-  const mistakes = new Set(reportPatterns(topic, cumulative).filter(({ status }) => status === 'open').map(({ skill }) => skill))
-  const currentMistakes = new Set(reportPatterns(topic, session.evidence).filter(({ status }) => status === 'open').map(({ skill }) => skill))
-  const helped = new Set(session.history.filter(({ meaningful, assisted }) => meaningful && assisted).map(({ skill }) => skill))
-  const independent = new Set(session.history.filter(({ meaningful, assisted, correct, attempt }) =>
-    meaningful && !assisted && correct && attempt === 1).map(({ skill }) => skill))
-  const strengths = skills.filter((skill) => independent.has(skill) && !currentMistakes.has(skill) && !helped.has(skill))
-  const difficulties = skills.flatMap((skill) => mistakes.has(skill) ? [currentMistakes.has(skill)
-    ? `You had trouble ${skillInAction[skill]}.` : `An earlier cycle showed difficulty ${skillInAction[skill]}.`]
-    : helped.has(skill) ? [`You used help with ${skillInAction[skill]}.`] : [])
-  const target = session.next?.target?.skill
-  const example = session.next?.repeated ? 'a familiar example' : 'a fresh example'
-  const selected = session.next?.target
-  const prior = selected?.sourceIds?.some((id) => cumulative.some((item) => item.evidenceId === id && item.runId !== session.runId))
-  const focus = selected?.mistakeTag?.startsWith('L_BOUND.') ? 'what happens right at the loop limit'
-    : selected && namePattern(selected).toLowerCase()
-  const next = selected && target
-    ? `You’ll revisit ${focus} with ${example} ${prior ? 'based on an earlier practice cycle.'
-      : `after ${mistakes.has(target) ? 'a mistake' : 'using help'} in Challenge 1.`}`
-    : `You’ll use the same rules with ${example} to check how they apply to different values.`
-  return { strengths, difficulties, next }
+  const open = inspectEvidence(topic, cumulative, skills).gaps
+  const room = session.rooms[0]
+  const commits = session.history.filter(({ meaningful, variantId }) => meaningful && variantId === room?.config.variantId)
+  const strengths = skills.filter((skill) => !room?.repeated && commits.some((entry) =>
+    entry.skill === skill && entry.correct && !entry.assisted && entry.attempt === 1)
+    && !commits.some((entry) => entry.skill === skill && (!entry.correct || entry.assisted)))
+  const notes = skills.flatMap((skill) => {
+    const related = commits.filter((entry) => entry.skill === skill)
+    const wrong = related.find(({ correct }) => !correct)
+    const helped = related.some(({ assisted, correct }) => assisted && correct)
+    const solved = related.filter(({ assisted, correct, attempt }) => !assisted && correct && attempt === 1).length
+    const gaps = open.filter((candidate) => candidate.skill === skill && candidate.mistakeTag && candidate.confidence !== 'assistance')
+    const earlier = open.some((candidate) => candidate.skill === skill && candidate.sourceIds?.some((id) =>
+      cumulative.some((item) => item.evidenceId === id && item.runId !== session.runId)))
+    if (!wrong && !helped && !earlier) return []
+    const status = [wrong ? 'Incorrect choice' : undefined, helped ? 'Used help' : undefined,
+      earlier ? 'Earlier practice' : undefined].filter(Boolean).join(' · ')
+    const exampleStep = wrong && session.program.steps.find(({ decision }) => decision.id === wrong.decisionId)
+    const example = exampleStep && explainStep(session.program, exampleStep, wrong.choiceId)
+    const hypotheses = gaps.map((gap) =>
+      cumulative.some((item) => gap.sourceIds?.includes(item.evidenceId) && item.kind === 'supported')
+        ? `Your reasoning answer showed difficulty with ${label(gap).toLowerCase()}.`
+        : `This choice may point to difficulty with ${label(gap).toLowerCase()}.`)
+    return [{
+      skill, status, hypotheses, solved: !room?.repeated ? solved : 0,
+      example: exampleStep && example?.selected && example.correct
+        ? `At line ${exampleStep.decision.line}, you chose “${example.selected}”. The code needed “${example.correct}”. ${example.operation}.` : undefined,
+    }]
+  })
+  const unchecked = skills.filter((skill) => !strengths.includes(skill) && !notes.some((note) => note.skill === skill))
+  return { strengths, notes, unchecked, observedDifficulty: commits.some(({ correct, assisted }) => !correct || assisted),
+    next: nextChallenge(session, cumulative) }
 }
 
 export function describePractice(session: Session) {
   const practice = session.rooms[1]
-  const target = practice.target?.skill
+  const target = practice.target
+  const commits = session.history.filter(({ variantId, meaningful }) => meaningful && variantId === practice.config.variantId)
   const opportunities = practice.opportunities ?? []
-  const doneWithoutHelp = target
-    ? opportunities.length > 0 && opportunities.every(({ independentlyCorrect }) => independentlyCorrect)
-    : practice.independentAttempts > 0 && !session.history.some(({ variantId, meaningful, assisted, correct }) =>
-      variantId === practice.config.variantId && meaningful && (assisted || !correct))
-  const title = target ? skillNames[target] : 'Practice with the same rules'
-  const outcome = doneWithoutHelp
-    ? practice.repeated ? 'You solved the familiar trace without help. This skill still needs a check with a fresh example.'
-      : target ? 'You got each of those decisions right on the first try without help.'
+  const tested = target ? commits.filter(({ decisionId }) => opportunities.some((item) => item.decisionId === decisionId)) : commits
+  const wrong = tested.some(({ correct }) => !correct)
+  const helped = tested.some(({ correct, assisted }) => correct && assisted)
+  const verifiedFocus = !target || opportunities.every(({ independentlyCorrect }) => independentlyCorrect)
+  const outcome = !tested.length ? 'This challenge did not test the focus.'
+    : wrong || helped ? [wrong && 'You made an incorrect choice.', helped && 'You completed a step with help.'].filter(Boolean).join(' ')
+      : !verifiedFocus ? 'Some steps still need a check without help.'
+        : target ? 'You got each of those decisions right on the first try without help.'
         : 'You worked through the practice decisions correctly on your first try without help.'
-    : target ? 'You still needed help with some of those decisions.'
-      : 'You used help on some practice decisions.'
   const remaining = reportPatterns(session.program.config.topic, learnerEvidence(session)).filter(({ status }) => status === 'open')
   const open = new Set(remaining.map(gapKey))
   const verified = session.evidence.filter((item) => item.variantId === practice.config.variantId && item.relatedEvidenceIds?.length
-    && (item.kind === 'repair_pass' || item.kind === 'independent_pass') && !open.has(gapKey(item)))
-  return { title, outcome, verified: [...new Set(verified.map(namePattern))], remaining: [...new Set(remaining.map(namePattern))] }
+    && item.unassisted && item.fresh !== false && (item.kind === 'repair_pass' || item.kind === 'independent_pass') && !open.has(gapKey(item)))
+  const trial = trialForConfig(session.program.config)
+  const untested = new Set(remaining.filter((gap) => !trial.opportunities(session.program, gap).length).map(gapKey))
+  return {
+    title: target ? conceptFeedback(target.skill).name : 'Practice with the same rules',
+    focus: target?.mistakeTag ? label(target) : undefined, outcome, repeated: practice.repeated,
+    verified: [...new Set(verified.map(label))],
+    remaining: [...new Set(remaining.filter((gap) => !untested.has(gapKey(gap))).map(label))],
+    untested: [...new Set(remaining.filter((gap) => untested.has(gapKey(gap))).map(label))],
+  }
 }

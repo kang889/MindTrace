@@ -4,7 +4,7 @@ import { worlds } from '../content/worlds'
 import { trialPicker } from '../app/trialPaths'
 import { trialForConfig } from '../engine/concepts/registry'
 import { describeDiscovery, describePractice } from '../learning/checkpoints'
-import { skillNames } from '../learning/misconceptions'
+import { conceptFeedback } from '../learning/feedback'
 import type { Session } from '../session/controller'
 import { LearningProgress } from './LearningProgress'
 
@@ -46,21 +46,34 @@ export function Checkpoint({ session, startPractice, startAssessment, practiseAg
 }
 
 function DiscoverySummary({ session, startPractice, startAssessment }: Pick<Props, 'session' | 'startPractice' | 'startAssessment'>) {
-  const { strengths, difficulties, next } = describeDiscovery(session)
+  const { strengths, notes, unchecked, observedDifficulty, next } = describeDiscovery(session)
   return <div className="checkpoint-notes">
     <section aria-labelledby="strengths-heading">
       <h2 id="strengths-heading">What you did well</h2>
-      <p>{strengths.length ? `You answered questions about ${list.format(strengths.map((skill) => skillNames[skill].toLowerCase()))} correctly without help.`
-        : 'There were no concepts you answered consistently without help in this challenge.'}</p>
+      <p>{strengths.length ? `You answered steps on ${list.format(strengths.map((skill) => conceptFeedback(skill).name.toLowerCase()))} correctly without help.`
+        : 'There’s too little evidence to say what you can do without help yet.'}</p>
     </section>
     <section aria-labelledby="difficulties-heading">
-      <h2 id="difficulties-heading">Where you struggled</h2>
-      {difficulties.length > 1 ? <ul>{difficulties.map((note) => <li key={note}>{note}</li>)}</ul>
-        : <p>{difficulties[0] ?? 'You completed this challenge without a recorded mistake or hint.'}</p>}
+      <h2 id="difficulties-heading">Mistakes, help and gaps</h2>
+      {!observedDifficulty && <p>You completed this challenge without a recorded mistake or hint.</p>}
+      {notes.length > 0 && <ul className="checkpoint-observations" role="list">{notes.map(({ skill, status, hypotheses, example, solved }) => {
+        const { name, definition } = conceptFeedback(skill)
+        return <li key={skill}>
+          <h3>{name}</h3>
+          <p><strong>{status}</strong> · {definition}</p>
+          {solved > 0 && <p>{solved} {solved === 1 ? 'step' : 'steps'} correct on the first try without help.</p>}
+          {hypotheses.length > 0 && <p>{hypotheses.join(' ')}</p>}
+          {example && <details><summary>See your choice</summary><p>{example}</p></details>}
+        </li>
+      })}</ul>}
+      {unchecked.length > 0 && <p className="checkpoint-note">
+        <strong>Not yet checked without help</strong> · {list.format(unchecked.map((skill) => conceptFeedback(skill).name.toLowerCase()))}
+      </p>}
     </section>
     <section aria-labelledby="next-challenge-heading">
       <h2 id="next-challenge-heading">Your next challenge</h2>
-      <p>{session.next ? next : 'A fresh practice challenge is unavailable. You can still take the final assessment.'}</p>
+      <p><strong>{next.action}</strong></p>
+      {next.reason && <p>{next.reason}</p>}
     </section>
     <div className="button-row checkpoint-actions">
       {session.next ? <button type="button" className="button-primary" onClick={startPractice}>Start Challenge 2</button>
@@ -70,13 +83,16 @@ function DiscoverySummary({ session, startPractice, startAssessment }: Pick<Prop
 }
 
 function PracticeSummary({ session, startAssessment, practiseAgain }: Pick<Props, 'session' | 'startAssessment' | 'practiseAgain'>) {
-  const { title, outcome, verified, remaining } = describePractice(session)
+  const { title, focus, outcome, repeated, verified, remaining, untested } = describePractice(session)
   return <div className="checkpoint-notes">
     <section aria-labelledby="practice-focus-heading">
       <h2 id="practice-focus-heading">{title}</h2>
+      {focus && !verified.includes(focus) && <p>{focus}.</p>}
       <p className="checkpoint-outcome">{outcome}</p>
+      {repeated && <p>This example was familiar. A fresh example is needed to check this independently.</p>}
       {verified.length > 0 && <p><strong>Verified without help</strong> · {list.format(verified.map((name) => name.toLowerCase()))}</p>}
       {remaining.length > 0 && <p><strong>Still needs a check</strong> · {list.format(remaining.map((name) => name.toLowerCase()))}</p>}
+      {untested.length > 0 && <p><strong>This challenge didn’t test</strong> · {list.format(untested.map((name) => name.toLowerCase()))}</p>}
     </section>
     <section aria-labelledby="compare-heading">
       <h2 id="compare-heading">How you did in both challenges</h2>

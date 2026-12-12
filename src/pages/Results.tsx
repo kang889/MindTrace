@@ -9,7 +9,7 @@ import { worlds } from '../content/worlds'
 import { defaultTrial, getTrial, trialForConfig } from '../engine/concepts/registry'
 import { assessmentReview } from '../learning/assessment'
 import { cumulativeEvidence, learnerSnapshot } from '../learning/diagnose'
-import { skillNames } from '../learning/misconceptions'
+import { conceptFeedback } from '../learning/feedback'
 import { conceptStatusLabels, summarizeLearningReport } from '../learning/learningReport'
 import type { LearningReport } from '../learning/mastery'
 import { linkedPracticeCycles } from '../learning/mastery'
@@ -58,7 +58,6 @@ export default function Results() {
   const previous = linkedPracticeCycles(report, records)
   const { review, concepts, overview } = summarizeLearningReport(report, previous)
   const totalCorrect = review.filter(({ correct }) => correct).length
-  const freshSuccesses = new Set(review.filter(({ fresh, correct }) => fresh && correct).map(({ primary }) => primary))
   const newQuestions = review.filter(({ fresh }) => fresh).length
   const unavailable = report.assessment && 'items' in report.assessment && report.assessment.items.length === 0
   const allRepeated = review.length > 0 && !newQuestions
@@ -90,13 +89,12 @@ export default function Results() {
       <ul className="report-concepts" role="list">
         {concepts.map(({ skill, status, current, history }) => <li key={skill}>
           <div className="concept-heading">
-            <strong>{skillNames[skill]}</strong>
+            <strong>{conceptFeedback(skill).name}</strong>
             <span data-status={status}>{conceptStatusLabels[status]}</span>
           </div>
+          <p>{conceptFeedback(skill).definition}</p>
           {current && <p>{current}</p>}
           {history && <p>{history}</p>}
-          {status === 'understanding_demonstrated' && !current && !history
-            && <p>{freshSuccesses.has(skill) ? 'Correct on a new assessment question.' : 'Demonstrated without help in gameplay.'}</p>}
         </li>)}
       </ul>
     </section>
@@ -108,7 +106,7 @@ export default function Results() {
         {report.rooms.map((room) => <li key={room.signature}>
           <strong>{room.reason === 'initial' ? 'Entry challenge' : 'Practice challenge'}</strong>
           <p>{room.independentAttempts ? `${room.independentCorrect} / ${room.independentAttempts} correct on the first try without help` : 'No first attempts without help'}</p>
-          {room.assistedSteps > 0 && <p>{room.assistedSteps} {room.assistedSteps === 1 ? 'step' : 'steps'} completed with assistance</p>}
+          {room.assistedSteps > 0 && <p>{room.assistedSteps} {room.assistedSteps === 1 ? 'step' : 'steps'} completed with help</p>}
           {room.repeated && <p>Previously seen trace</p>}
         </li>)}
       </ul>}
@@ -121,6 +119,7 @@ export default function Results() {
           {!item.fresh && <p>Previously seen question</p>}
           <CodePanel code={item.code} />
           <dl><dt>Your answer</dt><dd>{item.selected}</dd><dt>Expected answer</dt><dd>{item.answer}</dd></dl>
+          <p><strong>How the code runs</strong></p>
           <p>{item.explanation}</p>
         </div>
       </details>)}

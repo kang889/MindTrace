@@ -30,3 +30,9 @@ These were design references. MindTrace uses its own TypeScript, with no code, d
 | [C++ expression sequencing](https://en.cppreference.com/w/cpp/language/eval_order) | The two branching calls are written as separate assignment statements so the first finishes before the second begins. The tail trace follows conceptual source-level calls and returns. |
 
 MindTrace uses original TypeScript, C++ fixtures and assessment items. The native verification compiles the authored snippets locally during development. The design references and software checks provide no measurement of learning outcomes.
+
+## Beginner-friendly feedback
+
+- The correction names the actual choice, shows the relevant values and explains the rule while execution is paused. The learner can retry that step after the preview. [Shute, Focus on Formative Feedback](https://doi.org/10.3102/0034654307313795) · [CTAT](https://github.com/CMUCTAT/CTAT) · [OpenDSA gradeable steps](https://opendsa.readthedocs.io/en/latest/JSAVExercise.html)
+- An authored presentation layer supplies concept explanations and small previews from the existing program trace. It reuses the existing prompts, plan and evidence. [OATutor hint pathways](https://github.com/CAHLR/OATutor#example-hint-pathway-file)
+- Checkpoints and reports use familiar words, short paragraphs and expandable examples. They separate observed choices from possible explanations and identify where help or earlier practice contributed. [W3C clear and understandable content](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o3-clear-content/)

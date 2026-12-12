@@ -24,7 +24,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
-**12 December 2026 — Beginner-friendly feedback refinement (approved; implementation pending).** Section 11.2a applies to all eight registered trials in Loopwood Forest and Recursive Depths. Add reusable, evidence-grounded explanations and clearer gameplay, checkpoint and report feedback. Preserve Adaptive Engine V2, the two-challenge flow, optional replay, assessment policy, world visuals and all existing trials. This is the next scoped usability task, not a new learning engine.
+**12 December 2026 — Beginner-friendly feedback refinement implemented locally.** Section 11.2a applies to all eight registered trials in Loopwood Forest and Recursive Depths. The shared presentation layer explains gameplay steps, practice selection and report evidence. The [evaluation record](docs/EVALUATION.md#beginner-friendly-feedback) covers the technical checks and the planned learner pilot.
 
 **12 December 2026 — Recursive Depths expansion (approved; implementation pending).** Section 25 defines Advanced Linear Recursion, Tail Recursion and Branching Recursion using the existing registry, dungeon and Adaptive Engine V2. Extend invocation semantics and validated learning content, not game infrastructure. Preserve all five existing trials. Defer mutual recursion, memoisation, backtracking, profile, question import and new worlds.
 
@@ -645,7 +645,7 @@ Use scaffolding that is conditional on the actual error: first ask a discriminat
 
 No red full-screen failure, lives lost, shaming copy, timer pressure or forced long explanation. Help button may reveal rule/explanation before commitment; mark corresponding decision assisted and exclude it from first-attempt unassisted denominator. Movement tutorial does not count as academic assistance. Record whether confirmation and repair were seen; don't pretend they happened if skipped.
 
-### 11.2a Beginner-friendly feedback across all trials (next refinement)
+### 11.2a Beginner-friendly feedback across all trials
 
 **Goal:** Every learner, including a complete beginner, should be able to understand what happened, why it happened and how the code works. This directly supports overcoming learning barriers, not merely marking an answer wrong. Apply consistently to all eight current trials (Basic/Advanced For, While, Do-While; Basic/Advanced Linear, Tail, Branching Recursion) and future registered trials. Preserve §11.2 scaffolding, §23 evidence and ranking, §24 trial scope and §25 recursion semantics. No change to game maps, sprites, flow, difficulty, diagnosis thresholds, assessment timing or report status rules.
 
@@ -914,6 +914,7 @@ Target 10–20 consenting adult introductory computing students, if recruitment/
 4. Administer the other comparable held-out form as the independent post-test, with no hints and before showing answers. Use the separately assigned fixed pilot form as post-test, not the personalised product assessment; prevent adaptive-assessment feedback from contaminating the pilot post-test. Exclude exact pre/post items from all gameplay and repair content. Use equivalent administration conditions and time allowance (no speed scoring).
 5. Collect short voluntary feedback: `How clear was the relationship between actions and code?` (1–5), `Did the feedback help you understand why your answer was wrong?` (1–5, N/A if no error), `What was confusing?`, `Would you use this for revision?` (yes/no/unsure). Record actual quotes only with permission and anonymisation.
 6. If feasible, assign a small comparison group to equal-time conventional tracing practice with feedback (random or alternate assignment; document method). Same pre/post counterbalancing. If no comparison group, describe results as pre/post association, not causation. A delayed unseen check would test retention but is deferred unless time permits.
+7. After the planned post-test, show one gameplay choice that the participant corrected. Ask them to explain the rule in their own words and why their previous choice was wrong. Then present a fresh tracing item about that rule without hints or answer feedback. Use an item held out from gameplay and both fixed forms. Record the actual anonymised explanations, independent answer and any help separately from the pre/post scores. Record skipped checks and cases with no applicable gameplay mistake.
 
 ### 16.3 Metrics and reporting
 

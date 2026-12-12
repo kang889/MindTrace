@@ -24,7 +24,7 @@ it('keeps a perfect score and an unresolved specific difficulty on one concept r
   expect(summary.review.filter(({ correct }) => correct)).toHaveLength(3)
   expect(summary.concepts.filter(({ skill }) => skill === 'L_BOUND')).toEqual([
     { skill: 'L_BOUND', status: 'needs_practice',
-      current: 'Correct on the assessment. Gameplay did not independently verify equality at an inclusive boundary.', history: undefined },
+      current: 'Correct on a new assessment question. Still needs a check without help for including the value at the loop limit.', history: undefined },
   ])
   expect(summary.concepts.find(({ skill }) => skill === 'L_UPDATE')?.status).toBe('not_assessed')
   expect(summary.overview).toContain('One concept has an unresolved difficulty.')
@@ -39,9 +39,9 @@ it('keeps a verified earlier repair as history when a fresh assessment exposes a
   expect(summary.concepts).toEqual([
     { skill: 'R_BASE', status: 'needs_practice', current: 'Missed on the assessment.',
       history: 'In a fresh challenge, you independently corrected an earlier mistake involving choosing the base case.' },
-    { skill: 'R_CALL', status: 'not_assessed', current: undefined, history: undefined },
-    { skill: 'R_RETURN', status: 'understanding_demonstrated', current: undefined, history: undefined },
-    { skill: 'R_LIFO', status: 'understanding_demonstrated', current: undefined, history: undefined },
+    { skill: 'R_CALL', status: 'not_assessed', current: 'Too little evidence from fresh steps without help.', history: undefined },
+    { skill: 'R_RETURN', status: 'understanding_demonstrated', current: 'Correct on a new assessment question.', history: undefined },
+    { skill: 'R_LIFO', status: 'understanding_demonstrated', current: 'Correct on a new assessment question.', history: undefined },
   ])
 })
 
@@ -50,7 +50,7 @@ it('treats a refuted gameplay hypothesis as history after direct independent ass
   const refuted: Evidence = { ...error, evidenceId: 'check', kind: 'refuted', source: 'confirmation', unassisted: false }
   const summary = summarizeLearningReport({ ...recursion, completed: true, assessment: perfect, evidence: [error, refuted] })
   expect(summary.concepts[0]).toMatchObject({ status: 'understanding_demonstrated', history: 'Earlier gameplay included a mistake.' })
-  expect(summary.concepts[0].current).toBeUndefined()
+  expect(summary.concepts[0].current).toBe('Correct on a new assessment question.')
 })
 
 it('keeps help as context without making it a report gap or independent credit', () => {

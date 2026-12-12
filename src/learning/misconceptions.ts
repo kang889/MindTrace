@@ -14,10 +14,10 @@ export const topicSkills: Record<Topic, readonly Skill[]> = {
 }
 
 export const misconceptionNames: Record<string, string> = {
-  'L_BOUND.INCLUSIVE_AS_EXCLUSIVE': 'Equality at an inclusive boundary',
-  'L_BOUND.EXCLUSIVE_AS_INCLUSIVE': 'Equality at an exclusive boundary',
+  'L_BOUND.INCLUSIVE_AS_EXCLUSIVE': 'Including the value at the loop limit',
+  'L_BOUND.EXCLUSIVE_AS_INCLUSIVE': 'Leaving out the value at the loop limit',
   'L_STOP.BODY_AFTER_FALSE': 'Stopping on a false condition',
-  'L_UPDATE.ASSUME_UNIT': 'Updates with a non-unit step',
+  'L_UPDATE.ASSUME_UNIT': 'Changing the counter by the amount in the code',
   'L_UPDATE.UNCHANGED': 'Applying the counter update',
   'L_UPDATE.WRONG_DIRECTION': 'Moving the counter in the correct direction',
   'L_ACCUM.OVERWRITE': 'Keeping the previous sum',
