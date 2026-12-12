@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react'
-import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
 import { isTopic } from '../content/worlds'
 import { signature } from '../engine/signature'
 import type { Topic, TrialId } from '../engine/types'
@@ -37,7 +37,6 @@ function newRunId(seed: number) {
 
 function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
   const { pathname, search } = useLocation()
-  const navigate = useNavigate()
   const [quest] = useState(() => {
     const params = new URLSearchParams(search)
     const entry = readProgress().data.quests.find((quest) => quest.id === params.get('quest'))
@@ -58,12 +57,7 @@ function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
   useEffect(() => {
     if (!quest || pathname.startsWith('/results/') && session.phase !== 'results') return
     if (!linkQuestRun(quest.entry.id, quest.stage.id, makeReport(session))) setStorageFailed(true)
-    const params = new URLSearchParams(search)
-    if (params.get('quest') !== quest.entry.id || params.get('stage') !== quest.stage.id) {
-      params.set('quest', quest.entry.id); params.set('stage', quest.stage.id)
-      navigate({ pathname, search: params.toString() }, { replace: true })
-    }
-  }, [quest, session, pathname, search, navigate])
+  }, [quest, session, pathname])
 
   useEffect(() => {
     if (pathname.startsWith('/play/') && !rememberVariant(topic, exposedSignature)) setStorageFailed(true)
@@ -124,6 +118,6 @@ export default function Journey() {
   const params = new URLSearchParams(search)
   if (params.has('quest') && !readProgress().data.quests.some((quest) => quest.id === params.get('quest')
     && quest.stages.some((stage) => stage.id === params.get('stage') && stage.trialId === trial?.id))) return <Navigate to="/quests" replace />
-  return trial?.world === topic ? <ActiveJourney key={trial.id} topic={topic} trialId={trial.id} />
+  return trial?.world === topic ? <ActiveJourney key={`${trial.id}:${params.get('quest') ?? ''}:${params.get('stage') ?? ''}`} topic={topic} trialId={trial.id} />
     : <Navigate to={trialPicker(topic)} replace state={{ unavailable: true }} />
 }

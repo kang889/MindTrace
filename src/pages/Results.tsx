@@ -57,7 +57,7 @@ export default function Results() {
     ? saved.data.reports.find((entry) => quest.stage.runIds.includes(entry.runId) && entry.trialId === trial.id && (!search.get('run') || entry.runId === search.get('run')))
     : latestTrialReport(saved.data.reports, topic, trial.id)
   useEffect(() => { heading.current?.focus() }, [])
-  if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id)} replace />
+  if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id, quest)} replace />
   if (!report) return <Navigate to={trialPicker(topic)} replace state={{ noReport: true }} />
 
   const records = [...session.archivedCycles, ...saved.data.reports]
@@ -74,7 +74,8 @@ export default function Results() {
   return <main className={`study study-results content-width theme-${topic}`}>
     {quest && <nav className="button-row"><Link className="button button-quiet" to={`/quests?quest=${quest.entry.id}`}>Return to quest</Link>
       {report.completed && nextQuestStage && <Link className="button button-primary"
-        to={`${trialPath('play', getTrial(nextQuestStage.trialId)!.world, nextQuestStage.trialId)}?quest=${quest.entry.id}&stage=${nextQuestStage.id}`}>Next trial</Link>}</nav>}
+        to={trialPath('play', getTrial(nextQuestStage.trialId)!.world, nextQuestStage.trialId,
+          { entry: quest.entry, stage: nextQuestStage })}>Next trial</Link>}</nav>}
     <header className="study-header">
       <Link className="back-link" to={fromJournal ? journalPath : '/topics'} state={journalState}>
         <span aria-hidden="true">←</span> {fromJournal ? 'Back to My Learning' : 'Worlds'}
@@ -104,7 +105,7 @@ export default function Results() {
     </section>
     <nav className="button-row report-actions" aria-label="Session actions">
       <Link className="button button-primary" to={journalPath} state={journalState}>My Learning</Link>
-      <Link className="button" to={trialPath('play', topic, trial.id)} onClick={restart}>Play again</Link>
+      <Link className="button" to={trialPath('play', topic, trial.id, quest)} onClick={restart}>Play again</Link>
     </nav>
     <section className="report-section" aria-labelledby="skills-heading">
       <h2 id="skills-heading">Concept results</h2>

@@ -29,7 +29,7 @@ const phaseLabels = {
   RECEIVER: 'Resume the caller', COMBINE: 'Evaluate the return expression', DONE: 'Execution complete',
 }
 export default function Play() {
-  const { session, dispatch, restart: newRun, abandon, practiseAgain, storageFailed } = useJourney()
+  const { quest, session, dispatch, restart: newRun, abandon, practiseAgain, storageFailed } = useJourney()
   const navigate = useNavigate()
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
@@ -39,7 +39,7 @@ export default function Play() {
   const [message, setMessage] = useState('')
   const controls = useRef<GameControls>(null)
   const actionGroup = useRef<HTMLDivElement>(null)
-  const pendingFocus = useRef<'map' | 'actions' | undefined>(undefined)
+  const focusActions = useRef(false)
   const world = worlds[topic]
   const step = getStep(session)
   const orienting = session.phase === 'orient'
@@ -57,9 +57,9 @@ export default function Play() {
 
   useEffect(() => {
     if (session.phase === 'transfer' || session.phase === 'results') {
-      void navigate(trialPath(session.phase, topic, trial.id), { replace: true })
+      void navigate(trialPath(session.phase, topic, trial.id, quest), { replace: true })
     }
-  }, [session.phase, navigate, topic, trial.id])
+  }, [session.phase, navigate, topic, trial.id, quest])
 
   useEffect(() => {
     document.title = `${world.name} · MindTrace`
@@ -67,9 +67,8 @@ export default function Play() {
   }, [world.name])
 
   useEffect(() => {
-    if (pendingFocus.current === 'map') controls.current?.focus()
-    if (pendingFocus.current === 'actions') actionGroup.current?.querySelector('button')?.focus()
-    pendingFocus.current = undefined
+    if (focusActions.current) actionGroup.current?.querySelector('button')?.focus()
+    focusActions.current = false
   }, [session.revision])
 
   useEffect(() => {
@@ -88,12 +87,12 @@ export default function Play() {
     setMessage('')
     if (orienting) {
       if (id === 'orient') {
-        pendingFocus.current = source === 'world' ? 'map' : 'actions'
+        focusActions.current = source === 'accessible-control'
         dispatch({ type: 'orient', runId })
       }
       return
     }
-    if (source === 'accessible-control' && id === step.decision.expectedChoiceId) pendingFocus.current = 'actions'
+    if (source === 'accessible-control' && id === step.decision.expectedChoiceId) focusActions.current = true
     dispatch({ type: 'commit', intent: {
       runId, revision, choiceId: id, source, decisionId: step.decision.id,
       variantId: session.program.config.variantId,
@@ -105,7 +104,6 @@ export default function Play() {
   }
 
   function retry(guide = false) {
-    pendingFocus.current = 'map'
     dispatch({ type: guide ? 'guide' : 'retry' })
   }
 
@@ -113,7 +111,6 @@ export default function Play() {
     newRun()
     setMessage('')
     setDialog(undefined)
-    requestAnimationFrame(() => controls.current?.focus())
   }
 
   function toggleSound() {
@@ -130,14 +127,12 @@ export default function Play() {
   if (completed) return <>
     <Checkpoint session={session} storageFailed={storageFailed}
       startPractice={() => {
-        pendingFocus.current = 'map'
         setMessage('')
         setNearby(undefined)
         dispatch({ type: 'next-room' })
       }}
       startAssessment={() => dispatch({ type: 'start-transfer' })}
       practiseAgain={() => {
-        pendingFocus.current = 'actions'
         setMessage('')
         setNearby(undefined)
         practiseAgain()
@@ -151,7 +146,6 @@ export default function Play() {
   return (
     <main className={`play content-width theme-${topic}${state.topic === 'recursion' && state.family ? ' play-invocations' : ''}${orienting ? ' play-orient' : ''}${feedback ? ' play-feedback' : ''}`} onKeyDown={(event) => {
       if (event.key === 'Enter' && event.repeat) event.preventDefault()
-      if (event.key === 'Escape' && !event.defaultPrevented && !paused && !completed) setDialog('pause')
     }}>
       <header className="play-header">
         <div><Link className="back-link" to={trialPicker(topic)}><span aria-hidden="true">←</span> Trials</Link><h1>{world.name}</h1></div>
@@ -228,7 +222,7 @@ export default function Play() {
           <Link className="button" to="/topics">Back to worlds</Link>
         </div>}
         {dialog === 'help' && <>
-          <p>Focus the map and use the arrows or WASD to move. Press E or Space beside a marked object. You can also use the direction and action buttons below the map.</p>
+          <p>Use arrows or WASD to move. Press E beside a marked object, or Space when the map has focus. You can also use the direction and action buttons below the map.</p>
           <p>The highlighted C++ line and live state show which operation you’re tracing.</p>
           <div className="button-row"><button type="button" className="button-primary" onClick={() => setDialog(undefined)}>Back to room</button>
             {!orienting && !feedback && !completed && <button type="button" onClick={() => { setDialog(undefined); dispatch({ type: 'hint' }) }}>Show the current step with help</button>}</div>

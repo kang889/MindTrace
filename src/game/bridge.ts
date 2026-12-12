@@ -25,6 +25,4 @@ export type RoomBridge = {
 
 export type GameControls = {
   move: (direction: Direction) => void
-  interact: () => void
-  focus: () => void
 }

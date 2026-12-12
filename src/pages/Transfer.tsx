@@ -10,7 +10,7 @@ import { trialForConfig } from '../engine/concepts/registry'
 import { activeQuestion } from '../learning/assessment'
 
 export default function Transfer() {
-  const { session, dispatch, abandon, recordAssessmentExposure } = useJourney()
+  const { quest, session, dispatch, abandon, recordAssessmentExposure } = useJourney()
   const navigate = useNavigate()
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
@@ -24,15 +24,15 @@ export default function Transfer() {
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     session.phase === 'transfer' && currentLocation.pathname !== nextLocation.pathname)
   useEffect(() => {
-    if (session.phase === 'results') void navigate(trialPath('results', topic, trial.id), { replace: true })
-  }, [session.phase, navigate, topic, trial.id])
+    if (session.phase === 'results') void navigate(trialPath('results', topic, trial.id, quest), { replace: true })
+  }, [session.phase, navigate, topic, trial.id, quest])
   useEffect(() => { heading.current?.focus({ preventScroll: index === 0 }) }, [index])
   useEffect(() => {
     if (displayedSignature && displayedItem) recordAssessmentExposure(displayedSignature, displayedItem)
   }, [displayedSignature, displayedItem, recordAssessmentExposure])
 
   if (session.phase === 'results') return <main className="content-width unavailable" role="status">Opening learning report…</main>
-  if (session.phase !== 'transfer' || !assessment) return <Navigate to={trialPath('play', topic, trial.id)} replace />
+  if (session.phase !== 'transfer' || !assessment) return <Navigate to={trialPath('play', topic, trial.id, quest)} replace />
   if (!question) return <main className={`study study-transfer content-width theme-${topic}`}>
     <header className="study-header">
       <LearningProgress stage="Assessment" />

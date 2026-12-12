@@ -1,5 +1,5 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react'
-import type { KeyboardEvent, Ref } from 'react'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import type { Ref } from 'react'
 import type { RoomObject } from '../content/maps'
 import { startGame } from './config'
 import { RoomScene } from './scenes/Room'
@@ -25,8 +25,7 @@ export default function GameHost({ ref, folder, view, bridge, onPause, onNearby 
   const container = useRef<HTMLDivElement>(null)
   const slot = useRef<HTMLDivElement>(null)
   const scene = useRef<RoomScene | null>(null)
-  const current = useRef({ view, bridge, onNearby })
-  const pressed = useRef(new Map<string, Direction>())
+  const current = useRef({ view, bridge, onNearby, onPause })
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [reload, setReload] = useState(0)
   const [target, setTarget] = useState<RoomObject>()
@@ -34,15 +33,72 @@ export default function GameHost({ ref, folder, view, bridge, onPause, onNearby 
 
   useImperativeHandle(ref, () => ({
     move: (direction) => scene.current?.move(direction),
-    interact: () => scene.current?.interact(),
-    focus: () => container.current?.focus(),
   }), [])
 
-  useEffect(() => {
-    current.current = { view, bridge, onNearby }
-    if (view.blocked) pressed.current.clear()
+  useLayoutEffect(() => {
+    current.current = { view, bridge, onNearby, onPause }
     scene.current?.sync(view)
-  }, [view, bridge, onNearby])
+  }, [view, bridge, onNearby, onPause])
+
+  useLayoutEffect(() => {
+    const room = scene.current
+    if (status !== 'ready' || view.blocked || !room) return
+    const pressed = new Map<string, Direction>()
+
+    function clearKeys() {
+      pressed.clear()
+      room?.clearInput()
+    }
+
+    function keyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey
+        || document.hidden || current.current.view.blocked) return
+      const target = event.target
+      if (target instanceof Element && (target.closest('input, textarea, select, [role="textbox"], dialog')
+        || target instanceof HTMLElement && target.isContentEditable)) return
+      const key = event.key.toLowerCase()
+      const direction = keys[key]
+      if (key === ' ' && target instanceof Element && target.closest('button, summary, a[href], [role="button"]')) return
+      if (!direction && key !== 'e' && key !== ' ' && key !== 'escape') return
+
+      event.preventDefault()
+      const identity = event.code || key
+      if (event.repeat || pressed.has(identity)) return
+      if (direction) {
+        pressed.set(identity, direction)
+        room?.steer(direction)
+      } else if (key === 'escape') {
+        clearKeys()
+        current.current.onPause()
+      } else {
+        room?.interact()
+      }
+    }
+
+    function keyUp(event: KeyboardEvent) {
+      if (pressed.delete(event.code || event.key.toLowerCase())) room?.hold(Array.from(pressed.values()).at(-1))
+    }
+
+    document.addEventListener('keydown', keyDown)
+    document.addEventListener('keyup', keyUp)
+    document.addEventListener('focusout', clearKeys)
+    document.addEventListener('visibilitychange', clearKeys)
+    window.addEventListener('blur', clearKeys)
+    window.addEventListener('pagehide', clearKeys)
+    return () => {
+      document.removeEventListener('keydown', keyDown)
+      document.removeEventListener('keyup', keyUp)
+      document.removeEventListener('focusout', clearKeys)
+      document.removeEventListener('visibilitychange', clearKeys)
+      window.removeEventListener('blur', clearKeys)
+      window.removeEventListener('pagehide', clearKeys)
+      clearKeys()
+    }
+  }, [status, view.blocked, view.runId, view.variantId, view.frameId])
+
+  useEffect(() => {
+    if (status === 'ready' && !view.blocked) container.current?.focus({ preventScroll: true })
+  }, [status, view.blocked, view.runId, view.variantId])
 
   useEffect(() => {
     const element = slot.current
@@ -86,30 +142,6 @@ export default function GameHost({ ref, folder, view, bridge, onPause, onNearby 
     }
   }, [folder, reload])
 
-  function clearKeys() {
-    pressed.current.clear()
-    scene.current?.clearInput()
-  }
-
-  function keyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.target !== container.current || event.altKey || event.ctrlKey || event.metaKey) return
-    const key = event.key.toLowerCase()
-    const direction = keys[key]
-    if (!direction && !['e', ' ', 'escape'].includes(key)) return
-    event.preventDefault()
-    if (event.repeat || view.blocked) return
-    if (direction) {
-      pressed.current.set(key, direction)
-      scene.current?.move(direction)
-      scene.current?.hold(direction)
-    } else if (key === 'escape') {
-      clearKeys()
-      onPause()
-    } else {
-      scene.current?.interact()
-    }
-  }
-
   return (
     <div className="game-slot" ref={slot}>
       <div
@@ -119,14 +151,6 @@ export default function GameHost({ ref, folder, view, bridge, onPause, onNearby 
         style={{ width: width * scale, height: height * scale }}
         tabIndex={0}
         ref={container}
-        onBlur={clearKeys}
-        onKeyDown={keyDown}
-        onKeyUp={(event) => {
-          if (pressed.current.delete(event.key.toLowerCase())) {
-            event.preventDefault()
-            scene.current?.hold(Array.from(pressed.current.values()).at(-1))
-          }
-        }}
       >
         {status === 'ready' && view.room.objects.map((object) => {
           const below = object.y >= 7

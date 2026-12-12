@@ -152,3 +152,13 @@ Lint, strict TypeScript and the production build passed under Node 22.24.0. All 
 [Desktop preview](screenshots/quest-preview-desktop.png) · [375 px preview](screenshots/quest-preview-375.png) · [375 px quest detail](screenshots/quest-detail-375.png)
 
 A final direct Edge check verified the 2-second deadline using stalled WASM requests. Another confirmed 130 repeated while-loop spans in a valid 1,690-byte snippet. The required mixed example now shows an AST-supported explanation that its recursive return depends on the loop-calculated value. The final matcher refinement passed all 25 parser/storage tests and a production-browser check of both allocations, the dependency message and source privacy.
+
+## Gameplay keyboard and focus
+
+Movement previously depended on the game frame receiving focus. The shared room now listens for keyboard input during active play, and Phaser advances held directions once per tile. Releasing a key clears that direction before another step can start. The room restores focus when ready and after restart, retry or dialog dismissal. Tab navigation and native button activation stay available.
+
+Quest navigation now carries the quest and stage IDs directly from gameplay through assessment and the report. The two-world regression checks those URLs and reloads each report before proceeding, so the next room opens with its original quest context and active keyboard controls.
+
+Browser coverage starts both curated worlds and both stages of a two-world quest with the keyboard. It checks movement after clicking an action, recovery after help, pause, repair and replay, and keyboard entry after the discovery checkpoint. The tests also exercise blocked dialog, feedback, checkpoint and assessment states, native Space and Enter activation, continuous movement, fast release and no gameplay scrolling at 375 px. The window-blur and tab-visibility paths use dispatched DOM events because headless Edge did not emit those events when switching Playwright tabs.
+
+Lint, strict TypeScript and the production build passed under Node 22.24.0. All **155 unit and integration tests**, including the native C++ fixtures, and all **39 Microsoft Edge Playwright cases** passed against the production build. The build still emits the existing Tree-sitter loader and Phaser bundle-size warnings.

@@ -84,7 +84,10 @@ test('E45 two-world quest uses complete learning cycles and retains its own repo
   await page.getByRole('button',{name:'Accept quest'}).click()
   await page.getByRole('link',{name:'Begin trial'}).first().click()
   for (const topic of ['loops','recursion'] as const) {
-    await page.getByRole('button',{name:'Read the sign'}).click()
+    await expect(page.locator('.game-frame')).toBeFocused()
+    await page.keyboard.press('d')
+    await expect(page.locator('.prop-label-near')).toHaveText('Read the sign')
+    await page.keyboard.press('Space')
     const discovery = await displayedProgram(page,topic)
     await completeGame(page,discovery)
     await page.getByRole('button',{name:'Start Challenge 2',exact:true}).click()
@@ -98,9 +101,16 @@ test('E45 two-world quest uses complete learning cycles and retains its own repo
       await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('mindtrace:v1')!).quests[0].stages[0].runIds.length)).toBe(2)
     }
     await page.getByRole('button',{name:'Start final assessment',exact:true}).click()
+    await expect(page).toHaveURL(/#\/transfer\/.*\?quest=[^&]+&stage=.+/)
     const trial = getTrial(topic==='loops'?'loops.for.basic':'recursion.basic')!
     for (let index=0;index<3;index++) {
       await expect(page.getByRole('heading',{name:'Final assessment '+(index+1)+' of 3'})).toBeVisible()
+      await expect(page.locator('canvas')).toHaveCount(0)
+      if (index === 0) {
+        await page.keyboard.press('w')
+        await page.keyboard.press('e')
+        await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+      }
       const code=(await page.locator('.line-text').allTextContents()).map(line=>line.trim()).join('\n')
       const item=trial.assessment(discovery.config).find(item=>item.code.map(line=>line.trim()).join('\n')===code)!
       expect(item).toBeDefined()
@@ -108,6 +118,7 @@ test('E45 two-world quest uses complete learning cycles and retains its own repo
       await page.getByRole('button',{name:index===2?'Submit and view report':'Submit and continue',exact:true}).click()
     }
     await expect(page.getByText('3 / 3 correct')).toBeVisible()
+    await expect(page).toHaveURL(/#\/results\/.*\?quest=[^&]+&stage=.+/)
     await page.reload()
     await expect(page.getByText('3 / 3 correct')).toBeVisible()
     if (topic==='loops') await page.getByRole('link',{name:'Next trial',exact:true}).click()

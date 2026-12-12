@@ -325,8 +325,10 @@ for (const topic of ['loops', 'recursion'] as const) {
     for (const [index, target] of [...targets, undefined].entries()) {
       if (index) {
         await action(page, 'Practise again')
-        await expect(page.getByRole('button', { name: 'Read the sign' })).toBeFocused()
-        await action(page, 'Read the sign')
+        await expect(page.locator('.game-frame')).toBeFocused()
+        await page.keyboard.press('d')
+        await expect(page.locator('.prop-label-near')).toHaveText('Read the sign')
+        await page.keyboard.press('e')
       }
       const entry = await readPractice(page, topic)
       signatures.add(signature(entry.config))

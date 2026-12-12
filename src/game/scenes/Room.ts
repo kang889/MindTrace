@@ -63,6 +63,11 @@ export class RoomScene extends Phaser.Scene {
     this.held = direction
   }
 
+  steer(direction: Direction) {
+    this.hold(direction)
+    if (!this.moving) this.move(direction)
+  }
+
   clearInput() {
     this.hold()
     this.queuedMove = undefined
@@ -186,7 +191,6 @@ export class RoomScene extends Phaser.Scene {
     if (this.moving) {
       this.interactOnArrival = true
       this.queuedMove = undefined
-      this.hold()
       return
     }
     if (this.target) this.select(this.target)
@@ -199,7 +203,6 @@ export class RoomScene extends Phaser.Scene {
       this.bridge.message('Move next to this object.')
       return
     }
-    this.hold()
     this.bridge.commit({ id: object.id, runId: this.view.runId, revision: this.view.revision })
   }
 
