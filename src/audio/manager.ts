@@ -22,6 +22,7 @@ export class AudioManager {
   private effects = new Map<Cue, Howl>()
   private effect?: Effect
   private heard = new Set<string>()
+  private context?: AudioContext
 
   private get scene() {
     return this.path.startsWith('/play/') && this.room && this.room.path === this.path
@@ -55,8 +56,25 @@ export class AudioManager {
       this.blockedPlayback = false
       this.update()
     }
-    if (Howler.ctx?.state === 'suspended') void Howler.ctx.resume().catch(() => {})
+    this.running()
   }
+
+  // Input: none | Action: resumes Howler's AudioContext if the browser suspended or interrupted it, watching for it to run | Output: whether audio can be heard now
+  // Howler only tracks its own Howler.state, which stays 'running' when iOS suspends the context (howler.js #1355, #1702).
+  private running() {
+    const ctx = Howler.ctx
+    if (!ctx || ctx.state === 'running') return true
+    if (this.context !== ctx) {
+      this.context?.removeEventListener('statechange', this.resumed)
+      this.context = ctx
+      ctx.addEventListener('statechange', this.resumed)
+    }
+    void ctx.resume().catch(() => {})
+    return false
+  }
+
+  // Input: statechange event | Action: re-applies the current scene once the context runs | Output: none
+  private resumed = () => { if (Howler.ctx?.state === 'running') this.update() }
 
   setForeground(foreground: boolean) {
     this.foreground = foreground
@@ -135,7 +153,8 @@ export class AudioManager {
       this.loadMusic(target.track)
       return
     }
-    if (this.music.sound.state() !== 'loaded') return
+    // Starting on a non-running context parks the Howl on a 'resume' event Howler may never emit.
+    if (this.music.sound.state() !== 'loaded' || !this.running()) return
     if (this.music.id === undefined || this.music.started && !this.music.sound.playing(this.music.id)) {
       this.music.started = false
       this.music.id = this.music.sound.play(this.music.id)
@@ -197,6 +216,8 @@ export class AudioManager {
 
   dispose() {
     this.active = false
+    this.context?.removeEventListener('statechange', this.resumed)
+    this.context = undefined
     this.dropMusic()
     this.stopEffect()
     for (const sound of this.effects.values()) sound.unload()

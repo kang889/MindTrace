@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { HowlOptions } from 'howler'
+import { Howler } from 'howler'
 import { AudioManager } from '../src/audio/manager'
 import { completionCue, musicTarget, parseAudioPreferences, roomScene, routeScene } from '../src/audio/policy'
 import { createSession } from '../src/session/controller'
@@ -47,7 +48,7 @@ vi.mock('howler', () => ({
 const enabled = parseAudioPreferences({ music: true, effects: true })
 let audio: AudioManager
 beforeEach(() => { clips.length = 0; audio = new AudioManager(); vi.useFakeTimers() })
-afterEach(() => { audio.dispose(); vi.useRealTimers() })
+afterEach(() => { audio.dispose(); vi.useRealTimers(); Reflect.deleteProperty(Howler, 'ctx') })
 
 test('music defaults on, saved mute persists, and legacy sound controls effects', () => {
   expect(parseAudioPreferences(undefined, true)).toEqual({ music: true, effects: true, musicVolume: 1, effectsVolume: 1 })
@@ -175,4 +176,35 @@ test('only actual completed independent runs can cue a single celebration', () =
   expect(clips).toHaveLength(1)
   expect(clips[0].options.src).toEqual([expect.stringMatching(/\/assets\/audio\/quest\.mp3$/)])
   expect(clips[0].start).toHaveBeenCalledOnce()
+})
+
+test('waits for a running AudioContext and recovers when the browser suspends it', () => {
+  const ctx = new EventTarget() as EventTarget & { state: AudioContextState; resume: ReturnType<typeof vi.fn> }
+  ctx.state = 'suspended'
+  ctx.resume = vi.fn(() => Promise.reject(new DOMException('No gesture', 'NotAllowedError')))
+  Object.assign(Howler, { ctx })
+  const run = (state: AudioContextState) => { ctx.state = state; ctx.dispatchEvent(new Event('statechange')) }
+  audio.setRoute('/topics')
+  audio.activate()
+  const menu = clips[0]
+  menu.finishLoad()
+  expect(menu.start).not.toHaveBeenCalled()
+  expect(ctx.resume).toHaveBeenCalled()
+  run('running')
+  vi.advanceTimersByTime(0)
+  expect(menu.start).toHaveBeenCalledOnce()
+  expect(menu.fade).toHaveBeenLastCalledWith(0, 0.30, 400)
+  // iOS interrupts the context while the page is hidden; Howler.state never notices.
+  audio.setForeground(false)
+  run('interrupted')
+  ctx.resume.mockClear()
+  audio.setForeground(true)
+  expect(ctx.resume).toHaveBeenCalledOnce()
+  expect(menu.start).toHaveBeenCalledOnce()
+  audio.activate()
+  expect(ctx.resume).toHaveBeenCalledTimes(2)
+  run('running')
+  vi.advanceTimersByTime(0)
+  expect(menu.start).toHaveBeenCalledTimes(2)
+  expect(clips).toHaveLength(1)
 })

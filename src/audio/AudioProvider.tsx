@@ -46,6 +46,8 @@ export function AudioProvider() {
     document.addEventListener('visibilitychange', foreground)
     document.addEventListener('click', activate)
     document.addEventListener('keydown', activate)
+    // iOS unlocks audio on touchend and sends no click for taps on non-clickable elements; Howler's own listener goes after the first unlock.
+    document.addEventListener('touchend', activate, { passive: true })
     manager.activate()
     return () => {
       window.removeEventListener('focus', foreground)
@@ -56,6 +58,7 @@ export function AudioProvider() {
       document.removeEventListener('visibilitychange', foreground)
       document.removeEventListener('click', activate)
       document.removeEventListener('keydown', activate)
+      document.removeEventListener('touchend', activate)
       manager.dispose()
     }
   }, [manager])
