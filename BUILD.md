@@ -24,6 +24,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
+**12 December 2026 — Adventurer's Journal (approved; implementation pending).** Section 24.6 defines the RPG-style My Learning profile as the next scoped refinement, using existing art, trial metadata, Feedback Registry and saved learning evidence. Section 24.7 reserves Personal Quests for future question-derived journeys. No new learner model, parser, upload UI, accounts or backend in this milestone. Begin learner recruitment/evaluation in parallel.
+
 **12 December 2026 — Beginner-friendly feedback refinement implemented locally.** Section 11.2a applies to all eight registered trials in Loopwood Forest and Recursive Depths. The shared presentation layer explains gameplay steps, practice selection and report evidence. The [evaluation record](docs/EVALUATION.md#beginner-friendly-feedback) covers the technical checks and the planned learner pilot.
 
 **12 December 2026 — Recursive Depths expansion (approved; implementation pending).** Section 25 defines Advanced Linear Recursion, Tail Recursion and Branching Recursion using the existing registry, dungeon and Adaptive Engine V2. Extend invocation semantics and validated learning content, not game infrastructure. Preserve all five existing trials. Defer mutual recursion, memoisation, backtracking, profile, question import and new worlds.
@@ -106,7 +108,8 @@ The thematic tracks (diagnosis, explanation/exploration, support) are guidance r
 | P0 | Recursive Depths | Base case, frame calls, return accumulation, LIFO unwinding, adaptive sequence, transfer assessment |
 | P0 | Concept Trial System | Registry and trial picker, existing basic trials, advanced for, while and do-while (§24) |
 | P1 | Recursive Depths expansion (next milestone) | Advanced linear, tail and branching recursion; §25 gates |
-| P1 / later | Additional loop trials and My Learning | Break/continue, bounded nested loops and read-only profile; after recursion milestone or explicit scope review |
+| P1 | Adventurer's Journal (next milestone) | Read-only My Learning across eight trials; §24.6 and E42 |
+| P1 / later | Additional loop trials | Break/continue and bounded nested loops; defer until explicit scope review |
 | P2 / later | Memory Vault | Pointer semantics, adaptive sequence and transfer assessment; not a core dependency |
 | P0 | Diagnostic and repair system | First mistake captured, contextual confirmation, targeted explanation, retry, new challenge |
 | P0 | Procedural content | Same runtime handles new valid seeds and selects variants based on mistakes |
@@ -934,8 +937,9 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 | 3 — Recursion completeness review | Close any gaps in the existing Recursion vertical slice and verify full integration from Phase 2; do not rebuild a working scene | R fixtures and E09/E19–E23 pass; two complete worlds |
 | 4A — Concept registry | Register existing trials, separate world presentation and concept semantics | E33–E35 plus E01–E32 regressions |
 | 4B — Core concept expansion | Advanced for, while, do-while; same forest map and full V2 flow | E36–E40, per-trial semantic, diagnostic and assessment gates |
-| 4C — Recursion expansion (current milestone) | Shared invocation/frame contract; advanced linear, tail and branching recursion (§25) | E46–E54 and existing regressions |
-| 4D — Optional depth/profile | Break/continue, bounded nested loops, My Learning if time permits | E41–E42 if shipped |
+| 4C — Recursion expansion (implemented locally) | Shared invocation/frame contract; advanced linear, tail and branching recursion (§25) | E46–E54 and existing regressions |
+| 4D — Adventurer's Journal (current milestone) | Game-styled read-only profile; future Personal Quests extension point | E42; preserve E01–E40 and E46–E58 |
+| Optional later — Loop depth | Break/continue and bounded nested loops | E41 if shipped |
 | Later — Pointers and question import | Separate optional milestones; no core release dependency | P fixtures/E10 or E43–E45 as applicable |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
 | 6 — Release | Freeze features, test production URL, public repo/README, evidence doc, video, submission write-up | Release checklist complete |
@@ -1192,7 +1196,7 @@ Flow: World → Trial → Challenge 1 (Discover) → diagnostic checkpoint → C
 | Recursive Depths | recursion.branching | Branching Recursion | Two sequenced child calls and saved results (§25) |
 | Memory Vault | future IDs | Pointers | Later, not a release blocker |
 
-Implemented core order: registry/migration → advanced for → while → do-while. Next: recursion expansion (§25), then polish and evaluation. Optional later: break/continue, nested loops, read-only My Learning, Pointers and source analysis. Expose only validated complete trials. Keep 3–5 minute cycle design target; measure actual timing.
+Implemented locally: registry/migration → advanced for → while → do-while → recursion expansion (§25) → beginner-friendly feedback (§11.2a). Next: Adventurer's Journal (§24.6), with pilot preparation in parallel, then polish and evaluation. Optional later: break/continue, nested loops, Pointers and source analysis. Expose only validated complete trials. Keep 3–5 minute cycle design target; measure actual timing.
 
 ### 24.2 Architecture and ownership
 
@@ -1271,17 +1275,36 @@ Every trial follows §23: one primary Game 2 target, cumulative linked replay ev
 
 Each shipped trial needs diagnostic entries, feasible targeted/parallel variants and at least three reserved distinct assessment items per primary assessed skill (reuse existing items only where directly compatible). Three-item final manifest follows §23 ranking within selected trial: actual recent target, remaining weaknesses, diverse eligible coverage. No untaught operations or unrelated skills. Preserve independent keys, frozen manifest, item exposure, no early feedback, honest exhaustion and no repeated-item credit. Reserve all product and pilot assessment signatures across all trial generators. Fixed A/B pilot forms remain separate; use comparable evaluation forms, not personalised scores as equivalent pre/post measures.
 
-### 24.6 UI, storage and optional My Learning
+### 24.6 UI, storage and Adventurer's Journal (My Learning)
 
 World selection opens a simple trial picker using existing design and actual world art. Plain concept names and optional difficulty labels, not invented new locations. Same map/sprites/scene for every trial in a world. Preserve keyboard/touch, back navigation, progress indicator, checkpoints and report. Legacy world-only links resolve to default migrated trial or picker; validate invalid/unavailable IDs. Never show incomplete trials as playable.
 
-Migrate compatible old reports to loops.for.basic / recursion.basic; retain original score, evidence and policy version, no retroactive credit. Trial ID alongside world; canonical exposure remains shared where content equivalent. Preserve storage limits, clear/export and privacy. Optional My Learning: read-only world/trial grouping, latest linked evidence chain per trial, three existing statuses, clear scope, no aggregate mastery percentages or recommendations. No accounts or duplicate learner model. Global cross-chain adaptation deferred.
+Migrate compatible old reports to loops.for.basic / recursion.basic; retain original score, evidence and policy version, no retroactive credit. Trial ID alongside world; canonical exposure remains shared where content equivalent. Preserve storage limits, clear/export and privacy.
+
+**Next scoped feature — Adventurer's Journal.** A read-only My Learning view presented as an RPG journal, not a generic analytics dashboard. It answers what has been explored, what the learner has shown without help, and what still needs practice. A complete beginner should understand the labels and explanations.
+
+- **Art direction:** Reuse actual Loopwood Forest and Recursive Depths pixel-art previews, Silkscreen for display headings, system font for readable body text, the existing dark palette, gold focus accents and forest/dungeon world colours. Use a compact journal index, world tabs, selected-trial field notes, and pixel-inspired book/scroll/compass motifs. Avoid SaaS KPI tiles, gradients, unnecessary card nesting, generic dashboard charts or pixel body text. Reuse licensed assets or simple original icons, not third-party game artwork. Preserve gameplay scenes.
+- **Navigation:** Add a My Learning / Adventurer's Journal link from world selection and learning report. Select a world, then one registered trial; show a compact index, concise evidence-based summaries and selected/expandable details. Desktop may use a split index/detail layout; narrow screens use stacked disclosure. Keep one selected trial, clear back navigation, accessible controls and keyboard focus.
+- **Field notes:** Preserve Understanding demonstrated / Needs more practice / Not assessed with explicit text and distinct icons, not colour alone. Give each concept a familiar name and one-sentence definition from the Feedback Registry. Order unresolved difficulties first, then demonstrated and unassessed concepts. Distinguish error, assistance, suspected reasoning, independent correction and insufficient evidence with existing report summaries. Details are optional disclosure. Label trials without a saved record neutrally (No saved progress); missing history is not failure. If displaying exploration counts, count distinct trials with a saved record, with clear scope. No mastery percentages, XP, locked skill trees, rankings, inflated scores or invented learner history.
+- **Actions:** Explore trial / Revisit trial launches the selected existing trial through its validated route. This is not an automatically prescribed remediation plan and does not silently carry unrelated evidence into a new chain. View latest report must open the actual corresponding saved report, not an unrelated active session. Preserve report's no-recommendations policy, no forced progression and no changes to V2.
+
+**Evidence contract:** Populate from the Concept Registry dynamically. Reuse readProgress, validated reports, linkedPracticeCycles, summarizeLearningReport and conceptFeedback; share status derivation with Results rather than a duplicate learner model. Select the latest saved run for each trial using existing newest-first ordering, then include only its valid linked same-trial predecessors. Deduplicate runs, handle missing/truncated predecessors honestly, never merge independent chains or propagate a shared skill across trials/worlds. An unfinished assessment does not establish final results; label incomplete or gameplay-only evidence accurately. Do not treat assisted/repeated actions as fresh independent understanding or modify stored evidence, answers, reports or exposure.
+
+**Storage/privacy:** Browser-local read-only projection, no accounts, transmission, separate persistence store or backend. Current storage retains at most 20 reports and may trim old events. Explain the scope (latest saved learning cycle per trial; older history may be unavailable). Historical examples stay at concept level if original data cannot be reconstructed. Handle empty, partially invalid, unavailable and cleared storage truthfully; keep navigation usable. Reflect newly saved reports on navigation/reload, no stale cached profile after clear. No schema or retention change without separate approval.
+
+**Future compatibility:** The profile projection is independent of how a valid TrialRequest originated. Reserve a future Personal Quests section/route and source-to-quest association boundary in design only; no unfinished tab, upload control or placeholder quest now. When §24.7 ships, quest-derived runs use the same registry and evidence rules. A quest references several trial runs; world/trial/concept views still show the latest linked chain per trial. Quest progress separately reflects its own referenced runs, fidelity and unsupported portions, without averaging unrelated skills or silently merging evidence. Do not persist raw source by default. Global cross-chain adaptation remains deferred.
+
+**Design references:** [Godot QuestJournal example](https://github.com/Marist-CMPT-GameProg/godot-examples/blob/main/systems/quest/quest/quest_journal.gd) (inspected source; quest index and status icons), [OpenMW Quest Menu](https://github.com/Roschl/openmw-quest-menu) (quest selection/details as design reference), [Kolibri](https://github.com/learningequality/kolibri) (clear labelled progress indicators), [W3C cognitive accessibility](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o3-clear-content/) (clear language and structure). Adapt interaction principles, not engines or assets. No new runtime libraries; inspect licences before reuse. These references do not establish learner comprehension.
+
+**Implementation boundary:** Implement journal only. Preserve all eight trials, Adaptive Engine V2, Feedback Registry, assessment policy, storage semantics and world visuals. E42 is the journal gate; run existing regressions and record actual checks in docs/EVALUATION.md. Pilot preparation continues in parallel. No Personal Quests, parser, upload, new concepts, deployment fixes or unrelated redesign.
 
 ### 24.7 Future Question-to-Trial Engine (P2, architecture only now)
 
 Initial input assumption: pasted C++ source or small local .cpp text file, not natural-language-only questions, PDFs or screenshots. Confirm broader input requirements before implementation. No server upload; source remains browser memory by default, not exported without consent. No eval, shell, compiler service, arbitrary execution or LLM. Proposed initial limit 2 KB UTF-8 plus bounded AST size/depth and worker cancellation; validate before expanding.
 
 Recommend tree-sitter-cpp grammar + web-tree-sitter browser WebAssembly bindings. Verify pinned grammar/runtime compatibility, licensing, lazy WASM loading on GitHub Pages and resource limits before installation. Tree-sitter provides syntax, not full C++ type resolution or semantics. **Do not install parser dependencies or build import UI in core milestone.**
+
+**Future product integration — Personal Quests:** Present a confirmed question-derived multi-trial journey as a quest in the Adventurer's Journal. Use a readable title, selected trial IDs, allocation/fidelity summary and references to actual quest-linked runs. Preview concepts, dependencies and unsupported portions before starting. Each allocated trial follows the validated TrialRequest and V2 cycle. Quest completion means selected runs completed, not that the original question is solved or all concepts mastered. Resume only supported quest state; no raw source retained by default. Persistence, consent, limits and broader input formats require separate approval. No visible Personal Quests UI before implementation and validation.
 
 Future pipeline:
 1. Parse bounded source locally; capture byte/line spans. Handle ERROR/missing nodes, unsupported preprocessing and malformed input honestly.
@@ -1320,7 +1343,7 @@ Core only: registry/migration → advanced for → while → do-while → regres
 | E39 | Every shipped trial passes two-game V2 flow, replay, applicable ranking, independent verification, assessment and unavailable paths. |
 | E40 | Per-trial assessment keys independently checked; no untaught constructs, repeated credit, early answers or cross-trial signature leakage; ≥200 seeds per relevant family, valid/reachable traces. |
 | E41 (optional) | Break/continue and nested loops meet full semantic, adaptive and assessment gates before exposure. |
-| E42 (optional) | My Learning reflects actual latest linked trial evidence on reload/clear; no misleading mastery or recommendations. |
+| E42 (journal) | All registered trials appear under correct worlds; empty/partial/complete, latest linked chain, unrelated runs, legacy/evicted/corrupt/unavailable data and reload/clear preserve existing statuses. Test shared skills across trials, repeated/assisted evidence, report links and validated trial launch. Desktop/375px and keyboard checks verify game-styled index/details, actual pixel assets, readable status labels, focus and no overflow. No fake progress, misleading mastery, unfinished Personal Quests controls or adaptation/assessment changes. Document actual tests and pilot limitations. |
 | E43 (future) | Parser handles supported ASTs, comment/string decoys, malformed/oversize/deep input, missing WASM without affecting curated play. |
 | E44 (future) | Direct recursion + while example maps to two trials with spans/dependency caveat; ordinary calls not recursion; unsupported constructs not fake games. |
 | E45 (future) | Curated and imported practice share validated request; no execution/transmission; exact mode rejects unsupported/dependent fragments. |
