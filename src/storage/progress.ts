@@ -8,6 +8,8 @@ import type { LearningReport } from '../learning/mastery'
 import { misconceptionNames } from '../learning/misconceptions'
 import { validQuest } from '../quests/metadata'
 import type { Quest } from '../quests/metadata'
+import { parseAudioPreferences } from '../audio/policy'
+import type { AudioPreferences } from '../audio/policy'
 
 export const progressKey = 'mindtrace:v1'
 const maxSize = 2_000_000
@@ -17,13 +19,14 @@ type Progress = {
   quests: Quest[]
   schemaVersion: 1
   sound: boolean
+  audio: AudioPreferences
   reports: LearningReport[]
   seen: Partial<Record<Topic, Form[]>>
   exposed: Partial<Record<Topic, string[]>>
   assessmentExposed: Partial<Record<Topic, string[]>>
 }
 type StorageStatus = 'ok' | 'damaged' | 'unavailable'
-const blank = (): Progress => ({ schemaVersion: 1, quests: [], sound: false, reports: [], seen: {}, exposed: {}, assessmentExposed: {} })
+const blank = (): Progress => ({ schemaVersion: 1, quests: [], sound: false, audio: parseAudioPreferences(undefined), reports: [], seen: {}, exposed: {}, assessmentExposed: {} })
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isForm = (value: unknown): value is Form => value === 'A' || value === 'B'
 const isTopic = (value: unknown): value is Topic => value === 'loops' || value === 'recursion'
@@ -123,7 +126,7 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
     if (raw.length > maxSize) return { data: blank(), status: 'damaged' }
     const value: unknown = JSON.parse(raw)
     if (!object(value) || value.schemaVersion !== 1) return { data: blank(), status: 'damaged' }
-    const data: Progress = { ...blank(), sound: value.sound === true }
+    const data: Progress = { ...blank(), sound: value.sound === true, audio: parseAudioPreferences(value.audio, value.sound === true) }
     if (Array.isArray(value.quests)) data.quests = value.quests.filter(validQuest)
       .filter((quest, index, quests) => quests.findIndex((other) => other.id === quest.id) === index).slice(0, 20)
     if (Array.isArray(value.reports)) data.reports = value.reports.filter(validReport).slice(0, maxReports).map((report) => {
@@ -204,8 +207,8 @@ export function rememberAssessmentItem(topic: Topic, signature: string, storage?
   }, storage)
 }
 
-export function persistSound(sound: boolean) {
-  return update((data) => { data.sound = sound })
+export function persistAudio(preferences: AudioPreferences) {
+  return update((data) => { data.audio = parseAudioPreferences(preferences); data.sound = data.audio.effects })
 }
 
 export function clearProgress(storage?: StorageLike) {

@@ -56,3 +56,14 @@ The original parser fixtures were labelled with expected trial IDs independently
 - [Pinned grammar corpus](https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4/test/corpus)
 - [Blockly](https://github.com/google/blockly) informed the language adapter and construct boundary. Its Apache-2.0 code is used as a design reference.
 - [PrairieLearn question lifecycle](https://docs.prairielearn.com/question/server/) informed reuse of reviewed parameterised content and independent grading. Its repository has AGPL, MIT and enterprise portions. The implementation uses MindTrace's existing registry and assessment code.
+
+## Learning-Aware Audio
+
+- Cheah, Wong, Spitzer and Coutinho reviewed 95 articles and 154 experiments. Outcomes varied by task, music and population. This informed the player-controlled mute and silence during assessments. [Systematic review](https://doi.org/10.1177/20592043221134392)
+- Kiss and Linnell studied 40 students who already used background music, with their own preferred tracks and a sustained-attention task. Mind-wandering reports decreased and overall reaction time showed no significant music effect. The authors make study data available on reasonable request. [Study and data availability statement](https://doi.org/10.1007/s00426-020-01400-6)
+- Souza and Barbosa reported poorer performance with lyrics on verbal memory, visual memory and reading comprehension in their experiments. This informed the instrumental shortlist. [Journal of Cognition study](https://doi.org/10.5334/joc.273)
+- The natural-sound review concerns health recovery outcomes. It served as background for considering an environmental ambience fallback. [Natural sound exposure review](https://pubmed.ncbi.nlm.nih.gov/38373459/)
+
+The studies do not establish learning or concentration benefits for the selected tracks or gain settings. The main pilot uses a fixed silent condition. The optional audio comparison in §26.5 requires its own learner data.
+
+Howler.js 2.2.4 (MIT) supplies the single playback backend with Web Audio and an HTML5 Audio fallback. MindTrace uses `Howl` load/play/pause/stop/fade/unload and checks playback errors. TypeScript declarations are pinned to `@types/howler` 2.2.13. [Pinned library API](https://github.com/goldfire/howler.js/blob/v2.2.4/README.md) · [Soundtrack and cue provenance](ASSET_MANIFEST.md#learning-aware-audio)

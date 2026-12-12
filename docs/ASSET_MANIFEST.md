@@ -10,5 +10,23 @@ Paths in the second column are relative to the root of the Ninja Adventure archi
 | `loopwood/room.png` | `Backgrounds/Tilesets/TilesetFloor.png`, `TilesetNature.png`, `TilesetTemple.png` | Original room composition from selected 16×16 tiles and multi-tile tree sprites, with cooler green shadows and moss recolouring. 320×192. |
 | `recursion/room.png` | `Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png`, `Backgrounds/Tilesets/TilesetTemple.png`, `TilesetDungeon.png`, `TilesetNature.png` | Original room composition from selected 16×16 tiles. Stone portions use a purple recolour. 320×192. |
 | `loopwood/preview.png`, `recursion/preview.png` | Local room art and prop atlas above | 320×192 compositions of the playable room, with props and protagonist shown in the topic picker. |
-| `audio/step.wav`, `audio/retry.wav` | `Audio/Sounds/Menu/Accept5.wav`, `Audio/Sounds/Menu/Move2.wav` | Unmodified optional step and correction cues. |
 | `common/silkscreen.ttf` | Silkscreen Regular, Google Fonts distribution | Unmodified OFL font for the wordmark. |
+
+## Learning-Aware Audio
+
+Runtime paths are relative to `public/assets/audio/`. Each source is licensed [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). All three selected soundtracks were obtained in full. Only the eight compressed files below ship, and the app requests them on demand.
+
+| Local file and use | Creator and exact source | Preparation | Decoded duration and file bytes |
+| --- | --- | --- | --- |
+| `menu.mp3` — menu, trial picker, journal and quest creator | Yoiyami, **Yoiyami Core Theme – Deep Blue Ambient Piano**, published as `yoiyami_core_theme.wav`, served as `yoiyami_core_theme_0.wav`. [Source and CC0](https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano) | 1.5 s end-to-start crossfade | 233.460 s · 3,338,009 bytes |
+| `loops.mp3` — Loopwood Forest | Sen, **A Dreamy Forest**, `forest_1.wav`. [Source and CC0](https://opengameart.org/content/a-dreamy-forest) | 1.5 s end-to-start crossfade | 43.312 s · 410,259 bytes |
+| `recursion.mp3` — Recursive Depths | Cleyton Kauffman, **Exploration Theme**, `Exploration Theme/Exploration Theme.wav` inside `exploration_theme.zip`. [Source and CC0](https://opengameart.org/content/exploration-theme) | Original loop boundaries preserved | 134.400 s · 1,411,883 bytes |
+| `interact.mp3` — sign interaction | Kenney, `click_001.ogg`. [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Mono MP3 | 0.097 s · 1,296 bytes |
+| `correct.mp3` — accepted decision | Kenney, `confirmation_001.ogg`. [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Mono MP3 | 0.290 s · 2,968 bytes |
+| `corrective.mp3` — entry into corrective feedback | Kenney, `cloth2.ogg`. [RPG Audio](https://kenney.nl/assets/rpg-audio) | Mono MP3 | 0.415 s · 3,804 bytes |
+| `trial.mp3` — completed trial | Kenney, `jingles_NES05.ogg`. [Music Jingles](https://kenney.nl/assets/music-jingles) | Mono MP3 | 0.906 s · 7,775 bytes |
+| `quest.mp3` — completed quest | Kenney, `jingles_SAX03.ogg`. [Music Jingles](https://kenney.nl/assets/music-jingles) | Mono MP3 | 1.119 s · 9,447 bytes |
+
+The Kenney publisher pages verify the CC0 licences. Their archive URLs returned HTTP 403 during retrieval. The exact named clip files were obtained from the pinned mirror, which records the official archive URLs and mirrors Ogg payloads. [Kenney source inventory](https://github.com/Mcamento8/open-game-sfx-index/blob/34bbe8b525b5ceff3804915ea745532af11f6055/SOURCES.md) · [Pinned mirror files](https://github.com/Mcamento8/open-game-sfx-index/tree/34bbe8b525b5ceff3804915ea745532af11f6055/audio)
+
+The music was encoded at 44.1 kHz with FFmpeg/libmp3lame VBR quality 5 and a 3 dB reduction. The crossfade blends the last 1.5 seconds into the first 1.5 seconds with a raised-cosine envelope and preserves the adjacent sample at the wrap. Cues were encoded at 44.1 kHz mono, 64 kb/s, with a 4 dB reduction. Peak levels, decoded duration and wrap discontinuities were measured after encoding. Full human audition for vocals, perceived loudness, transients and loop seams remains pending.

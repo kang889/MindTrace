@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
+import { useAudio } from '../audio/AudioProvider'
+import { completionCue } from '../audio/policy'
 import { trialPath, trialPicker } from '../app/trialPaths'
 import { CodePanel } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
@@ -14,6 +16,7 @@ import { assessmentStatus, challengeProgress, conceptStatusLabels, summarizeLear
 import type { LearningReport } from '../learning/mastery'
 import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import { makeReport } from '../session/controller'
+import { stageStatus } from '../quests/metadata'
 import { clearProgress, readProgress } from '../storage/progress'
 
 function exportReport(report: LearningReport, records: readonly LearningReport[]) {
@@ -42,6 +45,7 @@ function exportReport(report: LearningReport, records: readonly LearningReport[]
 
 export default function Results() {
   const { quest, session, restart, storageFailed } = useJourney()
+  const { manager, reset: resetAudio } = useAudio()
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
   const navigate = useNavigate()
@@ -57,6 +61,19 @@ export default function Results() {
     ? saved.data.reports.find((entry) => quest.stage.runIds.includes(entry.runId) && entry.trialId === trial.id && (!search.get('run') || entry.runId === search.get('run')))
     : latestTrialReport(saved.data.reports, topic, trial.id)
   useEffect(() => { heading.current?.focus() }, [])
+  useEffect(() => {
+    if (!completionCue(session, false)) return
+    let questComplete = false
+    if (quest) {
+      const { data } = readProgress()
+      const entry = data.quests.find(({ id }) => id === quest.entry.id)
+      const previous = data.reports.filter(({ runId }) => runId !== session.runId)
+      questComplete = !!entry && entry.stages.every((stage) => stage.id === quest.stage.id
+        ? stageStatus(stage, data.reports) === 'Complete' && stageStatus(stage, previous) !== 'Complete'
+        : stageStatus(stage, previous) === 'Complete')
+    }
+    manager.cue(`completed:${session.runId}`, questComplete ? 'quest' : 'trial')
+  }, [manager, quest, session])
   if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id, quest)} replace />
   if (!report) return <Navigate to={trialPicker(topic)} replace state={{ noReport: true }} />
 
@@ -164,7 +181,7 @@ export default function Results() {
       <p>This removes saved MindTrace reports, quests, question history and preferences from this browser.</p>
       {clearFailed && <p role="alert">This browser could not clear the saved data.</p>}
       <div className="button-row"><button type="button" onClick={() => {
-        if (clearProgress()) void navigate('/topics', { replace: true })
+        if (clearProgress()) { resetAudio(); void navigate('/topics', { replace: true }) }
         else setClearFailed(true)
       }}>Clear saved data</button>
       <button type="button" className="button-primary" onClick={() => setConfirmClear(false)}>Cancel</button></div>

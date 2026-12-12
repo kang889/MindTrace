@@ -446,3 +446,11 @@ button.journal-trial {
 .quest-book .theme-recursion label { color: #c2a6df; }
 .quest-world-art { float: right; margin: 0 0 16px 16px; image-rendering: pixelated; }
 @media (max-width: 600px) { .quest-world-art { float: none; display: block; margin: 0 0 16px; } }
+.menu-audio { margin-block: 12px 20px; }
+.menu-audio > summary { cursor: pointer; width: fit-content; min-height: 44px; padding-block: 10px; }
+.audio-settings { display: grid; gap: 12px; max-width: 24rem; margin-block: 8px 16px; }
+.audio-settings fieldset { min-width: 0; display: grid; gap: 4px; }
+.audio-settings label { display: block; }
+.audio-settings input[type=range] { display: block; width: 100%; min-height: 28px; }
+.audio-settings input { accent-color: var(--focus, #f2d58a); }
+.audio-settings label span { float: right; }

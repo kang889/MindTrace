@@ -77,6 +77,24 @@ async function completeGame(page: Page, program: Program) {
   }
 }
 test('E45 two-world quest uses complete learning cycles and retains its own reports', async ({page},info)=>{
+  const audio: string[] = []
+  page.on('request', (request) => {
+    const asset = new URL(request.url()).pathname.match(/\/assets\/audio\/([^/]+)\.mp3$/)?.[1]
+    if (asset) audio.push(asset)
+  })
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('mindtrace:v1')) localStorage.setItem('mindtrace:v1', JSON.stringify({
+      schemaVersion: 1, audio: { music: true, effects: true, musicVolume: 1, effectsVolume: 1 },
+    }))
+    const starts: number[] = []
+    Object.assign(window, { questAudioStarts: starts })
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      start.apply(this, args)
+      if (this.buffer) starts.push(this.buffer.duration)
+    }
+  })
+  const started = () => page.evaluate(() => (window as unknown as { questAudioStarts: number[] }).questAudioStarts)
   await page.goto('#/quests')
   await page.getByLabel('C++ code').fill('void loop(){for(int i=0;i<3;i++){}} int f(int n){if(n==0)return 0;return n+f(n-1);}')
   await page.getByRole('button',{name:'Analyse code'}).click()
@@ -102,6 +120,8 @@ test('E45 two-world quest uses complete learning cycles and retains its own repo
     }
     await page.getByRole('button',{name:'Start final assessment',exact:true}).click()
     await expect(page).toHaveURL(/#\/transfer\/.*\?quest=[^&]+&stage=.+/)
+    const beforeAssessment = audio.length
+    const soundsBeforeAssessment = (await started()).length
     const trial = getTrial(topic==='loops'?'loops.for.basic':'recursion.basic')!
     for (let index=0;index<3;index++) {
       await expect(page.getByRole('heading',{name:'Final assessment '+(index+1)+' of 3'})).toBeVisible()
@@ -115,12 +135,19 @@ test('E45 two-world quest uses complete learning cycles and retains its own repo
       const item=trial.assessment(discovery.config).find(item=>item.code.map(line=>line.trim()).join('\n')===code)!
       expect(item).toBeDefined()
       await page.getByRole('radio',{name:item.answers[item.correct],exact:true}).check()
+      expect(audio).toHaveLength(beforeAssessment)
+      expect(await started()).toHaveLength(soundsBeforeAssessment)
       await page.getByRole('button',{name:index===2?'Submit and view report':'Submit and continue',exact:true}).click()
     }
     await expect(page.getByText('3 / 3 correct')).toBeVisible()
+    const completion = topic === 'loops' ? ['trial'] : ['trial', 'quest']
+    await expect.poll(() => audio.filter((cue) => cue === 'trial' || cue === 'quest')).toEqual(completion)
+    await expect.poll(async () => (await started()).filter((duration) => duration > 0.85 && duration < 1.2))
+      .toEqual([expect.closeTo(topic === 'loops' ? 0.906 : 1.119, 2)])
     await expect(page).toHaveURL(/#\/results\/.*\?quest=[^&]+&stage=.+/)
     await page.reload()
     await expect(page.getByText('3 / 3 correct')).toBeVisible()
+    expect(audio.filter((cue) => cue === 'trial' || cue === 'quest')).toEqual(completion)
     if (topic==='loops') await page.getByRole('link',{name:'Next trial',exact:true}).click()
   }
   await page.getByRole('link',{name:'Return to quest',exact:true}).click()
@@ -130,6 +157,7 @@ test('E45 two-world quest uses complete learning cycles and retains its own repo
   await page.screenshot({path:info.outputPath('quest-complete-desktop.png'),fullPage:true})
   await page.getByRole('link',{name:'View session report'}).first().click()
   await expect(page.getByText('3 / 3 correct')).toBeVisible()
+  expect(audio.filter((cue) => cue === 'trial' || cue === 'quest')).toEqual(['trial', 'quest'])
   await page.getByRole('link',{name:'Return to quest',exact:true}).click()
   page.on('dialog',dialog=>dialog.accept())
   await page.getByRole('button',{name:'Delete quest',exact:true}).click()

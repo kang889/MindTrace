@@ -1,7 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useBlocker, useNavigate } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useBlocker, useLocation, useNavigate } from 'react-router-dom'
 import { useJourney } from '../app/Journey'
+import { useAudio } from '../audio/AudioProvider'
+import { roomScene } from '../audio/policy'
 import { trialPath, trialPicker } from '../app/trialPaths'
+import { AudioSettings } from '../components/AudioSettings'
 import { Checkpoint } from '../components/Checkpoint'
 import { CodePanel, StateInspector } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
@@ -15,7 +18,6 @@ import GameHost from '../game/GameHost'
 import type { GameControls, WorldInteraction } from '../game/bridge'
 import type { Direction } from '../game/world/grid'
 import { getStep } from '../session/controller'
-import { readSound, saveSound } from '../storage/preferences'
 
 const movement: { direction: Direction; symbol: string }[] = [
   { direction: 'up', symbol: '↑' }, { direction: 'left', symbol: '←' },
@@ -30,11 +32,12 @@ const phaseLabels = {
 }
 export default function Play() {
   const { quest, session, dispatch, restart: newRun, abandon, practiseAgain, storageFailed } = useJourney()
+  const { manager } = useAudio()
+  const { pathname } = useLocation()
   const navigate = useNavigate()
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
-  const [dialog, setDialog] = useState<'pause' | 'help' | 'restart'>()
-  const [sound, setSound] = useState(readSound)
+  const [dialog, setDialog] = useState<'pause' | 'help' | 'restart' | 'audio'>()
   const [nearby, setNearby] = useState<RoomObject>()
   const [message, setMessage] = useState('')
   const controls = useRef<GameControls>(null)
@@ -53,7 +56,19 @@ export default function Play() {
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     !orienting && !leavingForTransfer && currentLocation.pathname !== nextLocation.pathname)
   const paused = !!dialog || blocker.state === 'blocked'
-  const audio = useRef<HTMLAudioElement | null>(null)
+  const decision = session.lastAction && [...session.events].reverse().find(({ kind }) => kind === 'decision_committed')
+  const oriented = session.phase === 'play' && session.revision === 1
+
+  useLayoutEffect(() => {
+    manager.setRoom(pathname, roomScene(topic, session.phase, paused))
+  }, [manager, pathname, topic, session.phase, paused])
+
+  useLayoutEffect(() => () => manager.clearRoom(pathname), [manager, pathname])
+
+  useEffect(() => {
+    if (oriented) manager.cue(`sign:${session.runId}`, 'interact')
+    if (decision) manager.cue(`decision:${decision.runId}:${decision.seq}`, decision.payload.correct ? 'correct' : 'corrective')
+  }, [manager, oriented, session.runId, decision])
 
   useEffect(() => {
     if (session.phase === 'transfer' || session.phase === 'results') {
@@ -70,17 +85,6 @@ export default function Play() {
     if (focusActions.current) actionGroup.current?.querySelector('button')?.focus()
     focusActions.current = false
   }, [session.revision])
-
-  useEffect(() => {
-    if (!sound || !session.lastAction) return
-    const clip = session.lastAction.correct ? 'step' : 'retry'
-    const player = new Audio(`${import.meta.env.BASE_URL}assets/audio/${clip}.wav`)
-    player.volume = 0.24
-    audio.current?.pause()
-    audio.current = player
-    void player.play().catch(() => { /* browsers may require a direct gesture */ })
-    return () => { player.pause() }
-  }, [session.lastAction, sound])
 
   function commit(id: string, source: 'world' | 'accessible-control', revision = session.revision, runId = session.runId) {
     if (paused || completed) return
@@ -111,11 +115,6 @@ export default function Play() {
     newRun()
     setMessage('')
     setDialog(undefined)
-  }
-
-  function toggleSound() {
-    saveSound(!sound)
-    setSound(!sound)
   }
 
   const leaveDialog = blocker.state === 'blocked' && <Dialog title="Leave this world?" close={() => blocker.reset()}>
@@ -151,7 +150,7 @@ export default function Play() {
         <div><Link className="back-link" to={trialPicker(topic)}><span aria-hidden="true">←</span> Trials</Link><h1>{world.name}</h1></div>
         <div className="toolbar" aria-label="Game options">
           <button type="button" onClick={() => setDialog('help')}>Help</button>
-          <button type="button" onClick={toggleSound} aria-pressed={sound}>Sound {sound ? 'on' : 'off'}</button>
+          <button type="button" onClick={() => setDialog('audio')}>Audio</button>
           <button type="button" onClick={() => setDialog('pause')}>Pause</button>
         </div>
       </header>
@@ -215,7 +214,8 @@ export default function Play() {
         </div>
       </div>
       {leaveDialog}
-      {dialog && blocker.state !== 'blocked' && <Dialog title={dialog === 'pause' ? 'Game paused' : dialog === 'help' ? 'How to play' : 'Restart this challenge?'} close={() => setDialog(undefined)}>
+      {dialog && blocker.state !== 'blocked' && <Dialog title={dialog === 'pause' ? 'Game paused' : dialog === 'help' ? 'How to play' : dialog === 'audio' ? 'Audio settings' : 'Restart this challenge?'} close={() => setDialog(undefined)}>
+        {dialog === 'audio' && <><AudioSettings /><button type="button" className="button-primary" onClick={() => setDialog(undefined)}>Back to room</button></>}
         {dialog === 'pause' && <div className="button-row">
           <button type="button" className="button-primary" onClick={() => setDialog(undefined)}>Resume</button>
           <button type="button" onClick={() => setDialog('restart')}>Restart</button>

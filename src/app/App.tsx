@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createHashRouter, Link, RouterProvider } from 'react-router-dom'
 import Topics from '../pages/Topics'
 import Trials from '../pages/Trials'
+import { AudioProvider } from '../audio/AudioProvider'
 
 const Journal = lazy(() => import('../pages/Journal'))
 const Quests = lazy(() => import('../pages/Quests'))
@@ -15,7 +16,7 @@ function Unavailable({ failed = false }: { failed?: boolean }) {
     <Link className="button button-primary" to="/topics">Choose a world</Link></main>
 }
 
-const router = createHashRouter([
+const router = createHashRouter([{ element: <AudioProvider />, children: [
   { path: '/', element: <Topics /> },
   { path: '/topics', element: <Topics /> },
   { path: '/quests', element: <Suspense fallback={<p role="status">Opening quest book…</p>}><Quests /></Suspense> },
@@ -31,7 +32,7 @@ const router = createHashRouter([
     ],
   },
   { path: '*', element: <Unavailable /> },
-])
+] }])
 
 export default function App() {
   return <RouterProvider router={router} />

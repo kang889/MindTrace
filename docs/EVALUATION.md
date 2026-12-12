@@ -162,3 +162,19 @@ Quest navigation now carries the quest and stage IDs directly from gameplay thro
 Browser coverage starts both curated worlds and both stages of a two-world quest with the keyboard. It checks movement after clicking an action, recovery after help, pause, repair and replay, and keyboard entry after the discovery checkpoint. The tests also exercise blocked dialog, feedback, checkpoint and assessment states, native Space and Enter activation, continuous movement, fast release and no gameplay scrolling at 375 px. The window-blur and tab-visibility paths use dispatched DOM events because headless Edge did not emit those events when switching Playwright tabs.
 
 Lint, strict TypeScript and the production build passed under Node 22.24.0. All **155 unit and integration tests**, including the native C++ fixtures, and all **39 Microsoft Edge Playwright cases** passed against the production build. The build still emits the existing Tree-sitter loader and Phaser bundle-size warnings.
+
+## Learning-Aware Audio
+
+MindTrace uses one Howler.js manager and keeps Phaser audio disabled. Music defaults on when there is no saved preference. The app attempts playback on page load and retries on the first click or keypress when autoplay is blocked. Sound effects default off and pick up any existing legacy sound preference. The main menu and room share the same controls and preferences.
+
+Lint, strict TypeScript and the production build passed on Node 22.24.0. All **159 unit and integration tests**, including native C++ verification, and all **42 Playwright cases** passed in Microsoft Edge. Playback and audio asset paths passed separate smoke checks at `/` and `/MindTrace/`. The production build retained its existing Tree-sitter and Phaser warnings.
+
+| Gate | Verification |
+| --- | --- |
+| A01 | All three requested CC0 tracks and five Kenney cues decoded successfully. True peaks ranged from −11.8 to −5.3 dBFS. The absolute decoded sample change across each music wrap was at most 0.0062 relative to full scale. The eight files total 5,185,441 bytes and are loaded on demand. Edge fetched them from both production base paths. Human audition for vocals, perceived loudness, transients and loop seams remains pending. |
+| A02 | Policy tests cover menu gain 0.30, both world gains 0.15, independent scaling, steady gameplay, the 400 ms feedback fade, quiet pauses and checkpoints, immediate assessment mute and single completion cues. Browser Web Audio probes checked gain changes and route transitions. |
+| A03 | Edge started menu music at gain 0.30 on load with autoplay allowed and after the first click with autoplay restricted. Browser checks cover separate controls, preferences after reload, legacy migration, missing assets, focus changes and keyboard recovery. A development build with React StrictMode and the two production bases passed playback smoke checks during rapid navigation. I inspected the settings panel at 1280 px and 375 px. The window blur and hidden-tab paths use dispatched browser events. |
+| A04 | Browser playthroughs covered both worlds, diagnosis and retry, quest replay, assessments, report reload and journal history. The two-world quest checks silence while answering, followed by one trial cue and one quest cue on the final stage. |
+| A05 | The main pilot protocol specifies both channels off and records the audio condition. There are no audio study participants or outcomes. Learning, concentration and distraction effects remain unvalidated. |
+
+[Asset provenance](ASSET_MANIFEST.md#learning-aware-audio) · [Studies and library references](LEARNING_REFERENCES.md#learning-aware-audio)

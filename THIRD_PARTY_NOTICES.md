@@ -7,3 +7,5 @@
 
 - Web Tree-sitter 0.27.2 by Max Brunsfeld and contributors. Bundled browser runtime and WASM use the [MIT license](docs/WEB-TREE-SITTER-MIT.txt).
 - Tree-sitter C++ 0.23.4 by Max Brunsfeld and contributors. Bundled grammar WASM uses the [MIT license](docs/TREE-SITTER-CPP-MIT.txt).
+- Howler.js 2.2.4 by James Simpson and GoldFire Studios, Inc. [MIT licence](docs/HOWLER-MIT.txt).
+- The three soundtracks and five Kenney cues are CC0. [Audio asset provenance](docs/ASSET_MANIFEST.md#learning-aware-audio).
