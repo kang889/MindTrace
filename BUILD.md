@@ -1,7 +1,7 @@
 # MindTrace — ConstructEd 2026 Prototype Build Specification
 
-**Status:** Approved product direction; implementation specification v1.1 (two-challenge, research-informed adaptive learning)  
-**Date:** 11 December 2026 (Singapore time)  
+**Status:** Approved product direction; implementation specification v1.1 — Adaptive Engine V2 amendment (two-challenge, research-informed adaptive learning)  
+**Date:** 12 December 2026 (Singapore time)  
 **Primary audience:** Developers and coding agents building the prototype  
 **Product:** MindTrace — Play the logic. Understand the code.  
 **Target:** ConstructEd 2026 software prototype, not a production learning platform  
@@ -23,6 +23,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 - A coding agent must inspect the repository first, preserve completed working features, implement incrementally, run tests/builds, and report actual results. Never claim that untested functionality works. Do not replace real behaviour with mock screens, fabricated metrics or a prerecorded demo.
 
 ### Revision history
+
+**12 December 2026 — Adaptive Engine V2 specification (implementation pending).** Preserve two challenges per cycle, optional replay, three final assessment questions, existing worlds and S$0 runtime. Supersede current-entry-only targeting, selected-target-only verification and fixed A/B product assessment with cumulative evidence, unresolved-gap selection, discriminating generation, continuous verification and personalised assessment. See §23 for the normative implementation contract and acceptance gate. This amendment changes the specification only.
 
 **12 December 2026 — Learning checkpoints.** Show a discovery recap after Challenge 1 and a practice recap after Challenge 2. Start the assessment only when the learner chooses it. Learners can optionally start a separate, fresh two-challenge cycle within the same world before assessment.
 
@@ -314,11 +316,11 @@ Pause/resume is a UI overlay orthogonal to the state machine; no semantic transi
 
 1. **Orient:** same character and controls for all topics; no scored question or answer upfront. Walk to an unscored sign and press E, or click/tap equivalent. Show the code and objective but not the answer.
 2. **Challenge 1 — Diagnose and repair:** curated entry seed. On first committed wrong answer, stop semantic progression immediately, investigate the reasoning, show contextual corrective feedback and retry the same step. Stay inside the game route.
-3. **Challenge 2 — Targeted practice:** select exactly one new variant targeting the highest-priority actionable gap from Challenge 1. If the entry was clean, select a fresh parallel variant of equivalent difficulty. If the error was ambiguous/refuted, target the broader skill without claiming a specific misconception. No pre-emptive hints or answer reveals. Verify the rule at discriminating first-attempt decisions. Errors within Challenge 2 receive the same contextual repair, but do not trigger another variant. See §11.3.
+3. **Challenge 2 — Targeted practice:** select exactly one new variant targeting the highest-priority actionable cumulative gap after Challenge 1. If no actionable gap remains, select a fresh parallel variant of equivalent difficulty (§23). If the error was ambiguous/refuted, target the broader skill without claiming a specific misconception. No pre-emptive hints or answer reveals. Verify the rule at discriminating first-attempt decisions. Errors within Challenge 2 receive the same contextual repair, but do not trigger another variant. See §11.3.
 4. **Practice checkpoint and assessment:** show the practice focus, independent performance on the relevant new decisions, and first-try and assistance counts for both challenges. Offer `Start final assessment` as the primary action regardless of performance and `Practise again` as an optional fresh cycle. The assessment presents three held-out C++ questions with no game visualisation, answers or hints until all are submitted. One first submission per item.
 5. **Results:** show independent assessment results, a session summary and one status per concept. Distinguish earlier gameplay mistakes from unresolved difficulties. Let the learner replay in a new session, choose another world or export progress locally.
 
-**Hard cycle cap:** two gameplay variants per cycle, including entry. No third challenge, automatic extra repair variants or `harder` progression branch. A learner-initiated replay archives the previous cycle under its own run ID and starts another cycle at Challenge 1. Challenge 2 uses only the current Challenge 1 evidence. Recursion's multiple physical stack-frame chambers belong to one variant. A retry of a semantic decision is not a new challenge. After two incorrect retries on the same decision, offer `Show me the correct step` (clearly assisted; still require explicit confirmation of the action). Never force retries or replay, auto-advance a wrong semantic choice or award independent evidence for guided steps. Allow voluntary exit with incomplete status. If bounded generation cannot deliver fresh practice, explain the limit and offer the assessment or exit. Do not silently repeat content within a replay cycle or substitute unrelated practice. No lives, health loss, timed penalty or account lock. Skip confirmation without upgrading diagnosis certainty.
+**Hard cycle cap:** two gameplay variants per cycle, including entry. No third challenge, automatic extra repair variants or `harder` progression branch. A learner-initiated replay archives the previous cycle under its own run ID and starts another cycle at Challenge 1. Challenge 2 uses cumulative evidence from the linked same-topic replay chain, updated by the latest Challenge 1 (§23). Recursion's multiple physical stack-frame chambers belong to one variant. A retry of a semantic decision is not a new challenge. After two incorrect retries on the same decision, offer `Show me the correct step` (clearly assisted; still require explicit confirmation of the action). Never force retries or replay, auto-advance a wrong semantic choice or award independent evidence for guided steps. Allow voluntary exit with incomplete status. If bounded generation cannot deliver fresh practice, explain the limit and offer the assessment or exit. Do not silently repeat content within a replay cycle or substitute unrelated practice. No lives, health loss, timed penalty or account lock. Skip confirmation without upgrading diagnosis certainty.
 
 ## 6. Shared gameplay engine and interaction contract
 
@@ -534,7 +536,7 @@ makeVariant(topic, templateFamily, targetSkill, difficulty, seed, seenSignatures
   if no safe fallback: report content unavailable and offer replay/assessment
 ```
 
-Do not assign random harder numbers without an intentional skill reason. `signature` uses normalized semantic parameters and operation sequence, not variantId alone. Maintain `seenSignatures` per run, a separate exclusion set covering BOTH held-out forms, and (where locally available) prior exposed signatures. Exclude both forms from generation, fallback and repair examples. Exact semantic signatures must use canonical operation/expression parameters rather than code formatting; different whitespace is not new content. If a student sees the exact code in a previous session, label the exposed item as repeat practice, not unseen verification if detectable; preferentially select unexposed signatures. Never reuse the repair explanation's exact values as the independent verification item.
+Do not assign random harder numbers without an intentional skill reason. `signature` uses normalized semantic parameters and operation sequence, not variantId alone. Maintain `seenSignatures` per run, a separate exclusion set covering the reserved adaptive assessment bank and both pilot forms, and (where locally available) prior exposed signatures. Exclude all reserved assessment items from generation, fallback and repair examples. Exact semantic signatures must use canonical operation/expression parameters rather than code formatting; different whitespace is not new content. If a student sees the exact code in a previous session, label the exposed item as repeat practice, not unseen verification if detectable; preferentially select unexposed signatures. Never reuse the repair explanation's exact values as the independent verification item.
 
 ### 10.2 Parameter bounds and difficulty rules
 
@@ -636,12 +638,12 @@ No red full-screen failure, lives lost, shaming copy, timer pressure or forced l
 
 ### 11.3 Adaptive planner contract — two challenges only
 
-The planner is a pure function of the entry evidence, current topic/configuration, run seed, completed challenge count, held-out signatures and seen content. It does not inspect Phaser coordinates, timing, movements, or raw keyboard input. The session controller commits the returned plan once per completed variant. No third challenge even when practice fails.
+The planner is a pure function of the cumulative linked-cycle evidence (§23), current topic/configuration, run seed, completed challenge count, held-out signatures and seen content. It does not inspect Phaser coordinates, timing, movements, or raw keyboard input. The session controller commits the returned plan once per completed variant. No third challenge even when practice fails.
 
 ```text
 onVariantComplete(run):
   if completedVariants == 1 and currentStage == ENTRY:
-    gaps = rankActionableEntryGaps(run.evidence)
+    gaps = rankActionableCumulativeGaps(run.linkedEvidence)
     if gaps nonempty:
       target = gaps[0]
       reason = target.isSpecificUnresolvedTag ? "repair" : "skill_practice"
@@ -669,11 +671,11 @@ onVariantComplete(run):
 | Supported recursive base error | Fresh recursive trace with explicit base decision |
 | Multiple unresolved errors | Highest-ranked target. Keep other difficulties visible until independently verified. |
 | Refuted/ambiguous error or academic assistance | Broader skill practice with wording that reflects the uncertainty |
-| Clean entry | New equivalent parallel challenge |
+| No remaining actionable cumulative gap | New equivalent parallel challenge |
 
 Use existing template families and semantic simulator. A changed seed alone is insufficient: exclude repeated semantic signatures and require a validated target opportunity. Example decision contrast: L-ENTRY exits early at i=3 → inclusive-boundary variant with a different reachable equality; L-ENTRY replaces sum with i → accumulator-targeted variant with a nonzero prior sum and appropriate choice set. The selected target, explanation and task constraints must differ; a shared layout is fine, identical task content for all gaps is not. If both targets share a structural family, provide target-specific decision opportunities/variants and avoid conflating them. For recursion, test R_BASE and R_RETURN paths with separately constrained variants. Target-specific practice must remain a genuine game interaction, not an unrelated conventional quiz. No runtime AI.
 
-Use the same Discover → Practise → Assessment indicator in play, both checkpoints and assessment. Compare observed first-try counts and assisted steps without claiming a measured improvement. Enter assessment only after the learner selects it. When learners choose to practise again, exclude previously exposed gameplay signatures and both held-out forms from both new challenges. The first cycle starts from the curated entry. Replays use existing validated template families with fresh parameters and the same operation rules. Recursion can vary the initial depth and base return value within the existing bounds. When fresh content is exhausted, explain that limit and keep assessment available. Record `initial`, `repair`, `skill_practice`, `parallel`, or `practice_unavailable` selection reason, ranked target, source evidence IDs, template/version, seed, semantic signature and validation result. No unearned mastery for incomplete runs. Legacy stored runs may contain third-stage events; retain historical data with their content/policy version or migrate explicitly, never reinterpret them as new-policy observations.
+Use the same Discover → Practise → Assessment indicator in play, both checkpoints and assessment. Compare observed first-try counts and assisted steps without claiming a measured improvement. Enter assessment only after the learner selects it. When learners choose to practise again, exclude previously exposed gameplay signatures and all reserved assessment items from both new challenges. The first cycle starts from the curated entry. Replays use existing validated template families with fresh parameters and the same operation rules. Recursion can vary the initial depth and base return value within the existing bounds. When fresh content is exhausted, explain that limit and keep assessment available. Record `initial`, `repair`, `skill_practice`, `parallel`, or `practice_unavailable` selection reason, ranked target, source evidence IDs, template/version, seed, semantic signature and validation result. No unearned mastery for incomplete runs. Legacy stored runs may contain third-stage events; retain historical data with their content/policy version or migrate explicitly, never reinterpret them as new-policy observations.
 
 ### 11.4 Event tracking (local only)
 
@@ -704,7 +706,7 @@ No user identity, email, real IP tracking, device fingerprint, raw keystrokes or
 
 The game is the diagnostic and repair mechanism. The held-out questions measure immediate near transfer to C++ reasoning, not far transfer, retention or durable mastery [R7]. The final assessment is deliberately conventional because we need evidence that understanding transfers back to real C++ tasks, not just proficiency at manipulating objects. Display one small code snippet per question, prompt, 3–4 plausible options (or bounded integer answer if supported), submit and next. No game sprites, variables inspector, hints, explanations, answer highlighting or correct/incorrect disclosure until the learner completes all 3. No ability to edit a submitted answer during that attempt. Provide back-to-topics exit with incomplete status. After results, show answer explanations for review.
 
-Separate authored assessment bank from gameplay content and template seeds. Every form has unique question IDs and explicit target skills. Use two structurally equivalent forms per world (A/B) for evaluation/replays; do not expose both before a test. The following are required initial item specifications; authors can format code more readably but may not change expected outputs without updating tests. Use labelled output/value after the shown program, all valid snippets; no trick questions on incidental syntax. For snippets use `int` variables and function bodies; assume code is embedded in a valid C++ program. Ask for sum/cells/function result, not an out-of-scope loop variable.
+Separate authored assessment bank from gameplay content and template seeds. Every form has unique question IDs and explicit target skills. Retain two structurally equivalent forms per world (A/B) as reserved pilot/regression fixtures; normal product assessment uses §23's adaptive bank and selection policy. The following are required initial item specifications; authors can format code more readably but may not change expected outputs without updating tests. Use labelled output/value after the shown program, all valid snippets; no trick questions on incidental syntax. For snippets use `int` variables and function bodies; assume code is embedded in a valid C++ program. Ask for sum/cells/function result, not an out-of-scope loop variable.
 
 ### 12.2 Initial assessment bank — exact questions and keys (developer-only)
 
@@ -731,7 +733,7 @@ Use these as content fixtures; answer keys must not be displayed on the live tes
 | P-B2 | `int a=7,b=1; int* p=&b; p=&a; *p=4;` What are (a,b)? | (4,1) | (7,4); (4,4); (7,1) | P_REASSIGN / P_DEREF |
 | P-B3 | `int a=9,b=2; int* p=&b; int* q=p; *q=5;` What is *p? | 5 | 2; 9 | P_ALIAS / P_DEREF |
 
-R-A3/B3 intentionally use a different return expression than the gameplay model and are authored transfer items, not generator inputs. L-A3/B3 use `count++` and test zero iterations; the runtime generator intentionally does not implement general loop bodies. Validate these independent items against actual C++ semantics using reviewed reasoning and, during development, small trusted compiled test fixtures if desired; never compile untrusted learner inputs. Check every distractor is distinct. At replay alternate A/B if the learner has seen one, otherwise choose seeded form. For repeated sessions after both forms have been seen, label `Practice assessment — previously seen question pool`; expand held-out item bank only after core release quality. For a pilot, assign the pre-form and post-form explicitly, prevent pre items appearing in gameplay, and note order in exported data.
+R-A3/B3 intentionally use a different return expression than the gameplay model and are authored transfer items, not generator inputs. L-A3/B3 use `count++` and test zero iterations; the runtime generator intentionally does not implement general loop bodies. Validate these independent items against actual C++ semantics using reviewed reasoning and, during development, small trusted compiled test fixtures if desired; never compile untrusted learner inputs. Check every distractor is distinct. Normal product assessment follows §23's evidence-driven item selection and per-item exposure policy. A/B remain fixed comparable evaluation fixtures, not normal product selection. For a pilot, assign the pre-form and post-form explicitly, prevent pre items appearing in gameplay, and note order in exported data.
 
 ### 12.3 Reporting and mastery rules
 
@@ -740,7 +742,7 @@ Do not show arbitrary `80% mastery` or assign a student's intelligence level. Th
 - Display the transfer score as a count such as `2 / 3 correct` after all three answers are submitted. Before submission of the full assessment, show only the submitted count and withhold grading and per-item review. Label repeated-pool scores as practice results. No grade bands or false precision.
 - Entry first-attempt decision accuracy: `number correct first-attempt unassisted / number of first-attempt unassisted meaningful decisions in entry`. Exclude mechanical movement, one-option steps and guided decisions. Display counts with the first-try and assistance conditions. Immediate teaching may affect later entry decisions, so this is a gameplay measure.
 - Practice accuracy: same denominator for the single adaptive practice variant separately; report unavailable practice or assisted-only observations accurately. Do not subtract gameplay percentage from transfer percentage as a learning gain: different tasks and feedback conditions.
-- Show each concept once. Use **Understanding demonstrated** when supported by a meaningful first-attempt decision without help, independent repair under §11.1a, or correct fresh transfer answers that directly assess that primary skill, with no remaining contradictory evidence. Use **Needs more practice** for an unresolved gameplay difficulty or an incorrect fresh transfer answer on the primary skill. Use **Not assessed** when the evidence is insufficient. Hints and assisted retries alone neither establish a conceptual difficulty nor demonstrate understanding. Secondary mappings, incomplete transfer, and repeated-pool scores provide no new independent credit.
+- Show each concept once. Use **Understanding demonstrated** when supported by a meaningful first-attempt decision without help, independent repair under §11.1a, or correct fresh transfer answers that directly assess that primary skill, with no remaining contradictory evidence. Use **Needs more practice** for an unresolved gameplay difficulty or an incorrect fresh transfer answer on the primary skill. Use **Not assessed** when the evidence is insufficient. Hints and assisted retries alone neither establish a conceptual difficulty nor demonstrate understanding. Secondary mappings, incomplete transfer, and repeated items provide no new independent credit. Freshness is evaluated per item (§23).
 - A correct fresh transfer result can resolve a broad gameplay concern. When a specific gameplay difficulty is still open, show a single **Needs more practice** status and distinguish the correct assessment answer from the gameplay operation that remains unverified. An independently verified earlier repair appears as history, and a later miss or renewed difficulty may still affect the current status. Keep the complete evidence, internal classifications and events in the session report and export. Do not infer mastery or learning gains.
 - Final results show topic, independent assessment results, a brief summary of what was demonstrated and what remains unverified, one row per concept, gameplay statistics, and expandable answer review. Retain `Play again`, `Choose another world`, `Export my progress`, and `Clear local progress` with confirmation. Omit recommended skills, next-focus prompts, and suggested learning pathways.
 
@@ -803,7 +805,7 @@ Music defaults muted (browser autoplay restrictions and classroom use); enable o
 
 Use a single versioned storage root `mindtrace:v1`, JSON validated at read. Save completed run summaries and preferences; in-progress session in memory only. Keep at most 20 recent completed attempts (plus aggregate evidence derived from retained records if needed, labelled accordingly). Limit logs to 2,000 relevant events/run and 2 MB total retained JSON; prune oldest optional logs first, never silently alter completed scores. If quota exceeded, catch errors, keep current run functional, offer immediate export, show non-blocking message. Corrupted/unknown version data: safely reset/ignore with notice; no crash. Do not store API keys or personal data.
 
-Save completed gameplay evidence at the practice checkpoint under its own run ID. If replay begins, close that cycle without an assessment and link the new cycle by run ID. Export includes retained earlier replay records linked to the selected cycle and keeps them separate from the current cycle's assessment and concept statuses. The JSON file contains schema and content version, anonymous run IDs, topic, seeds, variants, decisions, evidence, transfer items/results, relative timestamps and completion status. User-initiated export only. For pilot study, ask permission before collecting exported files; assign anonymous study IDs externally and avoid sensitive identifiers. Clear progress removes the local key after explicit confirmation. No analytics/tracking pixels, server logging beyond normal static hosting infrastructure, or automatic network transmission of learner events.
+Save completed gameplay evidence at the practice checkpoint under its own run ID. If replay begins, close that cycle without an assessment and link the new cycle by run ID. Export includes retained earlier replay records linked to the selected cycle and keeps their raw records and scores separate from the current assessment, while deriving cumulative concept statuses under §23. The JSON file contains schema and content version, anonymous run IDs, topic, seeds, variants, decisions, evidence, transfer items/results, relative timestamps and completion status. User-initiated export only. For pilot study, ask permission before collecting exported files; assign anonymous study IDs externally and avoid sensitive identifiers. Clear progress removes the local key after explicit confirmation. No analytics/tracking pixels, server logging beyond normal static hosting infrastructure, or automatic network transmission of learner events.
 
 ## 15. Testing strategy and technical acceptance criteria
 
@@ -854,7 +856,7 @@ Run on built site, not only Vite dev server. Use Chromium (Chrome/Edge), Firefox
 | E21 | Correct confirmation / skipped confirmation / hint before first action | Refuted or uncertain hypothesis handled without false certainty; assisted action never independent |
 | E22 | Mixed target success/failure or hinted target decision in Challenge 2 | No `repair_pass`. Transfer remains accessible. A perfect fresh score leaves the specific gameplay difficulty visible once under **Needs more practice**. Assistance without an observed error provides no gap or independent credit by itself. |
 | E23 | Generation exhausts attempts/fallbacks; repeated completion callback | Honest unavailable-practice path; never repeat held-out task, never start third variant, no duplicated logs |
-| E24 | Practise again in each shipped world | Separate linked records survive reload, both new traces have unseen signatures, and the new adaptive challenge uses only the latest entry evidence. No assessment form is exposed until chosen. |
+| E24 | Practise again in each shipped world | Separate linked records survive reload, both new traces have unseen signatures, and the new adaptive challenge uses cumulative linked-cycle evidence updated by the latest entry. No assessment form is exposed until chosen. |
 
 ### 15.3 Performance and reliability budgets
 
@@ -873,7 +875,7 @@ Target 10–20 consenting adult introductory computing students, if recruitment/
 1. Assign anonymous IDs (e.g. S01), obtain consent to use anonymised results for hackathon evaluation; record only broad prior exposure/experience needed for interpretation, not names in export.
 2. Administer a 3-item unassisted conventional pre-test, form A or B; alternate assignment across participants to reduce form-order bias. No explanations/feedback on pre-test. Pre-test is **outside the normal gameplay-first product flow** (e.g. printed/locally administered study form or explicit pilot route hidden from normal navigation).
 3. Have each participant play the same topic's MindTrace workflow. Record variant seeds, diagnosed patterns, assistance, completion and technical issues. Do not coach answers beyond the app; record any extra help. Let them stop voluntarily.
-4. Administer the other comparable held-out form as the independent post-test, with no hints and before showing answers. The normal in-app transfer can serve as post-test if assigned the correct form. Exclude exact pre/post items from all gameplay and repair content. Use equivalent administration conditions and time allowance (no speed scoring).
+4. Administer the other comparable held-out form as the independent post-test, with no hints and before showing answers. Use the separately assigned fixed pilot form as post-test, not the personalised product assessment; prevent adaptive-assessment feedback from contaminating the pilot post-test. Exclude exact pre/post items from all gameplay and repair content. Use equivalent administration conditions and time allowance (no speed scoring).
 5. Collect short voluntary feedback: `How clear was the relationship between actions and code?` (1–5), `Did the feedback help you understand why your answer was wrong?` (1–5, N/A if no error), `What was confusing?`, `Would you use this for revision?` (yes/no/unsure). Record actual quotes only with permission and anonymisation.
 6. If feasible, assign a small comparison group to equal-time conventional tracing practice with feedback (random or alternate assignment; document method). Same pre/post counterbalancing. If no comparison group, describe results as pre/post association, not causation. A delayed unseen check would test retention but is deferred unless time permits.
 
@@ -1031,3 +1033,93 @@ As of the v1.1 revision, the team reports initial Loops and Recursion implementa
 ---
 
 **Final build mandate:** Build a visually cohesive top-down game in which the player executes programming logic. When a committed decision reveals a possible misconception, stop semantic progression, confirm the reasoning, visually repair it, let the learner retry, generate a genuinely different targeted challenge, and finally verify independent understanding with unfamiliar C++ code. Deliver that workflow reliably, at zero required runtime cost, before expanding scope.
+
+
+---
+
+## 23. Adaptive Engine V2 — normative amendment (P0)
+
+**Implementation status:** specification approved; code changes pending. This section supersedes any conflicting wording in §§5, 7–8, 10–12, 14–17 and 20. Keep all unrelated requirements. Implement in Loops and Recursion before starting Pointers. Do not rebuild the existing game engine, introduce a third challenge, add a backend/LLM, or change the visual identity.
+
+### 23.1 Educational objective and flow
+
+Address ConstructEd's goal of deeper understanding, overcoming learning barriers and exploring knowledge in new ways: diagnose faulty execution reasoning, provide contextual correction, personalise fresh practice and verify independent application to unfamiliar C++. Two challenges per cycle remain mandatory when content is available. Discovery checkpoint → targeted/parallel Challenge 2 → practice checkpoint → optional fresh two-challenge replay or three-question final assessment → report. No forced replay, recommendations in the final report or claims of durable mastery.
+
+### 23.2 Persistent learner evidence
+
+Extend the existing Evidence, rankGaps, planPractice, testsGap, generateVariant and session controller contracts; no competing learner-model store. Derive a same-topic snapshot from linked archived cycles in chronological order plus active evidence. Preserve immutable separate run records, scores and events. Optional replay retains cumulative evidence; a new standalone session may start fresh. Namespace evidence IDs by run/variant/decision; deduplicate imported records. Keep each gap's skill/tag, open/verified/refuted state, confidence, distinct semantic error contexts, source evidence IDs and verification IDs. Track exposed gameplay/assessment signatures, chain ID, included run IDs and policy version. Rebuild deterministically from retained records; incomplete/pruned history must not imply success. Preserve legacy versions without retroactive repair credit. Clear local progress clears history. No accounts or network transmission.
+
+### 23.3 Continuous independent verification
+
+Snapshot open gaps before each fresh variant, including replay Challenge 1. At completion, evaluate every previously open gap using its discriminating predicate, or direct meaningful skill opportunities for a generic gap. Award linked repair_pass (specific) or independent verification (generic) only if the variant is unexposed and separate from the original error, at least one relevant opportunity exists, all relevant opportunities were independently correct on their first committed attempts, and no contradictory evidence occurred for that gap in the variant. Prefer two opportunities where natural; one is sufficient for a naturally single decision. Exclude hinted, guided, revealed, repeated, retry and one-option decisions. Emit once per gap/variant, linking original observations and successful decision IDs. No opportunity means unresolved, not failed. Refutation does not erase the original error. Later contradictory evidence reopens the gap. Assistance alone may guide practice but does not prove a misconception. Apply identical standards to selected and incidental gaps.
+
+### 23.4 Deterministic adaptive selection
+
+After Challenge 1, verify eligible prior gaps and rebuild the cumulative snapshot. Rank open actionable gaps: (1) supported specific misconception (confirmation or two distinct unassisted contexts), (2) suspected specific misconception, (3) generic unresolved skill error, (4) assistance-only practice need. Tie-break by descending distinct unassisted error contexts, stable topic skill order, then earliest evidence. Exclude verified/refuted tags unless new evidence reopens them. No raw click counts, speed or invented mastery probabilities.
+
+Try ranked targets in order using bounded validated generation; select one highest-ranked feasible target. If a target is unavailable, log why and retain the gap. When no actionable gap remains, use fresh parallel equivalent practice. If no valid plan exists, use the existing honest practice-unavailable path and allow assessment or exit. No additional automatic variants. Log selected reason, ranked candidates, source IDs, seed, template/version, signature, validation and rejection reasons. At discovery checkpoint explain the actual target, including earlier-cycle evidence when applicable. At practice checkpoint show whether the target and other relevant gaps were independently verified, and what remains unresolved. No upcoming answers.
+
+### 23.5 Discriminating generation
+
+Keep the bounded semantic simulator and comparable difficulty. A target opportunity is valid only if canonical correct execution differs from the misconception's predicted outcome. Changing a seed alone is insufficient. Prefer more discriminating opportunities and incidental unresolved-gap coverage among comparable valid candidates, then seeded ordering. Allow isolated changes to already taught parameters/operations; never introduce an untaught operation to manufacture a weakness. Preserve existing iteration/depth and safety bounds.
+
+| Target | Required feature |
+|---|---|
+| Inclusive/exclusive boundary | Exact equality with relevant comparator |
+| Loop termination | Explicit false continuation check |
+| Counter update | Distinct unchanged and updated values; non-unit only if taught |
+| Accumulation overwrite | Nonzero prior sum, distinct correct and overwrite outcomes |
+| Recursive base | Both recursive and terminal branches, reachable base |
+| Child argument | Distinct correct and incorrect child arguments |
+| Return expression | Relevant nonzero operands and distinct incorrect result |
+| Return order | At least three live frames and distinct immediate/older caller |
+
+Example: sum=5, i=2, sum+=i produces 7, not 2; a zero prior sum may conceal overwrite reasoning. Validate full traces, choices, map reachability, signature freshness and exclusion of all reserved assessment signatures. Use existing curated fallbacks only if equally valid and fresh. No hidden answer leaks through repairs or checkpoints.
+
+### 23.6 Personalised independent assessment
+
+Keep three questions per completed assessment, no hints, gameplay visualisation, edits or correctness feedback until all submitted. Preserve fixed A/B questions and keys as comparable pilot/regression fixtures. Build a separate reserved skill-tagged product bank, initially at least three distinct items per primary skill (12 per world for the current four-skill worlds). Direct L_UPDATE and R_CALL coverage is mandatory. Use authored items and/or bounded deterministic templates; verify keys independently, not solely with the runtime simulator. Each item records stable ID, topic, primary and optional secondary skills, direct misconception tags, semantic signature, template/version, comparable difficulty, code, prompt, distinct options, correct answer and explanation. A specific tag is verified only by a genuinely discriminating item; a generic skill item must not be labelled specific verification. Secondary tags are not direct credit.
+
+At Start final assessment, freeze the three-item manifest from the cumulative snapshot. Do not select/expose items on replay. Filter by topic, taught operations, valid key, unseen semantic signature and no gameplay/repair/pilot-form overlap. Select in this order:
+1. Most recent actual Game 2 target, even if repaired, preferably direct misconception coverage; otherwise direct primary-skill coverage with limitation recorded.
+2. Highest-ranked other unresolved gap, preferring distinct primary skill.
+3. Other unresolved gaps, then unverified skills, then diverse broader topic coverage. Clean runs select diverse skills. Seeded tie-break among equally suitable items.
+
+If a priority lacks coverage, log the limitation and choose the next eligible item. Three questions cannot guarantee complete coverage. Do not claim untested skills or tags verified. Reserve all finite generated assessment signatures from gameplay generation/fallback/repair. Track exposure on display, including incomplete attempts when detectable. If fewer than three fresh items remain, use clearly labelled repeated items to fill only available slots; repeated items provide no fresh transfer credit. Report mixed freshness honestly. If fewer than three valid distinct items exist overall, show unavailable/incomplete assessment; no duplicate or fabricated items.
+
+Freeze selected IDs, signatures, primary skills, direct tags, reasons, source evidence IDs, seed, bank version, freshness and answer ordering. Grade the immutable manifest, not a mutable form index. Export actual coverage and unassessed priorities. Keep pilot A/B pre/post forms separate from personalised assessment, with no intervening answer feedback before pilot post-test.
+
+### 23.7 Learning report and local persistence
+
+Keep three user-facing statuses: Understanding demonstrated, Needs more practice, Not assessed. Derive them from cumulative evidence and fresh completed direct assessment results, not historical error totals. Fresh direct specific-tag transfer may verify that tag if it discriminates the misconception; generic skill success alone cannot clear a specific unresolved gap. Later contradictory evidence takes precedence. Correct gameplay evidence is distinguishable from independent code transfer; no claim of retention or durable mastery. Preserve separate current-cycle gameplay counts, actual assessment score, item freshness, evidence history and linked archives. No next-focus suggestions. Respect existing bounded local storage, privacy and clear/export behaviour.
+
+### 23.8 Research and implementation references
+
+- OATutor: https://github.com/CAHLR/OATutor — skill-indexed steps and adaptive tutoring; adapt cumulative evidence architecture, not its entire stack or uncalibrated BKT probabilities.
+- OpenDSA/JSAV: https://github.com/OpenDSA/OpenDSA and https://jsav.io/exercises/exercise/ — gradeable semantic decisions against model solution.
+- ProgMiscon: https://progmiscon.org/public/misconceptions/ — programming misconception inventory; inspect relevant language-specific entries, adapt to C++ and verify semantic equivalence.
+- PrairieLearn: https://github.com/PrairieLearn/PrairieLearn and https://docs.prairielearn.com/question/server/ — deterministic parameterised questions, derived grading and content separation.
+- Explain Trace: https://doi.org/10.3390/computers12100192 — empirical control-flow misconception taxonomy; see existing §22 research references for recursion and formative feedback.
+- fast-check: https://github.com/dubzzz/fast-check — optional dev-only property testing; existing seed-sweep tests remain acceptable if equivalent coverage is demonstrated.
+- pyBKT: https://github.com/CAHLR/pyBKT — future investigation only after sufficient representative longitudinal data. No training or mastery probability claims now.
+
+These are architectural/research references, not integrated dependencies or validated MindTrace algorithms. Inspect relevant source/docs and licences before importing code or data. Default to original TypeScript. No unrelated training datasets, runtime AI, services or new paid dependencies.
+
+### 23.9 Implementation and acceptance gate
+
+Implement incrementally in existing src/learning, src/engine, src/session, src/content and src/storage modules; preserve Phaser and React routes and styling. Update checkpoints and report only as necessary to reflect actual evidence. Update policy/content/schema versions, migrations and docs/EVALUATION.md with actual results. Required new automated and browser scenarios (both shipped worlds):
+
+| ID | Acceptance requirement |
+|---|---|
+| E25 | Multiple weaknesses survive replay; a clean entry that lacks relevant opportunities does not erase prior gaps; selected target uses cumulative evidence. |
+| E26 | Fresh incidental gap opportunities verify independently under identical criteria to primary target; missing, failed, hinted or repeated opportunities do not clear gaps. |
+| E27 | Verified gaps are not retargeted unless new evidence reopens them; archived records deduplicate and separate scores survive reload. |
+| E28 | Two different misconception targets yield different discriminating task constraints; seed sweeps reject coincident outcomes, invalid traces, unreachable choices and reserved signatures. |
+| E29 | Adaptive assessment includes recent target and other unresolved skill when covered, including direct counter-update and child-argument items; clean runs choose diverse skills. |
+| E30 | Frozen manifest grades correct selected IDs; prior exposure, incomplete attempts, repeated items, insufficient coverage and exhaustion are handled honestly; no early feedback. |
+| E31 | Reports reconcile cumulative and current evidence without duplicate statuses; specific untested gaps stay unresolved; no claims from secondary/repeated/assisted observations. |
+| E32 | Optional replay remains two fresh challenges; no automatic third, no assessment exposure during replay, no forced replay; clean, mixed, unsuccessful and exhausted paths work. |
+
+Run lint, strict typecheck, unit/integration tests, independent answer-key checks, at least 200 seeds per relevant family, production build and browser tests; inspect screenshots for readability. Record real outcomes and blockers. Phase 2 and the release gate require E25–E32 plus existing relevant E01–E24. No Pointers expansion before both existing worlds pass. Preserve fixed comparable pilot pre/post measures, separate from adaptive product results; if feasible compare equal-time adaptive and nonadaptive practice. Report real pilot sample, limitations and results, not invented gains. No claim that a small exploratory pilot proves causal effectiveness.
+
+**Codex mandate:** implement only this amendment and necessary integration changes, in the existing architecture, with regression coverage. Do not expand product scope.
