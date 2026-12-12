@@ -179,7 +179,15 @@ export function trialForConfig(config: LevelConfig) {
 }
 
 export function buildTrialRequest(request: TrialRequest) {
-  if (request.kind !== 'curated') throw new Error('Question-derived trials are unavailable')
+  if (request.kind !== 'curated' && request.kind !== 'question-derived') throw new Error('Invalid trial request kind')
+  if (request.kind === 'question-derived' && request.fidelity === 'exact-supported') throw new Error('Exact requests are unavailable')
+  if (request.kind !== 'curated' && (request.fidelity !== 'concept-practice' || request.validatedConfig !== undefined
+    || !request.questId || !request.stageId || request.sourceRef !== request.questId
+    || !/^[a-zA-Z0-9-]{1,80}$/.test(request.questId) || !/^[a-zA-Z0-9-]{1,80}$/.test(request.stageId)
+    || !Array.isArray(request.sourceSpans) || !request.sourceSpans.length || request.sourceSpans.length > 2000
+    || request.sourceSpans.some((span) => !span || !Number.isInteger(span.startByte) || !Number.isInteger(span.endByte)
+      || span.startByte < 0 || span.endByte <= span.startByte || span.endByte > 2048
+      || !Number.isInteger(span.startLine) || !Number.isInteger(span.endLine) || span.startLine < 1 || span.endLine < span.startLine || span.endLine > 2049))) throw new Error('Invalid concept-practice request')
   const trial = getTrial(request.trialId)
   if (!trial || !integer(request.seed, 0, 0xffffffff)) throw new Error('Invalid trial request')
   return trial.build(trial.entry(request.seed))

@@ -1,15 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState } from 'react'
-import { Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { isTopic } from '../content/worlds'
 import { signature } from '../engine/signature'
 import type { Topic, TrialId } from '../engine/types'
 import { defaultTrial, getTrial } from '../engine/concepts/registry'
 import { createSession, makeReport, reduceSession } from '../session/controller'
 import type { Command, Session } from '../session/controller'
-import { readProgress, rememberAssessmentItem, rememberVariant, saveReport } from '../storage/progress'
+import { linkQuestRun, readProgress, rememberAssessmentItem, rememberVariant, saveReport } from '../storage/progress'
+import type { Quest, QuestStage } from '../quests/metadata'
 import { trialPicker } from './trialPaths'
 
 type Run = {
+  quest?: { entry: Quest; stage: QuestStage }
   session: Session
   dispatch: (command: Command) => void
   restart: () => void
@@ -34,15 +36,34 @@ function newRunId(seed: number) {
 }
 
 function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  const [quest] = useState(() => {
+    const params = new URLSearchParams(search)
+    const entry = readProgress().data.quests.find((quest) => quest.id === params.get('quest'))
+    const stage = entry?.stages.find((stage) => stage.id === params.get('stage') && stage.trialId === trialId)
+    return entry && stage ? { entry, stage } : undefined
+  })
   const [session, dispatch] = useReducer(reduceSession, topic, (value) => {
     const { runId, seed, options } = runParameters(value)
-    return createSession({ kind: 'curated', trialId, seed }, runId, 0, options)
+    return createSession(quest ? { kind: 'question-derived', trialId, seed, sourceRef: quest.entry.id,
+      questId: quest.entry.id, stageId: quest.stage.id, sourceSpans: quest.stage.spans, fidelity: 'concept-practice' }
+      : { kind: 'curated', trialId, seed }, runId, 0, options)
   })
   const [storageFailed, setStorageFailed] = useState(false)
   const start = useRef(performance.now())
   const exposedSignature = signature(session.program.config)
   const previousCycle = session.archivedCycles.at(-1)
+
+  useEffect(() => {
+    if (!quest || pathname.startsWith('/results/') && session.phase !== 'results') return
+    if (!linkQuestRun(quest.entry.id, quest.stage.id, makeReport(session))) setStorageFailed(true)
+    const params = new URLSearchParams(search)
+    if (params.get('quest') !== quest.entry.id || params.get('stage') !== quest.stage.id) {
+      params.set('quest', quest.entry.id); params.set('stage', quest.stage.id)
+      navigate({ pathname, search: params.toString() }, { replace: true })
+    }
+  }, [quest, session, pathname, search, navigate])
 
   useEffect(() => {
     if (pathname.startsWith('/play/') && !rememberVariant(topic, exposedSignature)) setStorageFailed(true)
@@ -83,7 +104,10 @@ function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
     start.current = performance.now()
   }
 
-  return <Context.Provider value={{ session, dispatch: send, abandon, restart, practiseAgain, storageFailed, recordAssessmentExposure }}><Outlet /></Context.Provider>
+  return <Context.Provider value={{ quest, session, dispatch: send, abandon, restart, practiseAgain, storageFailed, recordAssessmentExposure }}>
+    {quest && <aside className="content-width quest-context"><Link className="button button-quiet" to={`/quests?quest=${quest.entry.id}`}>{quest.entry.title} · Return to quest</Link>
+      <p>Trial {quest.entry.stages.findIndex((stage) => stage.id === quest.stage.id) + 1} of {quest.entry.stages.length}. Practise the concepts in your code. The game uses a different example.</p></aside>}
+    <Outlet /></Context.Provider>
 }
 
 export function useJourney() {
@@ -94,8 +118,12 @@ export function useJourney() {
 
 export default function Journey() {
   const { topic, trialId } = useParams()
+  const { search } = useLocation()
   if (!isTopic(topic)) return <Navigate to="/topics" replace state={{ unavailable: true }} />
   const trial = trialId === undefined ? defaultTrial(topic) : getTrial(trialId)
+  const params = new URLSearchParams(search)
+  if (params.has('quest') && !readProgress().data.quests.some((quest) => quest.id === params.get('quest')
+    && quest.stages.some((stage) => stage.id === params.get('stage') && stage.trialId === trial?.id))) return <Navigate to="/quests" replace />
   return trial?.world === topic ? <ActiveJourney key={trial.id} topic={topic} trialId={trial.id} />
     : <Navigate to={trialPicker(topic)} replace state={{ unavailable: true }} />
 }

@@ -42,3 +42,17 @@ MindTrace uses original TypeScript, C++ fixtures and assessment items. The nativ
 - A compact index leads to one trial’s field notes. The journal uses MindTrace’s own hierarchy, existing room art and original pixel status symbols. [Godot QuestJournal example](https://github.com/Marist-CMPT-GameProg/godot-examples/blob/main/systems/quest/quest/quest_journal.gd) · [OpenMW Quest Menu](https://github.com/Roschl/openmw-quest-menu)
 - Written status labels identify the learner’s evidence alongside the symbols. Short definitions appear before optional details. [Learn with Kolibri](https://kolibri.readthedocs.io/en/latest/learn.html) · [W3C clear and understandable content](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o3-clear-content/)
 - World tabs follow the arrow-key pattern, with Home and End moving to the first and last tab. [W3C tabs pattern](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
+
+## Personal Quests parser references
+
+The v1 parser uses web-tree-sitter 0.27.2 (npm gitHead 3fb7be49145acfb07e33b61ed5689e2b6771b2e9) and tree-sitter-cpp 0.23.4 (npm gitHead f41e1a044c8a84ea9fa8577fdd2eab92ec96de02). Both are MIT licensed. The exact npm artifacts and integrity hashes are locked in package-lock.json. Grammar ABI 14 loaded successfully with the runtime's supported ABI range 13–15.
+
+The installed API uses named Parser and Language exports, Parser.init with locateFile, Language.load, setLanguage, parse, childForFieldName, children/namedChildren, isMissing, ERROR nodes and delete on tree/parser. The worker imports both package WASM artifacts through Vite URL imports. ES worker output is required because the runtime contains dynamic imports. Reproduction uses npm ci, npm run build and the production preview. No grammar compilation is needed because the pinned grammar package includes tree-sitter-cpp.wasm.
+
+The original parser fixtures were labelled with expected trial IDs independently of matcher output. Static node definitions and the grammar corpus informed the field checks, particularly function declarators, argument lists, binary operators, stored child calls and conditional control flow. JavaScript indices were converted explicitly to UTF-8 byte offsets and checked with Unicode and CRLF. These checks establish software behavior for the fixtures.
+
+- [Pinned Web Tree-sitter API](https://github.com/tree-sitter/tree-sitter/blob/v0.27.2/lib/binding_web/README.md)
+- [Pinned C++ grammar node definitions](https://github.com/tree-sitter/tree-sitter-cpp/blob/v0.23.4/src/node-types.json)
+- [Pinned grammar corpus](https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4/test/corpus)
+- [Blockly](https://github.com/google/blockly) informed the language adapter and construct boundary. Its Apache-2.0 code is used as a design reference.
+- [PrairieLearn question lifecycle](https://docs.prairielearn.com/question/server/) informed reuse of reviewed parameterised content and independent grading. Its repository has AGPL, MIT and enterprise portions. The implementation uses MindTrace's existing registry and assessment code.

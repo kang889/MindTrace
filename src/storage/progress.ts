@@ -6,12 +6,15 @@ import type { Form } from '../content/assessmentForms'
 import { policyVersion } from '../learning/mastery'
 import type { LearningReport } from '../learning/mastery'
 import { misconceptionNames } from '../learning/misconceptions'
+import { validQuest } from '../quests/metadata'
+import type { Quest } from '../quests/metadata'
 
 export const progressKey = 'mindtrace:v1'
 const maxSize = 2_000_000
 const maxReports = 20
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 type Progress = {
+  quests: Quest[]
   schemaVersion: 1
   sound: boolean
   reports: LearningReport[]
@@ -20,7 +23,7 @@ type Progress = {
   assessmentExposed: Partial<Record<Topic, string[]>>
 }
 type StorageStatus = 'ok' | 'damaged' | 'unavailable'
-const blank = (): Progress => ({ schemaVersion: 1, sound: false, reports: [], seen: {}, exposed: {}, assessmentExposed: {} })
+const blank = (): Progress => ({ schemaVersion: 1, quests: [], sound: false, reports: [], seen: {}, exposed: {}, assessmentExposed: {} })
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isForm = (value: unknown): value is Form => value === 'A' || value === 'B'
 const isTopic = (value: unknown): value is Topic => value === 'loops' || value === 'recursion'
@@ -121,6 +124,8 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
     const value: unknown = JSON.parse(raw)
     if (!object(value) || value.schemaVersion !== 1) return { data: blank(), status: 'damaged' }
     const data: Progress = { ...blank(), sound: value.sound === true }
+    if (Array.isArray(value.quests)) data.quests = value.quests.filter(validQuest)
+      .filter((quest, index, quests) => quests.findIndex((other) => other.id === quest.id) === index).slice(0, 20)
     if (Array.isArray(value.reports)) data.reports = value.reports.filter(validReport).slice(0, maxReports).map((report) => {
       const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
       return { ...report, trialId: trial.id, trialVersion: report.trialVersion ?? trial.version }
@@ -134,6 +139,7 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
       if (Array.isArray(assessmentSignatures)) data.assessmentExposed[topic] = assessmentSignatures.filter(short).slice(-100)
     }
     const damaged = value.reports !== undefined && (!Array.isArray(value.reports) || value.reports.some((report) => !validReport(report)))
+      || value.quests !== undefined && (!Array.isArray(value.quests) || value.quests.some((quest) => !validQuest(quest)))
     return { data, status: damaged ? 'damaged' : 'ok' }
   } catch { return { data: blank(), status: 'damaged' } }
 }
@@ -160,6 +166,24 @@ export function saveReport(report: LearningReport, storage?: StorageLike) {
   return update((data) => {
     data.reports = [report, ...data.reports.filter(({ runId }) => runId !== report.runId)].slice(0, maxReports)
   }, storage)
+}
+
+export function saveQuest(quest: Quest) {
+  if (!validQuest(quest)) return false
+  return update((data) => { data.quests = [quest, ...data.quests.filter((entry) => entry.id !== quest.id)].slice(0, 20) })
+}
+
+export function deleteQuest(id: string) {
+  return update((data) => { data.quests = data.quests.filter((quest) => quest.id !== id) })
+}
+
+export function linkQuestRun(questId: string, stageId: string, report: LearningReport) {
+  return update((data) => {
+    const stage = data.quests.find((quest) => quest.id === questId)?.stages.find((stage) => stage.id === stageId && stage.trialId === report.trialId)
+    if (!stage) throw new Error('Quest stage unavailable')
+    stage.runIds = [...new Set([report.runId, ...stage.runIds])].slice(0, 100)
+    data.reports = [report, ...data.reports.filter((entry) => entry.runId !== report.runId)].slice(0, maxReports)
+  })
 }
 
 export function rememberForm(topic: Topic, form: Form, storage?: StorageLike) {

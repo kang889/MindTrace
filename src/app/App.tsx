@@ -4,6 +4,7 @@ import Topics from '../pages/Topics'
 import Trials from '../pages/Trials'
 
 const Journal = lazy(() => import('../pages/Journal'))
+const Quests = lazy(() => import('../pages/Quests'))
 const Play = lazy(() => import('../pages/Play'))
 const Journey = lazy(() => import('./Journey'))
 const Transfer = lazy(() => import('../pages/Transfer'))
@@ -17,6 +18,7 @@ function Unavailable({ failed = false }: { failed?: boolean }) {
 const router = createHashRouter([
   { path: '/', element: <Topics /> },
   { path: '/topics', element: <Topics /> },
+  { path: '/quests', element: <Suspense fallback={<p role="status">Opening quest book…</p>}><Quests /></Suspense> },
   { path: '/trials/:topic', element: <Trials /> },
   { path: '/journal', element: <Suspense fallback={<main className="content-width unavailable" role="status">Opening your journal…</main>}><Journal /></Suspense> },
   {

@@ -41,7 +41,7 @@ function exportReport(report: LearningReport, records: readonly LearningReport[]
 }
 
 export default function Results() {
-  const { session, restart, storageFailed } = useJourney()
+  const { quest, session, restart, storageFailed } = useJourney()
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
   const navigate = useNavigate()
@@ -53,7 +53,9 @@ export default function Results() {
   const [clearFailed, setClearFailed] = useState(false)
   const saved = useMemo(() => readProgress(), [])
   const heading = useRef<HTMLHeadingElement>(null)
-  const report = session.phase === 'results' ? makeReport(session) : latestTrialReport(saved.data.reports, topic, trial.id)
+  const report = session.phase === 'results' ? makeReport(session) : quest
+    ? saved.data.reports.find((entry) => quest.stage.runIds.includes(entry.runId) && entry.trialId === trial.id && (!search.get('run') || entry.runId === search.get('run')))
+    : latestTrialReport(saved.data.reports, topic, trial.id)
   useEffect(() => { heading.current?.focus() }, [])
   if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id)} replace />
   if (!report) return <Navigate to={trialPicker(topic)} replace state={{ noReport: true }} />
@@ -67,8 +69,12 @@ export default function Results() {
   const answersSubmitted = report.assessment?.answers.length ?? 0
   const unavailable = assessment === 'Assessment unavailable'
   const allRepeated = review.length > 0 && !newQuestions
+  const nextQuestStage = quest?.entry.stages[quest.entry.stages.findIndex((stage) => stage.id === quest.stage.id) + 1]
 
   return <main className={`study study-results content-width theme-${topic}`}>
+    {quest && <nav className="button-row"><Link className="button button-quiet" to={`/quests?quest=${quest.entry.id}`}>Return to quest</Link>
+      {report.completed && nextQuestStage && <Link className="button button-primary"
+        to={`${trialPath('play', getTrial(nextQuestStage.trialId)!.world, nextQuestStage.trialId)}?quest=${quest.entry.id}&stage=${nextQuestStage.id}`}>Next trial</Link>}</nav>}
     <header className="study-header">
       <Link className="back-link" to={fromJournal ? journalPath : '/topics'} state={journalState}>
         <span aria-hidden="true">←</span> {fromJournal ? 'Back to My Learning' : 'Worlds'}
@@ -154,7 +160,7 @@ export default function Results() {
       </div>
     </details>
     {confirmClear && <Dialog title="Clear local progress?" close={() => setConfirmClear(false)}>
-      <p>This removes saved MindTrace reports, question history and preferences from this browser.</p>
+      <p>This removes saved MindTrace reports, quests, question history and preferences from this browser.</p>
       {clearFailed && <p role="alert">This browser could not clear the saved data.</p>}
       <div className="button-row"><button type="button" onClick={() => {
         if (clearProgress()) void navigate('/topics', { replace: true })

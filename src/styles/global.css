@@ -433,3 +433,16 @@ button.journal-trial {
 @media (min-width: 361px) and (max-width: 530px) {
   .objective .objective-progress { flex-basis: calc(100% - 44px); text-align: left; }
 }
+.quest-book textarea { display: block; width: 100%; box-sizing: border-box; padding: 16px; margin: 8px 0 16px; background: #101821; color: #f1f5f2; border: 1px solid #40505d; font: 14px/1.6 ui-monospace, Consolas, monospace; }
+.quest-book h1 { font-family: Silkscreen, monospace; }
+.quest-book pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.quest-file { display: block; margin-bottom: 24px; }
+.quest-stages { padding-left: 24px; }
+.quest-book input[type=checkbox] { width: 24px; height: 24px; vertical-align: middle; accent-color: #f2d58a; }
+.quest-context { padding-top: 16px; }
+.quest-book .report-section { margin-top: 24px; padding-bottom: 24px; border-bottom: 1px solid #40505d; }
+.quest-book h2 { font-size: 18px; font-weight: 650; margin-bottom: 8px; }
+.quest-book .theme-loops label { color: #a9bd71; }
+.quest-book .theme-recursion label { color: #c2a6df; }
+.quest-world-art { float: right; margin: 0 0 16px 16px; image-rendering: pixelated; }
+@media (max-width: 600px) { .quest-world-art { float: none; display: block; margin: 0 0 16px; } }

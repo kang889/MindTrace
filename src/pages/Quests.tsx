@@ -1,0 +1,130 @@
+﻿import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { trialPath } from '../app/trialPaths'
+import { getTrial } from '../engine/concepts/registry'
+import { deleteQuest, readProgress, saveQuest } from '../storage/progress'
+import { analyseSource } from '../quests/parser'
+import type { Analysis } from '../quests/match'
+import { stageReport, stageStatus } from '../quests/metadata'
+import type { Quest } from '../quests/metadata'
+import { worlds } from '../content/worlds'
+
+export default function Quests() {
+  const [search, setSearch] = useSearchParams()
+  const [source, setSource] = useState('')
+  const [message, setMessage] = useState('')
+  const [analysis, setAnalysis] = useState<Analysis>()
+  const [selected, setSelected] = useState<string[]>([])
+  const [saved, setSaved] = useState(readProgress)
+  const [busy, setBusy] = useState(false)
+  const active = useRef<AbortController | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    const refresh = () => setSaved(readProgress())
+    window.addEventListener('storage', refresh)
+    heading.current?.focus()
+    return () => { active.current?.abort(); window.removeEventListener('storage', refresh) }
+  }, [])
+  const quest = saved.data.quests.find((quest) => quest.id === search.get('quest'))
+  useEffect(() => {
+    if (!quest) return
+    active.current?.abort()
+    setSource('')
+    setAnalysis(undefined)
+  }, [quest])
+  function changedSource(value: string) {
+    active.current?.abort()
+    setBusy(false)
+    setSource(value)
+    setAnalysis(undefined)
+    setMessage('')
+  }
+  async function fileSelected(file?: File) {
+    if (!file) return
+    changedSource('')
+    try {
+      if (!file.name.toLowerCase().endsWith('.cpp') || file.size > 2048) throw new Error()
+      const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer())
+      changedSource(text)
+    } catch { setMessage('Choose a UTF-8 .cpp text file of at most 2 KiB.') }
+  }
+  async function analyse() {
+    active.current?.abort()
+    const controller = new AbortController()
+    active.current = controller
+    setBusy(true)
+    setAnalysis(undefined)
+    setMessage('Reading your code…')
+    try {
+      const result = await analyseSource(source, controller.signal)
+      setAnalysis(result)
+      setSelected(result.allocations.map((entry) => entry.trialId))
+      setMessage(result.allocations.length ? 'Choose the trials for your quest.' : 'No supported trials found. Choose a world to explore the existing trials.')
+    } catch (error) { if (!controller.signal.aborted) setMessage((error as Error).message) }
+    finally { if (!controller.signal.aborted) setBusy(false) }
+  }
+  function confirm() {
+    if (!analysis || !selected.length || busy) return
+    const quest: Quest = {
+      version: 1, id: crypto.randomUUID(), title: `${getTrial(selected[0])!.title}${selected.length > 1 ? ` and ${selected.length - 1} more` : ' quest'}`, language: 'cpp', fidelity: 'concept-practice',
+      partial: analysis.warnings.length > 0, limitations: analysis.warnings,
+      stages: analysis.allocations.filter((entry) => selected.includes(entry.trialId)).map((entry) =>
+        ({ id: crypto.randomUUID(), trialId: entry.trialId, spans: entry.spans, runIds: [] })),
+    }
+    if (!saveQuest(quest)) { setMessage('Your browser could not save this quest. Free some storage or choose a world.'); return }
+    changedSource('')
+    setSaved(readProgress())
+    setSearch({ quest: quest.id })
+  }
+  return <main className="content-width study quest-book">
+    <Link className="back-link" to="/journal">← My Learning</Link>
+    <div className="journal-title"><img src={import.meta.env.BASE_URL + 'assets/common/mark.png'} alt="" width={48} height={48} />
+      <h1 ref={heading} tabIndex={-1}>{quest ? quest.title : 'Personal Quests'}</h1></div>
+    <p>Practise the concepts in your code. The game uses a different example.</p>
+    {saved.status !== 'ok' && <p role="alert">Some saved progress is unavailable. You can still choose a world.</p>}
+    {quest ? <>
+      <p>{quest.stages.filter((stage) => stageStatus(stage, saved.data.reports) === 'Complete').length} of {quest.stages.length} trials complete.</p>
+      {quest.partial && !quest.limitations?.length && <p>This quest covers part of your code. Some operations need manual review.</p>}
+      {quest.limitations?.map((limitation) => <p key={limitation}>{limitation}</p>)}
+      <ol className="quest-stages">{quest.stages.map((stage) => {
+        const trial = getTrial(stage.trialId)!
+        const report = stageReport(stage, saved.data.reports)
+        const params = 'quest=' + quest.id + '&stage=' + stage.id
+        return <li key={stage.id} className={'report-section theme-' + trial.world}>
+          <img className="quest-world-art" src={`${import.meta.env.BASE_URL}assets/${worlds[trial.world].folder}/preview.png`} alt="" width={128} height={77} />
+          <h2>{trial.title}</h2><p>{worlds[trial.world].name} · {stageStatus(stage, saved.data.reports)}</p><p>{trial.description}</p>
+          <div className="button-row"><Link className="button button-primary" to={trialPath('play', trial.world, trial.id) + '?' + params}>{stage.runIds.length ? 'Restart trial' : 'Begin trial'}</Link>
+            {report && <Link className="button button-quiet" to={trialPath('results', trial.world, trial.id) + '?' + params + '&run=' + report.runId}>View session report</Link>}</div>
+        </li>
+      })}</ol>
+      <p>Leaving a trial lets you restart it later. This browser keeps up to 20 reports and 20 quests. Older history may become unavailable.</p>
+      <button className="button button-quiet" onClick={() => {
+        if (window.confirm('Delete this quest? Your learning reports will remain saved.')) {
+          if (deleteQuest(quest.id)) { setSaved(readProgress()); setSearch({}) }
+          else setMessage('Your browser could not delete this quest. Try again.')
+        }
+      }}>Delete quest</button> <Link to="/quests">All quests</Link>
+    </> : <>
+      {saved.data.quests.length > 0 && <section className="report-section"><h2>Your quests</h2><ul>{saved.data.quests.map((quest) =>
+        <li key={quest.id}><Link to={'/quests?quest=' + quest.id}>{quest.title}</Link> · {quest.stages.filter((stage) => stageStatus(stage, saved.data.reports) === 'Complete').length} of {quest.stages.length} trials complete</li>)}</ul></section>}
+      <section className="report-section"><h2>Create a quest</h2><p>Your code stays in this page while you review it. Only trial choices and progress are saved.</p>
+        <label htmlFor="quest-source">C++ code · up to 2 KiB</label>
+        <textarea id="quest-source" value={source} onChange={(event) => changedSource(event.target.value)} rows={8} spellCheck={false} />
+        <label className="quest-file">Or choose a .cpp file <input type="file" accept=".cpp" onChange={(event) => { void fileSelected(event.target.files?.[0]); event.target.value = '' }} /></label>
+        <div className="button-row"><button className="button button-primary" disabled={busy || !source.trim()} onClick={analyse}>Analyse code</button>
+          {busy && <button className="button button-quiet" onClick={() => { active.current?.abort(); setBusy(false); setMessage('Analysis cancelled.') }}>Cancel analysis</button>}
+          <button className="button button-quiet" onClick={() => changedSource('')}>Clear code</button></div>
+      </section>
+      {analysis && <section className="report-section"><h2>Choose your trials</h2>
+        {analysis.warnings.map((warning) => <p key={warning}>{warning}</p>)}
+        {analysis.allocations.map((entry) => <div className={`report-section theme-${getTrial(entry.trialId)!.world}`} key={entry.trialId}>
+          <label><input type="checkbox" checked={selected.includes(entry.trialId)} onChange={(event) => setSelected(event.target.checked ? [...selected, entry.trialId] : selected.filter((id) => id !== entry.trialId))} /> {getTrial(entry.trialId)?.title}</label>
+          <p>{worlds[getTrial(entry.trialId)!.world].name}</p><p>{entry.reason}</p>{entry.spans.map((span, index) => <details key={index}><summary>Source lines {span.startLine}–{span.endLine}</summary>
+            <pre>{source.split('\n').slice(span.startLine - 1, span.endLine).join('\n')}</pre></details>)}
+        </div>)}
+        {analysis.allocations.length > 0 && <button className="button button-primary" disabled={!selected.length} onClick={confirm}>Accept quest</button>}
+      </section>}
+    </>}
+    <p role="status">{message}</p><Link to="/topics">Choose a world</Link>
+  </main>
+}

@@ -24,7 +24,7 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
-**12 December 2026 — Personal Quests / Question-to-Trial v1 (approved scope; implementation pending).** §24.7 promotes browser-local C++ source analysis to the next milestone. Pasted code and local .cpp files only; identify concepts, preview a personalised set of existing trials, then run the same adaptive learning cycle. No exact simulation, arbitrary execution, LLM, OCR, PDF or new language implementation. Preserve stable pilot build and continue evaluation in parallel.
+**12 December 2026 — Personal Quests / Question-to-Trial v1 (implemented locally).** §24.7 promotes browser-local C++ source analysis to the next milestone. Pasted code and local .cpp files only; identify concepts, preview a personalised set of existing trials, then run the same adaptive learning cycle. No exact simulation, arbitrary execution, LLM, OCR, PDF or new language implementation. Preserve stable pilot build and continue evaluation in parallel.
 
 **12 December 2026 — Adventurer's Journal implemented locally.** Section 24.6 describes the RPG-style My Learning view. It uses existing art, trial metadata, the Feedback Registry and saved learning evidence. The [evaluation record](docs/EVALUATION.md#adventurers-journal) tracks E42 and the pending learner pilot. Section 24.7 reserves Personal Quests for future question-derived journeys.
 
@@ -1305,7 +1305,7 @@ The journal groups field notes under the three existing concept statuses and sho
 
 ### 24.7 Personal Quests / Question-to-Trial Engine v1 (next milestone)
 
-**Status:** Approved design; implementation pending. Goal: turn the learner's own C++ code into a short personalised itinerary of relevant existing trials, diagnose their reasoning through gameplay and independently check transfer. This is concept-based practice, not an automatic answer generator or arbitrary program simulator. Preserve the eight shipped trials, Adaptive Engine V2 (§23), Feedback Registry (§11.2a), journal (§24.6) and bounded semantics (§25). Keep the current public pilot version stable while developing on a separate branch. No requirement to ship unfinished quests.
+**Status:** Implemented locally. [Verification and limits](docs/EVALUATION.md#personal-quests--question-to-trial-v1). Goal: turn the learner's own C++ code into a short personalised itinerary of relevant existing trials, diagnose their reasoning through gameplay and independently check transfer. This is concept-based practice, not an automatic answer generator or arbitrary program simulator. Preserve the eight shipped trials, Adaptive Engine V2 (§23), Feedback Registry (§11.2a), journal (§24.6) and bounded semantics (§25). Keep the current public pilot version stable while developing on a separate branch. No requirement to ship unfinished quests.
 
 #### 24.7.1 Input and fidelity
 

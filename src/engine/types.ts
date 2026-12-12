@@ -8,6 +8,7 @@ export type SourceSpan = { startByte: number; endByte: number; startLine: number
 export type TrialRequest =
   | { kind: 'curated'; trialId: TrialId; seed: number }
   | { kind: 'question-derived'; trialId: TrialId; seed: number; sourceRef: string; sourceSpans: readonly SourceSpan[]
+    questId?: string; stageId?: string
     fidelity: 'concept-practice' | 'exact-supported'; validatedConfig?: LevelConfig }
 
 interface Base {

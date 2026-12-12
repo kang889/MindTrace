@@ -5,4 +5,5 @@ import tailwind from '@tailwindcss/vite'
 export default defineConfig({
   base: process.env.MINDTRACE_BASE || '/MindTrace/',
   plugins: [react(), tailwind()],
+  worker: { format: 'es' },
 })

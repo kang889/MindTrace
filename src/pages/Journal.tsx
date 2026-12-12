@@ -10,6 +10,7 @@ import { assessmentStatus, challengeProgress, conceptStatusLabels, summarizeLear
 import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import type { LearningReport } from '../learning/mastery'
 import { progressKey, readProgress } from '../storage/progress'
+import { stageStatus } from '../quests/metadata'
 
 const chapters = Object.values(worlds)
 const statusOrder = ['needs_practice', 'understanding_demonstrated', 'not_assessed'] as const
@@ -127,6 +128,9 @@ export default function Journal() {
       </div>
       <p>See what you did in your latest saved session for each trial, including any extra practice. This browser may not have older reports.</p>
     </header>
+    <section className="report-section"><h2>Personal Quests</h2>
+      <ul>{data.quests.map((quest) => <li key={quest.id}><Link to={`/quests?quest=${quest.id}`}>{quest.title}</Link> · {quest.stages.filter((stage) => stageStatus(stage, data.reports) === 'Complete').length} of {quest.stages.length} trials complete</li>)}</ul>
+      <Link className="button button-quiet" to="/quests">Open quest book / Create a quest</Link></section>
     {status !== 'ok' && <p className="topic-notice" role="status">{status === 'unavailable'
       ? 'Saved progress is unavailable in this browser.' : 'Some saved progress could not be read.'}</p>}
     <div className="journal-tabs" role="tablist" aria-label="Worlds">

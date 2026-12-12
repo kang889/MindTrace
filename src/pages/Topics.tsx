@@ -22,6 +22,7 @@ export default function Topics() {
           </Link>
         </div>
       </header>
+      <p><Link className="button button-quiet" to="/quests">Create a quest</Link> Practise from your C++ code.</p>
       {location.state?.unavailable && <p className="topic-notice" role="status">That world is unavailable. Choose one of the worlds below.</p>}
       {location.state?.noReport && <p className="topic-notice" role="status">There is no saved report for that world.</p>}
       {status === 'damaged' && <p className="topic-notice" role="status">Some saved MindTrace data could not be read.</p>}
