@@ -24,6 +24,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
+**12 December 2026 — Learning-Aware Audio (approved design; implementation pending).** §26 specifies optional instrumental world soundtracks, stable active-gameplay volume, quiet corrective feedback and silent independent assessments, plus short completion cues. Use one shared audio manager, licensed local assets, independent music/SFX settings and lifecycle tests. This is P1 polish, not a proven learning intervention; preserve the pilot and educational logic.
+
 **12 December 2026 — Personal Quests / Question-to-Trial v1 (implemented locally).** §24.7 promotes browser-local C++ source analysis to the next milestone. Pasted code and local .cpp files only; identify concepts, preview a personalised set of existing trials, then run the same adaptive learning cycle. No exact simulation, arbitrary execution, LLM, OCR, PDF or new language implementation. Preserve stable pilot build and continue evaluation in parallel.
 
 **12 December 2026 — Adventurer's Journal implemented locally.** Section 24.6 describes the RPG-style My Learning view. It uses existing art, trial metadata, the Feedback Registry and saved learning evidence. The [evaluation record](docs/EVALUATION.md#adventurers-journal) tracks E42 and the pending learner pilot. Section 24.7 reserves Personal Quests for future question-derived journeys.
@@ -118,7 +120,7 @@ The thematic tracks (diagnosis, explanation/exploration, support) are guidance r
 | P0 | Results | Evidence-based per-concept progress, unassisted transfer score, retry controls |
 | P0 | Deployment | Public static site and documented reproducible build |
 | P0 | Evaluation | Instrumentation/export, pilot protocol, real findings or explicit statement that pilot is incomplete |
-| P1 | Polish enhancements | Audio, subtle transitions, additional curated fixtures, accessibility refinements |
+| P1 | Polish enhancements | Learning-Aware Audio (§26), subtle transitions, additional curated fixtures, accessibility refinements |
 | P1 | Personal Quests / Question-to-Trial v1 | Local C++ parser, conservative concept matching, confirmed trial itinerary and quest-linked progress (§24.7); optional for minimum release |
 
 **Target release:** two polished worlds and core trials in §24. Pointers is optional later. **Minimum release:** Loops and Recursion polished with full diagnostic and transfer workflows; disclose omitted planned trials. If time is insufficient, hide Memory Vault from normal selection (or show a clearly marked unavailable preview with no play CTA) and disclose its status. Do not ship an empty, broken or shallow third world just to claim breadth. Never cut diagnosis, repair or independent assessment to add more topics.
@@ -840,7 +842,7 @@ Common UI tokens: page `#101821`, panel `#192530`, raised panel `#223240`, text 
 
 Maintain `docs/ASSET_MANIFEST.md`: local filename, original filename/path in source archive, author, source URL, licence, modifications, dimensions/frame layout, game use. Import only chosen floor/wall variants, one protagonist, common props, 2–3 theme props per world, optional short SFX/music. Do not assume the asset pack has specific file names or precisely the props needed; inspect it during setup. Convert/trim sprite sheets locally only when necessary; preserve original files/credits as needed. Use spritesheet frame definitions checked against actual dimensions; do not crop arbitrary frames without visual inspection. Set asset URLs with `import.meta.env.BASE_URL` or Vite import URLs, not hardcoded `/assets/...` paths on project Pages.
 
-Music defaults muted (browser autoplay restrictions and classroom use); enable only on user action. Audio toggle persists locally. Distinct short success/error SFX if included, with volume controls optional. Never use sound as the only feedback. Respect `prefers-reduced-motion`: remove screen shake, looping effects, long transitions. No flashing or heavy particle effects. Use static local textures rather than huge full-screen background images.
+Music defaults muted (browser autoplay restrictions and classroom use); enable only on user action. For the approved Learning-Aware Audio milestone, §26 supersedes the earlier single-toggle/optional-volume design with independent persisted music and SFX settings and learning-state-aware playback. Distinct gentle success/correction cues; no required audio. Never use sound as the only feedback. Respect `prefers-reduced-motion`: remove screen shake, looping effects, long transitions. No flashing or heavy particle effects. Use static local textures rather than huge full-screen background images.
 
 ## 14. Local persistence, privacy and export
 
@@ -944,6 +946,7 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 | Optional later — Loop depth | Break/continue and bounded nested loops | E41 if shipped |
 | 4E — Personal Quests (next milestone) | Concept-practice from pasted C++ or .cpp files; quest orchestration and journal integration | E43–E45, preserve existing regressions |
 | Later — Pointers and other input/language support | Separate optional milestones; no core release dependency | P fixtures/E10 or separately approved gates |
+| 5A — Learning-Aware Audio | Approved P1 audio polish (§26); local licensed music/SFX, shared playback, silent assessments | Audio gates A01–A05; existing regression suite |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
 | 6 — Release | Freeze features, test production URL, public repo/README, evidence doc, video, submission write-up | Release checklist complete |
 
@@ -1551,3 +1554,76 @@ Order: A shared invocation/continuation contract and basic regression; B advance
 Run regression and trusted C++ checks at each increment, then complete browser flows with wrong decision and confirmation, repair, targeted practice, replay, assessment and reload. Keep production build working. Existing remote deployment failure is outside this milestone by explicit user decision; do not claim deployment fixed or latest version public. Release/pilot requirements still apply. If branching or any trial cannot pass in time, retain earlier validated trials and omit incomplete ones with disclosure. Protect pilot time.
 
 **Scope boundary:** §25 retains the existing V2 contracts, worlds, assets and report format. Question-to-Trial retains its typed request and validation boundary. Learner uploads and remote release are outside this milestone.
+
+---
+
+## 26. Learning-Aware Audio — approved P1 polish milestone
+
+**Status:** Approved design, implementation pending. Objective: improve the RPG's atmosphere and meaningful feedback while avoiding unnecessary auditory load during C++ reasoning. This is optional game polish; do not delay educational evaluation or change existing learning mechanics to accommodate audio. Preserve all eight trials, both worlds, Personal Quests, Adaptive Engine V2, Feedback Registry, keyboard accessibility and independent assessment.
+
+### 26.1 Research and educational rationale
+
+- [Cheah et al., Background Music and Cognitive Task Performance: A Systematic Review of Task, Music, and Population Impact](https://doi.org/10.1177/20592043221134392): evidence varies by task, music and listener; lyrics and demanding cognitive tasks warrant particular caution. The review covers 95 articles and 154 experiments. Prefer instrumental, low-distraction music, and preserve silence.
+- [Kiss & Linnell (2021), The effect of preferred background music on task-focus in sustained attention](https://doi.org/10.1007/s00426-020-01400-6): 40 students performing a low-demand attention task reported less mind-wandering with preferred music; overall reaction time did not significantly improve. Self-selected music on a vigilance task is not evidence that our selected tracks improve C++ performance. The study data are available from the corresponding author on reasonable request, not a presumed downloadable open dataset.
+- [Should We Turn off the Music? Music with Lyrics Interferes with Cognitive Tasks (2023)](https://pmc.ncbi.nlm.nih.gov/articles/PMC10162369/): supports avoiding lyrics and not assuming instrumental music provides cognitive benefits.
+- [Natural sound exposure meta-analysis](https://pubmed.ncbi.nlm.nih.gov/38373459/): additional reference for environmental ambience; verify the population, outcomes and limitations before making claims.
+
+Use these sources as design rationale, not evidence of MindTrace efficacy. Neither the individual soundtracks nor the proposed volume settings are scientifically established concentration enhancers. No claims about ADHD treatment, guaranteed focus, optimal frequency/BPM, binaural beats or improved grades. No model, training data or external inference service required. Use the research articles' actual data availability statements and permitted supplementary material; never invent or scrape a dataset. Record actual references, licensing and evaluation in docs/LEARNING_REFERENCES.md and docs/EVALUATION.md.
+
+### 26.2 Soundtrack selection and asset references
+
+Shortlist the following previously proposed assets. Check the original creator's page and licence for each exact downloaded file before incorporating it; OpenGameArt direct access was restricted during this specification update. CC0 is the intended licence for the shortlisted tracks, not a substitute for verification. Listen to the entire track, check absence of vocals/sudden transients, loop boundaries, dynamic consistency and suitability for reading code. If a candidate fails licence/access/quality review, use a verified CC0 alternative of the same character or silence; document the decision, not an invented asset.
+
+| Location | First-choice candidate | Source and intended character |
+|---|---|---|
+| Main menu / world selection | Yoiyami Core Theme – Deep Blue Ambient Piano | https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano — soft atmospheric piano |
+| Loopwood Forest | A Dreamy Forest (Sen) | https://opengameart.org/content/a-dreamy-forest — calm forest fantasy |
+| Recursive Depths | Exploration Theme (Cleyton Kauffman) | https://opengameart.org/content/exploration-theme — restrained mysterious exploration music |
+| Optional fallback, forest | Forest Ambience (TinyWorlds) | https://opengameart.org/content/forest-ambience — environmental ambience |
+| Optional fallback, dungeon | Loopable Dungeon Ambience | https://opengameart.org/content/loopable-dungeon-ambience — restrained environmental ambience |
+
+Select sound effects from [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), [Kenney RPG Audio](https://kenney.nl/assets/rpg-audio), and [Kenney Music Jingles](https://kenney.nl/assets/music-jingles), verifying licence and exact source filenames. Reuse existing step.wav and retry.wav if they pass listening and provenance review. Select one soft menu/interaction cue, one positive committed-decision cue, one gentle corrective cue, one short trial victory jingle and one quest achievement jingle. Avoid constant footsteps, harsh failure buzzers, layered fanfares or audio that reveals answers. Prefer roughly 1–3 second completion jingles as a starting design constraint; audition rather than assuming duration or asset names.
+
+Store only selected compressed, locally hosted files under public/assets/audio/ (music and sfx subdirectories if useful). Use Ogg/MP3 or other browser-tested supported encodings; preserve seamless loops and check codec compatibility, actual transfer size and loudness. The raw piano WAV is large; do not ship it uncompressed. Record exact author, original filename, source URL, licence evidence, conversion/trim, duration, size, local path and intended use in docs/ASSET_MANIFEST.md. Do not use copyrighted commercial RPG music or remote streaming. Keep §15.3 performance budgets; lazy-load music so silent users need not download tracks.
+
+### 26.3 Approved playback behaviour
+
+Music is opt-in and muted initially. The percentages below are initial linear playback gain targets at full user music preference (not sound-pressure levels or validated optimal listening volumes). User volume scales the targets downward. Zero means silent. Both world soundtracks share the same gain policy.
+
+| Actual MindTrace state | Music behaviour |
+|---|---|
+| Main menu / world and trial selection | Menu soundtrack at 25% |
+| Loopwood Forest active gameplay | Forest soundtrack at 15% |
+| Recursive Depths active gameplay | Dungeon soundtrack at 15% |
+| Misconception confirmation/explanation/repair | Gradually fade current music to silence |
+| Independent transfer assessment | Completely silent: music AND SFX, including no answer-dependent cues |
+| Trial or quest completion | Brief one-shot victory/achievement jingle, subject to SFX preference; no overlapping background track |
+
+**No separate exploration versus code-tracing state:** movement, reading C++ and committing decisions occur together. Keep music steady throughout an active room (orientation, discovery/practice and retry as applicable), regardless of movement, hover, highlighted line or individual correct actions. Only transition on meaningful route/learning phase changes. Return to the same world music smoothly on resuming active gameplay, without restarting on every render or step.
+
+Additional lifecycle defaults: menu track also applies to quest creator/journal outside active gameplay when opted in; keep pause/help/leave dialogs and interim learning checkpoints quiet, resume appropriate track only when gameplay actually resumes. Results remain quiet apart from the eligible one-shot completion event. Use a short smooth fade (initial 300–500 ms, verify by listening), but ensure assessment audio stops immediately at entry even if a fade was running. An incorrect committed decision may trigger one gentle corrective cue on entry to feedback, then silence for reading/answering the explanation; do not repeatedly cue confirmation answers. Trial jingle only after the actual valid completed independent assessment, regardless of score; no mastery implication. Quest jingle only after actual linked quest completion; on the final quest stage prefer the quest cue rather than playing both jingles. No celebration on reload, history navigation, incomplete assessments, abandoned trials or mere re-render. Preserve text/visual feedback and accessibility, regardless of mute state.
+
+### 26.4 Technical implementation
+
+Inspect current src/app/App.tsx, src/pages/Play.tsx, src/pages/Transfer.tsx, src/pages/Results.tsx, src/session/controller.ts, quest progression, src/game/config.ts, src/storage/preferences.ts and src/storage/progress.ts first. Current inspected Play implementation creates HTML Audio per lastAction; Phaser has audio.noAudio enabled. Replace fragmented playback with one lifecycle-aware app-level audio manager, not a competing Phaser audio system.
+
+- Preferred library: [Howler.js](https://github.com/goldfire/howler.js), MIT, [official API and usage](https://github.com/goldfire/howler.js#documentation). Inspect pinned source/API for Howl, play/pause/stop, loop, volume, fade, unload, loaderror/playerror and unlock handling; verify current compatible release and licence before installing. Use a typed adapter and appropriate pinned types if needed. Browser audio fallback is acceptable if justified and equivalent; do not add multiple competing libraries.
+- Separate pure state-to-audio policy from playback and UI. Derive scene and phase from actual router/session/quest state, not key presses, DOM guessing or a new semantic engine. Centralise BGM and SFX channels, keep at most one audible BGM track, cancel stale fades/loads and prevent overlapping effects or duplicate completion events. Use stable event identity (run/stage/action/quest as appropriate) and existing completion evidence.
+- Provide clearly labelled independent Music and Sound effects controls, adjustable volume, keyboard-accessible controls with visible state and immediate mute. Persist bounded validated preferences locally; migrate existing sound boolean to SFX enabled/disabled without unexpectedly enabling music. Respect stored mute, classroom usage and browser autoplay requirements. Begin playback only after explicit user activation; handle rejected/unavailable playback gracefully and never block gameplay.
+- Pause/cancel pending audio on hidden tab/window blur as appropriate, navigation, teardown and errors; resume only if visible, permitted and appropriate to current state. Never resume stale world music during assessment. Clean up listeners, sounds and asynchronous tasks; React StrictMode and rapid navigation must not multiply playback.
+- Use Vite BASE_URL or resolved import URLs; test production GitHub Pages subpath and root-base builds. No backend, paid API or external runtime dependency. Keep reduced-motion and keyboard fixes intact; no audio-only instruction or feedback.
+
+### 26.5 Validation, evaluation and release gates
+
+Implement in order: (1) verify/audition and document exact assets, (2) central audio policy/manager and preference migration, (3) route/learning-state integration and accessible controls, (4) browser and listening tests, (5) optional separate audio evaluation. Develop on a feature branch and preserve the stable pilot until tests pass. Do not merge/deploy automatically or broaden scope to other worlds/languages.
+
+| Gate | Required verification |
+|---|---|
+| A01 — Asset provenance and quality | Exact audio licence, creator, source and conversion documented; actual files auditioned for vocals, level, abrupt effects, clipping and loop seams. Verify local compressed production asset URLs and transfer sizes. Unavailable/failed asset falls back gracefully to silence or documented licensed alternative. |
+| A02 — Playback policy | Unit-test menu 25%, both worlds 15%, no transitions on movement/code tracing, feedback fade and retry resume, silence in independent assessment, pause/checkpoint policy, route changes and settings scaling. Test completion event identity, no premature or duplicate cues and no stacked trial/quest jingles. |
+| A03 — Controls and lifecycle | Browser-test initial silence, explicit activation, independent music/SFX toggles and volumes, persistence/migration, denied autoplay, missing assets, hidden-tab/pause/resume, rapid transitions, StrictMode/teardown and root/subpath builds. No overlapping audio, no stale resume; no manual focus requirement or keyboard regression. |
+| A04 — Learning integrity | Test both worlds and Personal Quests, feedback and replay, checkpoints and independent assessment (all audio silent, no answer cue), completed/incomplete/abandoned/history routes. Existing educational decisions, assessment and reporting unchanged. Run lint, typecheck, unit/integration tests, production build and full browser suite; record actual results and manual listening checks. |
+| A05 — Evidence and limitations | Keep main educational pilot audio condition fixed (prefer silence), record condition. Optional separate consented, counterbalanced music-on vs silence comparison with equivalent unseen tasks, identical SFX condition, record prior experience, accuracy, completion time, perceived focus/distraction/enjoyment; report actual N and paired outcomes and limitations. No causal/ADHD-specific claims from small uncontrolled samples or subjective preference alone. No fabricated data; if no audio study occurs, label benefits unvalidated. |
+
+Record implementation status, actual test outcomes, licence manifest, unresolved audio issues and pilot status in docs/EVALUATION.md. Audio may be scope-cut if it threatens release stability, accessibility or the educational pilot. Judges should be able to complete the entire product silently. Pitch language: evidence-informed optional audio designed to balance immersion and cognitive demands, not scientifically proven to improve programming comprehension.
+
