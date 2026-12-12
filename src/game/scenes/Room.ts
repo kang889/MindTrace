@@ -23,6 +23,7 @@ export class RoomScene extends Phaser.Scene {
   private held?: Direction
   private moving = false
   private nextMoveAt = 0
+  private queuedMove?: Direction
   private interactOnArrival = false
   private target?: RoomObject
   private view: WorldView
@@ -55,7 +56,7 @@ export class RoomScene extends Phaser.Scene {
   }
 
   update() {
-    if (this.held) this.move(this.held)
+    if (this.held && !this.moving && performance.now() >= this.nextMoveAt) this.move(this.held)
   }
 
   hold(direction?: Direction) {
@@ -64,6 +65,7 @@ export class RoomScene extends Phaser.Scene {
 
   clearInput() {
     this.hold()
+    this.queuedMove = undefined
     this.interactOnArrival = false
   }
 
@@ -80,15 +82,16 @@ export class RoomScene extends Phaser.Scene {
 
     const target = previous.room.objects.find((object) => object.id === view.action?.choiceId)
     const changedFrame = previous.frameId && view.frameId && previous.frameId !== view.frameId
-    const restart = previous.runId !== view.runId
+    const restart = previous.runId !== view.runId || previous.variantId !== view.variantId
     const roomChanged = previous.room !== view.room
     if (restart || changedFrame || !canWalk(this.position, view.room.blocked, view.room.objects)) {
       this.stopMotion()
       const landing = point(12, 8)
-      this.position = changedFrame && canWalk(landing, view.room.blocked, view.room.objects) ? landing : view.room.spawn
+      this.position = !restart && changedFrame && canWalk(landing, view.room.blocked, view.room.objects) ? landing : view.room.spawn
       this.placePlayer()
     }
     if (roomChanged || restart) this.drawObjects()
+    else if (previous.previewChoiceId !== view.previewChoiceId) this.updateTarget()
     if (view.action && view.action !== previous.action && target) this.pulse(target, view.action.correct)
   }
 
@@ -126,14 +129,19 @@ export class RoomScene extends Phaser.Scene {
     this.markers?.clear()
     for (const object of this.view.room.objects) {
       const selected = object === target
+      const preview = object.id === this.view.previewChoiceId
       this.markers?.fillStyle(0x161b24, 0.9).fillRect(object.x * 16 - 1, object.y * 16 - 1, 18, 18)
-      this.markers?.lineStyle(1, selected ? 0xf2d58a : 0xd2c7b2, selected ? 1 : 0.73)
+      this.markers?.lineStyle(preview ? 2 : 1, preview ? 0x8ed5ac : selected ? 0xf2d58a : 0xd2c7b2, preview || selected ? 1 : 0.73)
         .strokeRect(object.x * 16 - 1, object.y * 16 - 1, 18, 18)
     }
   }
 
   move(direction: Direction) {
-    if (!this.player || !this.shadow || this.moving || this.view.blocked || this.time.now < this.nextMoveAt) return
+    if (!this.player || !this.shadow || this.view.blocked) return
+    if (this.moving) {
+      this.queuedMove = direction
+      return
+    }
     this.facing = direction
     const next = offset(this.position, directions[direction])
     if (!canWalk(next, this.view.room.blocked, this.view.room.objects)) {
@@ -146,7 +154,7 @@ export class RoomScene extends Phaser.Scene {
     if (reducedMotion()) {
       this.placePlayer()
       this.updateTarget()
-      this.nextMoveAt = this.time.now + 105
+      this.nextMoveAt = performance.now() + 105
       return
     }
     this.moving = true
@@ -164,6 +172,10 @@ export class RoomScene extends Phaser.Scene {
         if (this.interactOnArrival) {
           this.interactOnArrival = false
           this.interact()
+        } else if (this.queuedMove) {
+          const queued = this.queuedMove
+          this.queuedMove = undefined
+          this.move(queued)
         }
       },
     })
@@ -173,6 +185,7 @@ export class RoomScene extends Phaser.Scene {
     if (this.view.blocked || !this.player) return
     if (this.moving) {
       this.interactOnArrival = true
+      this.queuedMove = undefined
       this.hold()
       return
     }

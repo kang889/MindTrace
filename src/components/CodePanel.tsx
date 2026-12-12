@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import type { SemanticState } from '../engine/types'
 
 function highlight(line: string) {
@@ -9,9 +10,10 @@ function highlight(line: string) {
 }
 
 export function CodePanel({ code, activeLine, phase }: { code: readonly string[]; activeLine?: number; phase?: string }) {
+  const heading = useId()
   return (
-    <section className="panel code-panel" aria-labelledby="code-heading">
-      <header className="panel-heading"><h2 id="code-heading">Program</h2><span className="code-language">C++</span></header>
+    <section className="panel code-panel" aria-labelledby={heading}>
+      <header className="panel-heading"><h2 id={heading}>Program</h2><span className="code-language">C++</span></header>
       <pre className="program" aria-label="C++ program"><code>
         {code.map((line, index) => (
           <span className="code-line" aria-current={activeLine === index + 1 ? 'step' : undefined} key={index}>

@@ -34,3 +34,7 @@ Use Ninja Adventure art by Pixel-Boy and AAA. Every logical tile and character f
 ## Interaction
 
 Start at an unscored sign. Move one tile at a time with arrows or WASD, then use E or Space beside a named prop. On-screen direction buttons and named action buttons provide equivalent controls. Clicking a distant object gives a proximity prompt. Choice objects use equal visual emphasis. Accepted steps briefly mark the object and update the code and state together. An incorrect commit pauses the room for a short reasoning check and a concrete preview. Retry moves focus back to the room at the same step. Pause, Help and Restart use accessible dialogs. Reduced motion uses immediate grid and prop transitions.
+
+The repair panel places the reasoning verdict above the explanation. The preview pairs the operation with labelled values or frames and marks the matching room prop without advancing the trace.
+
+The entry completion panel identifies the skill practised in Challenge 2 and keeps the room in view. The transfer check uses a plain code panel and a single keyboard-operable radio group. It shows question progress and holds all grading feedback for the report. The report leads with the assessment score and a short session summary. Each concept has one text status in a compact list. Earlier mistakes, verified repairs and remaining difficulties appear under the relevant concept, with wording that distinguishes history from the current result. Gameplay counts and expandable answer review follow, then the session actions.

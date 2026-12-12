@@ -132,7 +132,7 @@ export default function GameHost({ ref, folder, view, bridge, onPause, onNearby 
           const below = object.y >= 7
           const labelY = object.y * 16 + (below ? 18 : -4)
           return <span key={object.id}
-            className={`prop-label${below ? ' prop-label-below' : ''}${target?.id === object.id ? ' prop-label-near' : ''}`}
+            className={`prop-label${below ? ' prop-label-below' : ''}${view.previewChoiceId === object.id ? ' prop-label-preview' : target?.id === object.id ? ' prop-label-near' : ''}`}
             style={{ left: `${center(object.x) / width * 100}%`, top: `${labelY / height * 100}%` }}>
             {object.label}
           </span>

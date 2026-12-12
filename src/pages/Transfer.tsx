@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useBlocker, useNavigate } from 'react-router-dom'
+import { useJourney } from '../app/Journey'
+import { CodePanel } from '../components/CodePanel'
+import { Dialog } from '../components/Dialog'
+import { worlds } from '../content/worlds'
+import { questionAt } from '../learning/assessment'
+
+export default function Transfer() {
+  const { session, dispatch, abandon } = useJourney()
+  const navigate = useNavigate()
+  const topic = session.program.config.topic
+  const assessment = session.assessment
+  const index = assessment?.answers.length ?? 0
+  const question = assessment && questionAt(topic, session.seed, assessment.form, index)
+  const [selection, select] = useState<{ item: string; choice: number }>()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    session.phase === 'transfer' && currentLocation.pathname !== nextLocation.pathname)
+  useEffect(() => {
+    if (session.phase === 'results') void navigate(`/results/${topic}`, { replace: true })
+  }, [session.phase, navigate, topic])
+  useEffect(() => { heading.current?.focus({ preventScroll: index === 0 }) }, [index])
+
+  if (session.phase === 'results') return <main className="content-width unavailable" role="status">Opening learning report…</main>
+  if (session.phase !== 'transfer' || !question) return <Navigate to={`/play/${topic}`} replace />
+  const choice = selection?.item === question.id ? selection.choice : undefined
+
+  return <main className={`study study-transfer content-width theme-${topic}`}>
+    <header className="study-header">
+      <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
+      <h1 ref={heading} tabIndex={-1}>Transfer check <span className="study-counter">{index + 1} of 3</span></h1>
+      <p>{worlds[topic].name} · {assessment?.repeatedPool ? 'Practice assessment, previously seen question pool' : 'Three new C++ questions'}</p>
+    </header>
+    <div className="question-layout">
+      <CodePanel code={question.code} />
+      <form className="question-form" onSubmit={(event) => {
+        event.preventDefault()
+        if (choice !== undefined) dispatch({ type: 'submit-transfer', itemId: question.id, choice })
+      }}>
+        <fieldset key={question.id}>
+          <legend>{question.prompt}</legend>
+          {question.choices.map((answer) => <label className="answer-choice" key={answer.id}>
+            <input type="radio" name={question.id} required checked={choice === answer.id}
+              onChange={() => select({ item: question.id, choice: answer.id })} />
+            <span>{answer.label}</span>
+          </label>)}
+        </fieldset>
+        <button type="submit" className="button-primary" disabled={choice === undefined}>
+          {index === 2 ? 'Submit and view report' : 'Submit and continue'}
+        </button>
+      </form>
+    </div>
+    {blocker.state === 'blocked' && <Dialog title="Leave the transfer check?" close={() => blocker.reset()}>
+      <p>This attempt will be saved as incomplete. Answer review is available after all three questions.</p>
+      <div className="button-row"><button type="button" className="button-primary" onClick={() => blocker.reset()}>Keep going</button>
+        <button type="button" onClick={() => { abandon('left'); blocker.proceed() }}>Leave check</button></div>
+    </Dialog>}
+  </main>
+}

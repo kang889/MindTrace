@@ -1,0 +1,71 @@
+import type { Choice, Decision, Skill, Step, Topic } from '../engine/types'
+
+export const skillNames: Record<Skill, string> = {
+  L_BOUND: 'Loop boundaries', L_STOP: 'Loop termination', L_UPDATE: 'Counter updates', L_ACCUM: 'Accumulation',
+  R_BASE: 'Base cases', R_CALL: 'Child arguments', R_RETURN: 'Return expressions', R_LIFO: 'Return order',
+}
+
+export const topicSkills: Record<Topic, readonly Skill[]> = {
+  loops: ['L_BOUND', 'L_STOP', 'L_UPDATE', 'L_ACCUM'],
+  recursion: ['R_BASE', 'R_CALL', 'R_RETURN', 'R_LIFO'],
+}
+
+export const misconceptionNames: Record<string, string> = {
+  'L_BOUND.INCLUSIVE_AS_EXCLUSIVE': 'Equality at an inclusive boundary',
+  'L_BOUND.EXCLUSIVE_AS_INCLUSIVE': 'Equality at an exclusive boundary',
+  'L_STOP.BODY_AFTER_FALSE': 'Stopping on a false condition',
+  'L_UPDATE.ASSUME_UNIT': 'Updates with a non-unit step',
+  'L_UPDATE.UNCHANGED': 'Applying the counter update',
+  'L_ACCUM.OVERWRITE': 'Keeping the previous sum',
+  'R_BASE.EARLY_STOP': 'Checking the base condition before returning',
+  'R_BASE.MISSED': 'Choosing the base case',
+  'R_CALL.UNCHANGED_ARG': 'Changing the child argument',
+  'R_CALL.INCREASED_ARG': 'Moving the child argument towards the base',
+  'R_RETURN.IGNORE_CHILD': 'Using the child’s return',
+  'R_RETURN.IGNORE_LOCAL': 'Using the caller’s local argument',
+  'R_LIFO.SKIP_CALLER': 'Returning to the immediate caller',
+}
+
+interface Rule {
+  tag: string
+  skill: Skill
+  targetFamily: string
+  feedbackKey: string
+  prompt: (step: Step) => Decision['check']
+  matches: (step: Step, choice: Choice) => boolean
+  isDiscriminatingOpportunity: (step: Step) => boolean
+  supports: (answer: number, optionCount: number) => boolean
+}
+
+function rule(tag: string, skill: Skill, targetFamily: string, context: (step: Step) => boolean,
+  supports: Rule['supports'] = () => true): Rule {
+  function isDiscriminatingOpportunity(step: Step) {
+    return step.decision.skill === skill && context(step) && step.decision.options
+      .some((option) => option.id !== step.decision.expectedChoiceId && option.mistakeTag === tag)
+  }
+  return {
+    tag, skill, targetFamily, feedbackKey: tag, prompt: ({ decision }) => decision.check, supports, isDiscriminatingOpportunity,
+    matches: (step, choice) => choice.mistakeTag === tag && choice.id !== step.decision.expectedChoiceId
+      && isDiscriminatingOpportunity(step),
+  }
+}
+
+const rules = [
+  rule('L_BOUND.INCLUSIVE_AS_EXCLUSIVE', 'L_BOUND', 'L-BOUND-REPAIR', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'body'),
+  rule('L_BOUND.EXCLUSIVE_AS_INCLUSIVE', 'L_BOUND', 'L-EXCLUSIVE', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),
+  rule('L_STOP.BODY_AFTER_FALSE', 'L_STOP', 'L-BOUND-REPAIR', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),
+  rule('L_UPDATE.ASSUME_UNIT', 'L_UPDATE', 'L-STEP2', ({ state, next }) => state.topic === 'loops' && state.phase === 'UPDATE'
+    && next.topic === 'loops' && next.i - state.i > 1, (answer) => answer === 1),
+  rule('L_UPDATE.UNCHANGED', 'L_UPDATE', 'L-ENTRY', ({ state }) => state.phase === 'UPDATE', (answer, count) => answer === count - 1),
+  rule('L_ACCUM.OVERWRITE', 'L_ACCUM', 'L-ACCUM', ({ state }) => state.topic === 'loops' && state.phase === 'BODY' && state.sum !== 0),
+  rule('R_BASE.MISSED', 'R_BASE', 'R-SIMILAR', ({ state }) => state.phase === 'ENTER'),
+  rule('R_CALL.UNCHANGED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 1),
+  rule('R_CALL.INCREASED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 2),
+  rule('R_RETURN.IGNORE_CHILD', 'R_RETURN', 'R-RETURN2', ({ state }) => state.topic === 'recursion'
+    && state.phase === 'COMBINE' && state.token !== 0, (answer) => answer === 1),
+  rule('R_RETURN.IGNORE_LOCAL', 'R_RETURN', 'R-RETURN2', ({ state }) => state.phase === 'COMBINE', (answer) => answer === 2),
+  rule('R_LIFO.SKIP_CALLER', 'R_LIFO', 'R-SIMILAR', ({ state }) => state.topic === 'recursion'
+    && state.phase === 'RECEIVER' && state.frames.length >= 3),
+]
+
+export const misconceptionRules: ReadonlyMap<string, Rule> = new Map(rules.map((entry) => [entry.tag, entry]))

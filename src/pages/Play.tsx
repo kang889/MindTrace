@@ -1,16 +1,17 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { Link, useBlocker } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useBlocker, useNavigate } from 'react-router-dom'
+import { useJourney } from '../app/Journey'
 import { CodePanel, StateInspector } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
 import { FeedbackPanel } from '../components/FeedbackPanel'
 import { roomFor } from '../content/maps'
 import type { RoomObject } from '../content/maps'
 import { worlds } from '../content/worlds'
-import type { Topic } from '../engine/types'
 import GameHost from '../game/GameHost'
 import type { GameControls, WorldInteraction } from '../game/bridge'
 import type { Direction } from '../game/world/grid'
-import { createSession, getStep, reduceSession } from '../session/controller'
+import { skillNames } from '../learning/misconceptions'
+import { getStep } from '../session/controller'
 import { readSound, saveSound } from '../storage/preferences'
 
 const movement: { direction: Direction; symbol: string }[] = [
@@ -22,10 +23,10 @@ const phaseLabels = {
   ENTER: 'Check the base case', CALL: 'Create a child frame', BASE: 'Read the base return',
   RECEIVER: 'Resume the caller', COMBINE: 'Evaluate the return expression', DONE: 'Execution complete',
 }
-const newRunId = () => globalThis.crypto?.randomUUID?.() ?? String(performance.now())
-
-export default function Play({ topic }: { topic: Topic }) {
-  const [session, dispatch] = useReducer(reduceSession, topic, (value) => createSession(value, newRunId()))
+export default function Play() {
+  const { session, dispatch, restart: newRun, abandon } = useJourney()
+  const navigate = useNavigate()
+  const topic = session.program.config.topic
   const [dialog, setDialog] = useState<'pause' | 'help' | 'restart'>()
   const [sound, setSound] = useState(readSound)
   const [nearby, setNearby] = useState<RoomObject>()
@@ -44,10 +45,17 @@ export default function Play({ topic }: { topic: Topic }) {
   const emptyRoom = useMemo(() => ({ ...roomFor(topic), objects: [] }), [topic])
   const activeRoom = useMemo(() => choices ? roomFor(topic, choices) : orientRoom, [choices, orientRoom, topic])
   const state = completed ? step.next : step.state
+  const leavingForTransfer = session.phase === 'transfer' || session.phase === 'results'
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
-    !orienting && !completed && currentLocation.pathname !== nextLocation.pathname)
+    !orienting && !leavingForTransfer && currentLocation.pathname !== nextLocation.pathname)
   const paused = !!dialog || blocker.state === 'blocked'
   const audio = useRef<HTMLAudioElement | null>(null)
+
+  useEffect(() => {
+    if (session.phase === 'transfer' || session.phase === 'results') {
+      void navigate(`/${session.phase}/${topic}`, { replace: true })
+    }
+  }, [session.phase, navigate, topic])
 
   useEffect(() => {
     document.title = `${world.name} · MindTrace`
@@ -98,17 +106,11 @@ export default function Play({ topic }: { topic: Topic }) {
 
   function retry(guide = false) {
     pendingFocus.current = 'map'
-    dispatch({ type: 'retry' })
-    if (guide) {
-      dispatch({ type: 'commit', intent: {
-        runId: session.runId, revision: session.revision + 1, choiceId: step.decision.expectedChoiceId,
-        source: 'accessible-control', decisionId: step.decision.id, variantId: session.program.config.variantId,
-      } })
-    }
+    dispatch({ type: guide ? 'guide' : 'retry' })
   }
 
   function restart() {
-    dispatch({ type: 'restart', runId: newRunId() })
+    newRun()
     setMessage('')
     setDialog(undefined)
     requestAnimationFrame(() => controls.current?.focus())
@@ -119,8 +121,14 @@ export default function Play({ topic }: { topic: Topic }) {
     setSound(!sound)
   }
 
-  const objective = orienting ? 'Read the sign to begin.' : completed ? 'Challenge complete' : step.decision.prompt
+  const objective = orienting ? 'Read the sign to begin.' : completed ? 'Trace complete' : step.decision.prompt
   const completionLabel = state.topic === 'loops' ? 'Final sum' : 'Final return'
+  const nextSkill = session.next?.target?.skill
+  const practiceMessage = session.next
+    ? (nextSkill ? `Challenge 2 gives you another way to practise ${skillNames[nextSkill].toLowerCase()}.`
+      : 'Challenge 2 uses the same rules with a fresh trace.')
+    : 'A fresh practice challenge is unavailable. You can still take the transfer check.'
+  if (leavingForTransfer) return <main className="content-width unavailable" role="status">Opening transfer check…</main>
 
   return (
     <main className={`play content-width theme-${topic}${orienting ? ' play-orient' : ''}${feedback ? ' play-feedback' : ''}`} onKeyDown={(event) => {
@@ -139,7 +147,8 @@ export default function Play({ topic }: { topic: Topic }) {
         <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} width={32} height={32} alt="" />
         <div><h2 id="objective-title">{objective}</h2>{orienting && <p>{world.objective}</p>}</div>
         <p className="objective-progress">
-          {orienting ? 'Orientation' : completed ? 'All steps complete' : `Step ${session.index + 1} of ${session.program.steps.length}`}
+          <span>{orienting ? 'Orientation' : completed ? 'Challenge 1 of 2' : `Step ${session.index + 1} of ${session.program.steps.length}`}</span>
+          {!orienting && !completed && <span className="challenge-count">Challenge {session.rooms.length + 1} of 2</span>}
         </p>
       </section>
       <div className="play-grid">
@@ -150,8 +159,9 @@ export default function Play({ topic }: { topic: Topic }) {
           </div>
           <div inert={feedback} className="map-content">
             <GameHost ref={controls} folder={world.folder} view={{
-              runId: session.runId, revision: session.revision,
+              runId: session.runId, variantId: session.program.config.variantId, revision: session.revision,
               room: completed ? emptyRoom : activeRoom, blocked: paused || feedback || completed,
+              previewChoiceId: session.phase === 'repair' ? step.decision.expectedChoiceId : undefined,
               action: session.lastAction, frameId: state.topic === 'recursion' ? state.frames.at(-1)?.frameId : undefined,
             }} bridge={{ commit: clickWorld, message: setMessage }} onPause={() => setDialog('pause')} onNearby={setNearby} />
           </div>
@@ -173,15 +183,21 @@ export default function Play({ topic }: { topic: Topic }) {
           <StateInspector state={state} />
         </aside>
         <div className="interaction">
-          {feedback ? <FeedbackPanel session={session} decision={step.decision} onConfirm={(answer) => dispatch({ type: 'confirm', answer })}
+          {feedback ? <FeedbackPanel key={step.decision.id} session={session} step={step} onConfirm={(answer) => dispatch({ type: 'confirm', answer })}
             onRetry={() => retry()} onGuide={() => retry(true)} /> : completed ? (
             <section className="completion panel" aria-labelledby="complete-heading">
               <div>
-                <h2 id="complete-heading" ref={completeHeading} tabIndex={-1}>{world.name} complete</h2>
+                <h2 id="complete-heading" ref={completeHeading} tabIndex={-1}>Entry challenge complete</h2>
                 <p>{completionLabel} <strong>{session.program.result}</strong></p>
+                <p>{session.next?.repeated ? 'Challenge 2 revisits a trace you saw in a previous run.' : practiceMessage}</p>
               </div>
-              <div className="button-row"><Link className="button button-primary" to="/topics">Choose a world</Link>
-                <button type="button" onClick={() => setDialog('restart')}>Play again</button></div>
+              <div className="button-row">
+                {session.next ? <button type="button" className="button-primary" onClick={() => {
+                  pendingFocus.current = 'map'
+                  setMessage('')
+                  dispatch({ type: 'next-room' })
+                }}>Start practice</button> : <button type="button" className="button-primary" onClick={() => dispatch({ type: 'start-transfer' })}>Transfer check</button>}
+              </div>
             </section>
           ) : (
             <section className="panel action-panel" aria-label="Room controls">
@@ -203,7 +219,7 @@ export default function Play({ topic }: { topic: Topic }) {
       {blocker.state === 'blocked' && <Dialog title="Leave this world?" close={() => blocker.reset()}>
         <p>Your current challenge will start from the beginning next time.</p>
         <div className="button-row"><button type="button" className="button-primary" onClick={() => blocker.reset()}>Keep playing</button>
-          <button type="button" onClick={() => blocker.proceed()}>Leave world</button></div>
+          <button type="button" onClick={() => { abandon('left'); blocker.proceed() }}>Leave world</button></div>
       </Dialog>}
       {dialog && blocker.state !== 'blocked' && <Dialog title={dialog === 'pause' ? 'Game paused' : dialog === 'help' ? 'How to play' : 'Restart this challenge?'} close={() => setDialog(undefined)}>
         {dialog === 'pause' && <div className="button-row">

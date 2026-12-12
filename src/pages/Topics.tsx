@@ -1,8 +1,10 @@
 import { Link, useLocation } from 'react-router-dom'
 import { worlds } from '../content/worlds'
+import { readProgress } from '../storage/progress'
 
 export default function Topics() {
   const location = useLocation()
+  const { data, status } = readProgress()
   return (
     <main className="topics content-width">
       <header className="topics-heading">
@@ -13,6 +15,8 @@ export default function Topics() {
         <p>Play the logic. Understand the code.</p>
       </header>
       {location.state?.unavailable && <p className="topic-notice" role="status">That world is unavailable. Choose one of the worlds below.</p>}
+      {location.state?.noReport && <p className="topic-notice" role="status">There is no saved report for that world.</p>}
+      {status === 'damaged' && <p className="topic-notice" role="status">Some saved MindTrace data could not be read.</p>}
       <section aria-labelledby="world-heading">
         <div className="section-rule"><h2 id="world-heading">Choose a world</h2><span aria-hidden="true" /></div>
         <div className="world-grid">
@@ -27,7 +31,10 @@ export default function Topics() {
           ))}
         </div>
       </section>
-      <footer className="topics-footer"><span>Introductory C++</span><a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Art by Pixel-Boy &amp; AAA</a></footer>
+      <footer className="topics-footer"><span>Introductory C++</span>
+        {data.reports[0] && <Link to={`/results/${data.reports[0].topic}`}>Latest learning report</Link>}
+        <a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack">Art by Pixel-Boy &amp; AAA</a>
+      </footer>
     </main>
   )
 }

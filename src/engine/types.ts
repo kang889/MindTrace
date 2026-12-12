@@ -60,7 +60,12 @@ export type Decision = {
   explanation: string
   preview: string
   effect: string
-  check?: { prompt: string; options: readonly string[]; correct: number }
+  check?: {
+    prompt: string
+    options: readonly string[]
+    correct: number
+    corrections?: Readonly<Partial<Record<number, string>>>
+  }
 }
 export type Step = { state: SemanticState; next: SemanticState; decision: Decision }
 export type Program = { config: LevelConfig; code: readonly string[]; steps: readonly Step[]; result: number }

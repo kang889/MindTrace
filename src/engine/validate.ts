@@ -13,7 +13,9 @@ const skills = {
   recursion: ['R_BASE', 'R_CALL', 'R_RETURN', 'R_LIFO'],
 }
 
-export function validateConfig(config: LevelConfig) {
+export function validateConfig(input: unknown): asserts input is LevelConfig {
+  if (!input || typeof input !== 'object') throw new Error('Invalid challenge configuration')
+  const config = input as Partial<LevelConfig> as LevelConfig
   if (!config || (config.topic !== 'loops' && config.topic !== 'recursion')
     || config.schemaVersion !== 1 || !integer(config.seed, 0, 0xffffffff)
     || !integer(config.difficulty, 1, 3) || !templates[config.topic].includes(config.templateId)

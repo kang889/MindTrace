@@ -1,21 +1,31 @@
-import { useEffect, useRef } from 'react'
-import type { Decision } from '../engine/types'
+import { useEffect, useRef, useState } from 'react'
+import type { Step } from '../engine/types'
+import { repairPreview } from '../learning/repairs'
 import type { Session } from '../session/controller'
 
 type Props = {
   session: Session
-  decision: Decision
+  step: Step
   onConfirm: (answer: number | null) => void
   onRetry: () => void
   onGuide: () => void
 }
 
-export function FeedbackPanel({ session, decision, onConfirm, onRetry, onGuide }: Props) {
+export function FeedbackPanel({ session, step, onConfirm, onRetry, onGuide }: Props) {
+  const { decision } = step
   const heading = useRef<HTMLHeadingElement>(null)
+  const [revealed, setRevealed] = useState(false)
+  const guided = useRef<HTMLButtonElement>(null)
   const confirming = session.phase === 'confirm' && decision.check
+  const result = session.feedback?.confirmation
+  const [before, after] = repairPreview(step)
+  const title = confirming ? 'Check your reasoning'
+    : result?.verdict === 'correct' ? 'Correct reasoning answer'
+      : result?.verdict === 'incorrect' ? 'Incorrect reasoning answer' : 'See how the code runs'
   useEffect(() => { heading.current?.focus() }, [session.phase])
+  useEffect(() => { if (revealed) guided.current?.focus() }, [revealed])
   return <section className="feedback-panel" aria-labelledby="feedback-title">
-    <h2 id="feedback-title" tabIndex={-1} ref={heading}>{confirming ? 'Check your reasoning' : 'See how the code runs'}</h2>
+    <h2 id="feedback-title" tabIndex={-1} ref={heading} data-verdict={result?.verdict}>{title}</h2>
     {session.feedback && <p>You chose <strong>{session.feedback.choice}</strong>. Execution is paused at line {decision.line}.</p>}
     {confirming ? <>
       <p className="reasoning-prompt">{confirming.prompt}</p>
@@ -24,11 +34,20 @@ export function FeedbackPanel({ session, decision, onConfirm, onRetry, onGuide }
         <button type="button" className="button-quiet" onClick={() => onConfirm(null)}>Skip to explanation</button>
       </div>
     </> : <>
-      <p>{decision.explanation}</p>
-      <p className="repair-preview"><span>Preview</span><code>{decision.preview}</code></p>
+      {result?.verdict === 'incorrect' && <p className="reasoning-answer">You answered <strong>{result.selected}</strong>. The correct answer is <strong>{result.expected}</strong>.</p>}
+      <p>{result?.verdict === 'incorrect' ? result.correction ?? decision.explanation : decision.explanation}</p>
+      <figure className="repair-preview" aria-label="Correct operation preview">
+        <figcaption><span>Preview</span><code>{decision.preview}</code></figcaption>
+        <dl>
+          <div><dt>{before.label}</dt><dd>{before.value}</dd></div>
+          <div><dt>{after.label}</dt><dd>{after.value}</dd></div>
+        </dl>
+      </figure>
       <div className="button-row">
         <button type="button" className="button-primary" onClick={onRetry}>{session.feedback ? 'Try again' : 'Return to the room'}</button>
-        {session.attempts >= 3 && <button type="button" onClick={onGuide}>Apply the correct step with help</button>}
+        {session.attempts >= 3 && (revealed
+          ? <button type="button" ref={guided} onClick={onGuide}>Apply {decision.options.find(({ id }) => id === decision.expectedChoiceId)?.label} with help</button>
+          : <button type="button" onClick={() => setRevealed(true)}>Show me the correct step</button>)}
       </div>
     </>}
   </section>

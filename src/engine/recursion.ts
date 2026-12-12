@@ -45,11 +45,12 @@ export function buildRecursion(config: RecursionConfig): Program {
           line: 2, skill: 'R_BASE', prompt: `Does ${invocation(n)} return here or descend?`,
           expectedChoiceId: atBase ? 'base' : 'descend',
           options: [
-            { id: 'base', label: 'Base altar', payload: 'base', prop: 'base', mistakeTag: atBase ? undefined : 'R_BASE.EARLY_STOP' },
+            { id: 'base', label: 'Base altar', payload: 'base', prop: 'base', mistakeTag: atBase ? undefined : 'R_BASE.MISSED' },
             { id: 'descend', label: 'Descend', payload: 'descend', prop: 'descend', mistakeTag: atBase ? 'R_BASE.MISSED' : undefined },
           ],
           check: { prompt: `Is ${n} == ${base} true?`, options: ['True', 'False'], correct: atBase ? 0 : 1 },
-          explanation: atBase ? 'The base condition is true. This call returns without making a child call.' : 'The base condition is false. Execution reaches the recursive call.',
+          explanation: atBase ? `${n} == ${base} is true. This call returns without making a child call.`
+            : `${n} == ${base} is false. Execution reaches the recursive call.`,
           preview: `${n} == ${base} → ${atBase ? 'base return' : 'descend'}`,
           effect: atBase ? 'Base altar activated.' : 'Portal ready. Choose the child argument.',
         })
@@ -59,7 +60,13 @@ export function buildRecursion(config: RecursionConfig): Program {
           line: 3, skill: 'R_CALL', prompt: 'Choose the argument to send through the portal.',
           expectedChoiceId: String(n - 1),
           options: valueChoices(n - 1, [[n, 'R_CALL.UNCHANGED_ARG'], [n + 1, 'R_CALL.INCREASED_ARG'], [base]], 'descend', invocation),
-          check: { prompt: 'Which argument expression is passed to f?', options: ['n - 1', 'n'], correct: 0 },
+          check: {
+            prompt: 'Which argument expression is passed to f?', options: ['n - 1', 'n', 'n + 1'], correct: 0,
+            corrections: {
+              1: `Passing n would call ${invocation(n)} again. The code subtracts 1 and calls ${invocation(n - 1)}.`,
+              2: `n + 1 would call ${invocation(n + 1)} and move away from the base case. The code calls ${invocation(n - 1)}.`,
+            },
+          },
           explanation: 'The child receives n - 1. The caller keeps its own n while waiting.',
           preview: `${invocation(n)} → ${invocation(n - 1)}`,
           effect: `Descended to ${invocation(n - 1)}.`,
@@ -97,11 +104,20 @@ export function buildRecursion(config: RecursionConfig): Program {
         if (childResult === undefined) throw new Error('A frame cannot combine before its child returns')
         const total = combine === 'add' ? n + childResult : n * childResult
         if (Math.abs(total) > 999) throw new Error('Return exceeds the supported range')
+        const alternative = combine === 'add' ? n * childResult : n + childResult
+        const distractors: [number, string?][] = [[n, 'R_RETURN.IGNORE_CHILD'], [childResult, 'R_RETURN.IGNORE_LOCAL']]
+        if (alternative !== n && alternative !== childResult) distractors.push([alternative])
         advance(returning(frames, total), {
           line: 3, skill: 'R_RETURN', prompt: 'Combine this frame’s n with its child’s return.',
           expectedChoiceId: String(total),
-          options: valueChoices(total, [[n, 'R_RETURN.IGNORE_CHILD'], [childResult, 'R_RETURN.IGNORE_LOCAL'], [combine === 'add' ? n * childResult : n + childResult]], 'rune', (value) => `Return ${value}`),
-          check: { prompt: 'Which expression produces the return token?', options: [`Local n ${operator} child return`, 'Local n alone', 'Child return alone'], correct: 0 },
+          options: valueChoices(total, distractors, 'rune', (value) => `Return ${value}`),
+          check: {
+            prompt: 'Which expression produces the return token?', options: [`Local n ${operator} child return`, 'Local n alone', 'Child return alone'], correct: 0,
+            corrections: {
+              1: `Using only local n drops the child’s return of ${childResult}. The expression uses both values.`,
+              2: `Using only the child’s return drops this frame’s n, which is ${n}. The expression uses both values.`,
+            },
+          },
           explanation: `${invocation(n)} still has its own n. The return expression combines it with the child’s value.`,
           preview: `${n} ${operator} ${childResult} → ${total}`,
           effect: `Frame ${invocation(n)} produced ${total}.`,

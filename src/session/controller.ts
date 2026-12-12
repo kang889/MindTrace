@@ -1,9 +1,18 @@
-import { buildProgram } from '../engine/generate'
 import { loops } from '../content/loops'
 import { recursion } from '../content/recursion'
-import { confirmation, firstError } from '../learning/diagnose'
-import type { Evidence } from '../learning/diagnose'
-import type { Program, Topic } from '../engine/types'
+import { buildProgram } from '../engine/generate'
+import { signature } from '../engine/signature'
+import type { Program, Skill, Topic } from '../engine/types'
+import { planPractice } from '../learning/adaptive'
+import type { RoomSummary, VariantPlan } from '../learning/adaptive'
+import { answerEvidence, assessmentReview, questionIds, startAssessment, submitAnswer } from '../learning/assessment'
+import type { Assessment, FormHistory } from '../learning/assessment'
+import { baseEvidence, confirmation, firstError, gapKey, gradeConfirmation, rankGaps, testsGap } from '../learning/diagnose'
+import type { ConfirmationResult, Evidence } from '../learning/diagnose'
+import { policyVersion, reportPatterns, trackSkills } from '../learning/mastery'
+import type { PracticeStatus, LearningReport, SessionEvent } from '../learning/mastery'
+
+export type RunOptions = { exposed?: readonly string[]; forms?: FormHistory }
 
 export type Intent = {
   runId: string
@@ -13,97 +22,280 @@ export type Intent = {
   choiceId: string
   source: 'world' | 'accessible-control'
 }
-export type Commit = Intent & { correct: boolean; attempt: number; assisted: boolean }
+export type Commit = Intent & {
+  correct: boolean
+  attempt: number
+  assisted: boolean
+  meaningful: boolean
+  skill: Skill
+}
 export type Session = {
   runId: string
+  seed: number
   program: Program
+  variant: VariantPlan
+  rooms: readonly RoomSummary[]
+  next?: VariantPlan
+  practice: PracticeStatus
+  options: RunOptions
   index: number
   revision: number
-  phase: 'orient' | 'play' | 'confirm' | 'repair' | 'retry' | 'complete'
+  phase: 'orient' | 'play' | 'confirm' | 'repair' | 'retry' | 'complete' | 'transfer' | 'results' | 'abandoned'
   attempts: number
   assisted: boolean
+  hinted: boolean
   evidence: readonly Evidence[]
   history: readonly Commit[]
-  feedback?: { choice: string; evidence?: Evidence }
+  events: readonly SessionEvent[]
+  assessment?: Assessment
+  feedback?: { choice: string; evidence?: Evidence; confirmation?: ConfirmationResult }
   lastAction?: { correct: boolean; choiceId: string; message: string }
 }
 
-export type Command =
-  | { type: 'restart'; runId: string }
+export type Command = (
+  | { type: 'restart'; runId: string; seed?: number; options?: RunOptions }
   | { type: 'orient'; runId: string }
-  | { type: 'commit'; intent: Intent }
+  | { type: 'commit'; intent: Intent; guided?: boolean }
   | { type: 'confirm'; answer: number | null }
   | { type: 'retry' }
+  | { type: 'guide' }
   | { type: 'hint' }
+  | { type: 'next-room' }
+  | { type: 'start-transfer' }
+  | { type: 'submit-transfer'; itemId: string; choice: number }
+  | { type: 'abandon'; reason: 'left' | 'restart' }
+) & { elapsed?: number }
 
-export function createSession(topic: Topic, runId: string): Session {
-  return {
-    runId, program: buildProgram(topic === 'loops' ? loops.entry : recursion.entry),
-    phase: 'orient', index: 0, revision: 0, attempts: 0, assisted: false, evidence: [], history: [],
+function event(session: Session, kind: string, elapsed = 0, payload: SessionEvent['payload'] = {}): Session {
+  if (session.events.length >= 2000) {
+    // Keep the beginning and most recent events, including the terminal event.
+    session = { ...session, events: [...session.events.slice(0, 2), ...session.events.slice(3)] }
   }
+  const previous = session.events.at(-1)
+  const record: SessionEvent = {
+    schemaVersion: 1, policyVersion, seq: (previous?.seq ?? 0) + 1,
+    runId: session.runId, topic: session.program.config.topic, variantId: session.program.config.variantId,
+    seed: session.program.config.seed, stage: session.phase,
+    timestampRelativeMs: Math.max(previous?.timestampRelativeMs ?? 0, Math.floor(elapsed)),
+    kind, payload,
+  }
+  return { ...session, events: [...session.events, record] }
+}
+
+function variantStarted(session: Session, elapsed = 0) {
+  const { config } = session.program
+  return event(session, 'variant_started', elapsed, {
+    templateId: config.templateId, difficulty: config.difficulty, targets: config.targets,
+    reason: session.variant.reason, target: session.variant.target, signature: signature(config),
+    sourceEvidenceIds: session.variant.target?.sourceIds, validation: 'passed', contentVersion: 1,
+    previouslyExposed: session.variant.repeated ?? false,
+  })
+}
+
+export function createSession(topic: Topic, runId: string, seed = 0, options: RunOptions = {}): Session {
+  const program = buildProgram(topic === 'loops' ? loops.entry : recursion.entry)
+  const session: Session = {
+    runId, seed: seed >>> 0, program, variant: { program, reason: 'initial' }, rooms: [], practice: 'pending', options,
+    phase: 'orient', index: 0, revision: 0, attempts: 0, assisted: false, hinted: false,
+    evidence: [], history: [], events: [],
+  }
+  return variantStarted(event(session, 'run_started', 0, { seed: session.seed, mode: 'normal', contentVersion: 1 }))
 }
 
 export function getStep(session: Session) {
   return session.program.steps[Math.min(session.index, session.program.steps.length - 1)]
 }
 
+function beginTransfer(session: Session, elapsed: number) {
+  const assessment = startAssessment(session.seed, session.options.forms ?? [])
+  return event({ ...session, assessment, next: undefined, phase: 'transfer', revision: session.revision + 1 },
+    'transfer_started', elapsed, {
+      form: assessment.form, repeatedPool: assessment.repeatedPool,
+      questionIds: questionIds(session.program.config.topic, assessment.form),
+    })
+}
+
+function completeRoom(session: Session, elapsed: number) {
+  const { config } = session.program
+  const decisions = session.history.filter(({ variantId }) => variantId === config.variantId)
+  const independent = decisions.filter(({ attempt, assisted }) => attempt === 1 && !assisted)
+  const { target, repeated, reason } = session.variant
+  const practice = session.rooms.length === 1
+  const opportunities = target ? session.program.steps.filter((step) => testsGap(step, target)).map(({ decision }) => ({
+    decisionId: decision.id,
+    independentlyCorrect: independent.some((commit) => commit.decisionId === decision.id && commit.correct),
+  })) : undefined
+  const stillOpen = target && rankGaps(config.topic, session.evidence).some((gap) => gapKey(gap) === gapKey(target))
+  const evidence: readonly Evidence[] = practice && target && !repeated && stillOpen && opportunities?.length
+    && opportunities.every(({ independentlyCorrect }) => independentlyCorrect)
+    ? [...session.evidence, {
+      evidenceId: `${config.variantId}/repair`, contextKey: signature(config), variantId: config.variantId,
+      decisionId: opportunities[0].decisionId, skill: target.skill, mistakeTag: target.mistakeTag,
+      kind: target.mistakeTag ? 'repair_pass' : 'independent_pass', source: 'gameplay', unassisted: true,
+      relatedEvidenceIds: [...(target.sourceIds ?? []), ...opportunities.map(({ decisionId }) => decisionId)],
+    }] : session.evidence
+  const room: RoomSummary = {
+    config, signature: signature(config), reason, target, repeated, opportunities,
+    independentCorrect: independent.filter(({ correct }) => correct).length,
+    independentAttempts: independent.length,
+    assistedSteps: decisions.filter(({ correct, assisted }) => correct && assisted).length,
+  }
+  const rooms = [...session.rooms, room]
+  const completed = event({
+    ...session, evidence, rooms, phase: 'complete', practice: practice ? 'completed' : 'pending',
+  }, 'variant_completed', elapsed, {
+    independentCorrect: room.independentCorrect, independentAttempts: room.independentAttempts,
+    assistedSteps: room.assistedSteps, unresolved: rankGaps(config.topic, evidence), opportunities,
+  })
+  if (practice) return beginTransfer(completed, elapsed)
+  const plan = planPractice({ ...completed, exposed: session.options.exposed })
+  if (plan?.kind === 'ready') return { ...completed, next: plan.variant }
+  return event({ ...completed, practice: 'unavailable' }, 'practice_unavailable', elapsed, {
+    target: plan?.kind === 'unavailable' ? plan.target : undefined,
+    seed: plan?.kind === 'unavailable' ? plan.seed : undefined, reason: 'no_valid_unseen_variant_after_samples_and_fallbacks',
+  })
+}
+
+function presentRepair(session: Session, elapsed: number) {
+  return event({ ...session, phase: 'repair' }, 'repair_shown', elapsed, {
+    decisionId: getStep(session).decision.id, mistakeTag: session.feedback?.evidence?.mistakeTag,
+    skill: getStep(session).decision.skill,
+    feedbackKey: session.feedback?.evidence?.mistakeTag ?? getStep(session).decision.skill,
+  })
+}
+
 export function reduceSession(session: Session, command: Command): Session {
-  const { decision } = getStep(session)
+  const step = getStep(session)
+  const { decision } = step
+  const elapsed = command.elapsed ?? 0
+  const { topic, variantId } = session.program.config
   switch (command.type) {
     case 'restart':
-      return createSession(session.program.config.topic, command.runId)
+      return createSession(topic, command.runId, command.seed, command.options)
     case 'orient':
       return session.phase === 'orient' && command.runId === session.runId
         ? { ...session, phase: 'play', revision: session.revision + 1 } : session
     case 'confirm': {
       if (session.phase !== 'confirm') return session
       const { answer } = command
-      if (answer !== null && (!Number.isInteger(answer) || answer < 0 || answer >= (decision.check?.options.length ?? 0))) return session
+      const result = gradeConfirmation(decision, answer)
+      if (!result) return session
       const candidate = session.feedback?.evidence
-      const evidence = candidate && confirmation(decision, candidate, answer)
-      return {
-        ...session, phase: 'repair', revision: session.revision + 1,
+      const evidence = candidate && confirmation(step, candidate, answer)
+      return presentRepair(event({
+        ...session, revision: session.revision + 1,
         evidence: evidence ? [...session.evidence, evidence] : session.evidence,
-      }
+        feedback: session.feedback && { ...session.feedback, evidence: evidence ?? candidate, confirmation: result },
+      }, 'confirmation_answered', elapsed, {
+        decisionId: decision.id, promptId: `${decision.id}/check`, response: answer ?? 'skipped', verdict: result.verdict,
+        evidence: evidence?.kind ?? 'uncertain',
+      }), elapsed)
     }
     case 'retry':
       return session.phase === 'repair'
         ? { ...session, phase: 'retry', revision: session.revision + 1, feedback: undefined } : session
+    case 'guide': {
+      if (session.phase !== 'repair' || session.attempts < 3) return session
+      const retry = reduceSession(event(session, 'guided_step', elapsed, { decisionId: decision.id, reason: 'requested after retries' }), { type: 'retry' })
+      return reduceSession(retry, { type: 'commit', elapsed, guided: true, intent: {
+        runId: retry.runId, variantId, decisionId: decision.id, revision: retry.revision,
+        choiceId: decision.expectedChoiceId, source: 'accessible-control',
+      } })
+    }
     case 'hint':
       if (session.phase !== 'play' && session.phase !== 'retry') return session
-      return {
-        ...session, phase: 'repair', assisted: true, revision: session.revision + 1,
-        feedback: undefined, lastAction: undefined,
-      }
+      return presentRepair(event({
+        ...session, assisted: true, hinted: true, revision: session.revision + 1, feedback: undefined, lastAction: undefined,
+      }, 'hint_requested', elapsed, { decisionId: decision.id, level: 'explanation' }), elapsed)
+    case 'next-room': {
+      const plan = session.next
+      if (session.phase !== 'complete' || !plan || session.rooms.length !== 1) return session
+      return variantStarted({
+        ...session, program: plan.program, variant: plan, next: undefined, phase: 'play',
+        revision: session.revision + 1, index: 0, attempts: 0, assisted: false, hinted: false,
+        lastAction: undefined, feedback: undefined,
+      }, elapsed)
+    }
+    case 'start-transfer': {
+      return session.phase === 'complete' && session.practice === 'unavailable' ? beginTransfer(session, elapsed) : session
+    }
+    case 'submit-transfer': {
+      if (session.phase !== 'transfer' || !session.assessment) return session
+      const assessment = submitAnswer(topic, session.assessment, command.itemId, command.choice)
+      if (assessment === session.assessment) return session
+      const submitted = event({ ...session, assessment, revision: session.revision + 1 }, 'transfer_submitted', elapsed, {
+        itemId: command.itemId, answer: command.choice, ...answerEvidence(topic, assessment, assessment.answers.length - 1),
+      })
+      const review = assessmentReview(topic, assessment)
+      if (!review.length) return submitted
+      const evidence = assessment.repeatedPool ? [] : review.map(({ id, correct, primary }): Evidence => ({
+        evidenceId: `${session.runId}/${id}`, contextKey: id, source: 'transfer',
+        skill: primary, decisionId: id, variantId, kind: correct ? 'transfer_pass' : 'transfer_fail', unassisted: true,
+      }))
+      return event({ ...submitted, phase: 'results', evidence: [...session.evidence, ...evidence] }, 'run_completed', elapsed, {
+        answered: review.length, correct: review.filter((item) => item.correct).length,
+        rooms: session.rooms.length, practice: session.practice,
+      })
+    }
+    case 'abandon':
+      if (session.phase === 'results' || session.phase === 'abandoned' || session.phase === 'orient') return session
+      return event({ ...session, phase: 'abandoned' }, 'run_abandoned', elapsed, { reason: command.reason, from: session.phase })
     case 'commit': {
       const intent = command.intent
       if ((session.phase !== 'play' && session.phase !== 'retry') || intent.runId !== session.runId
-        || intent.variantId !== session.program.config.variantId || intent.decisionId !== decision.id
-        || intent.revision !== session.revision
+        || intent.variantId !== variantId || intent.decisionId !== decision.id || intent.revision !== session.revision
         || (intent.source !== 'world' && intent.source !== 'accessible-control')) return session
       const choice = decision.options.find((option) => option.id === intent.choiceId)
       if (!choice) return session
 
       const correct = choice.id === decision.expectedChoiceId
       const attempt = session.attempts + 1
-      const common = {
+      const assisted = session.assisted || attempt > 1
+      const record: Commit = { ...intent, correct, attempt, assisted, skill: decision.skill, meaningful: decision.options.length > 1 }
+      const common = event({
         ...session, revision: session.revision + 1,
-        history: [...session.history, { ...intent, correct, attempt, assisted: session.assisted || attempt > 1 }],
-      }
+        history: correct || attempt === 1 ? [...session.history, record] : session.history,
+      }, 'decision_committed', elapsed, {
+        decisionId: decision.id, skill: decision.skill, choiceId: choice.id, expectedChoiceId: decision.expectedChoiceId,
+        correct, attemptIndex: attempt, firstAttempt: attempt === 1, assisted, hintBefore: session.hinted, mistakeTag: choice.mistakeTag,
+        postRepair: session.rooms.length === 1 && session.events.some((record) => record.variantId !== variantId
+          && record.kind === 'repair_shown' && record.payload.skill === decision.skill),
+      })
       if (correct) {
-        return {
-          ...common, index: session.index + 1, attempts: 0, assisted: false, feedback: undefined,
-          phase: session.index + 1 === session.program.steps.length ? 'complete' : 'play',
+        const accepted: Evidence = {
+          ...baseEvidence(variantId, step, session.program.code[decision.line - 1]), evidenceId: `${decision.id}/accepted`,
+          kind: assisted ? 'assisted_pass' : 'independent_pass', unassisted: !assisted,
+          assistanceReason: assisted ? command.guided ? 'guided_step' : session.hinted ? 'hint' : 'repair' : undefined,
+        }
+        const next: Session = {
+          ...common, index: session.index + 1, attempts: 0, assisted: false, hinted: false, feedback: undefined,
+          phase: 'play', evidence: [...session.evidence, accepted],
           lastAction: { correct: true, choiceId: choice.id, message: decision.effect },
         }
+        return next.index === session.program.steps.length ? completeRoom(next, elapsed) : next
       }
-      const evidence = attempt === 1 && !session.assisted ? firstError(decision, choice) : undefined
-      return {
-        ...common, phase: attempt === 1 && !session.assisted && decision.check ? 'confirm' : 'repair',
-        attempts: attempt, assisted: true, feedback: { choice: choice.label, evidence },
+      const evidence = attempt === 1 && !assisted
+        ? firstError(variantId, step, choice, session.program.code[decision.line - 1]) : undefined
+      const incorrect: Session = {
+        ...common, phase: 'confirm', attempts: attempt, assisted: true, feedback: { choice: choice.label, evidence },
         evidence: evidence ? [...session.evidence, evidence] : session.evidence,
-        lastAction: { correct: false, choiceId: choice.id, message: 'Step paused for a reasoning check.' },
+        lastAction: { correct: false, choiceId: choice.id, message: 'Execution paused.' },
       }
+      return attempt === 1 && !assisted && decision.check ? incorrect : presentRepair(incorrect, elapsed)
     }
+  }
+}
+
+export function makeReport(session: Session): LearningReport {
+  const topic = session.program.config.topic
+  const patterns = reportPatterns(topic, session.evidence)
+  const open = new Set(patterns.filter(({ status }) => status === 'open').map(({ skill }) => skill))
+  const skills = trackSkills(topic, session.history, session.assessment).map((record) =>
+    record.status === 'independent_gameplay' && open.has(record.skill)
+      ? { ...record, status: 'needs_practice' as const } : record)
+  return {
+    schemaVersion: 1, contentVersion: 1, policyVersion, runId: session.runId, topic, seed: session.seed,
+    completed: session.phase === 'results', practice: session.practice, rooms: session.rooms,
+    patterns, skills, assessment: session.assessment, evidence: session.evidence, events: session.events,
   }
 }

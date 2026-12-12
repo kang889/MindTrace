@@ -1,27 +1,29 @@
 import { lazy, Suspense } from 'react'
-import { createHashRouter, Link, Navigate, RouterProvider, useParams } from 'react-router-dom'
-import { isTopic } from '../content/worlds'
+import { createHashRouter, Link, RouterProvider } from 'react-router-dom'
 import Topics from '../pages/Topics'
 
 const Play = lazy(() => import('../pages/Play'))
+const Journey = lazy(() => import('./Journey'))
+const Transfer = lazy(() => import('../pages/Transfer'))
+const Results = lazy(() => import('../pages/Results'))
 
 function Unavailable({ failed = false }: { failed?: boolean }) {
   return <main className="content-width unavailable"><h1>{failed ? 'The room could not start' : 'World unavailable'}</h1>
     <Link className="button button-primary" to="/topics">Choose a world</Link></main>
 }
 
-function WorldRoute() {
-  const { topic } = useParams()
-  if (!isTopic(topic)) return <Navigate to="/topics" replace state={{ unavailable: true }} />
-  return <Suspense fallback={<main className="content-width unavailable" role="status">Opening world…</main>}>
-    <Play topic={topic} key={topic} />
-  </Suspense>
-}
-
 const router = createHashRouter([
   { path: '/', element: <Topics /> },
   { path: '/topics', element: <Topics /> },
-  { path: '/play/:topic', element: <WorldRoute />, errorElement: <Unavailable failed /> },
+  {
+    element: <Suspense fallback={<main className="content-width unavailable" role="status">Opening MindTrace…</main>}><Journey /></Suspense>,
+    errorElement: <Unavailable failed />,
+    children: [
+      { path: '/play/:topic', element: <Play /> },
+      { path: '/transfer/:topic', element: <Transfer /> },
+      { path: '/results/:topic', element: <Results /> },
+    ],
+  },
   { path: '*', element: <Unavailable /> },
 ])
 

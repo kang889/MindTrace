@@ -58,7 +58,10 @@ export function buildLoop(config: LoopConfig): Program {
       line: 3, skill: 'L_ACCUM', prompt: 'Choose the new value for the accumulator chest.',
       expectedChoiceId: String(total),
       options: valueChoices(total, [[i, 'L_ACCUM.OVERWRITE'], [sum], [total + step]], 'chest', (value) => `sum = ${value}`),
-      check: { prompt: 'What does sum += i do?', options: ['Add i to the old sum', 'Replace sum with i'], correct: 0 },
+      check: {
+        prompt: 'What does sum += i do?', options: ['Add i to the old sum', 'Replace sum with i'], correct: 0,
+        corrections: { 1: `Replacing sum with ${i} would discard the previous sum of ${sum}. The += operator keeps that value and adds ${i}.` },
+      },
       explanation: 'The += operator adds i to the value already in the chest.',
       preview: `${sum} + ${i} → ${total}`,
       effect: `Chest updated to ${total}.`,
@@ -68,9 +71,17 @@ export function buildLoop(config: LoopConfig): Program {
     advance({ ...state, i: nextI, iterations: iterations + 1, phase: 'CHECK' }, {
       line: 2, skill: 'L_UPDATE', prompt: 'Choose the next value of i at the update stones.',
       expectedChoiceId: String(nextI),
-      options: valueChoices(nextI, [[i + 1, 'L_UPDATE.ASSUME_UNIT'], [i], [i - step]], 'update', (value) => `i = ${value}`),
-      check: { prompt: `How does ${update} change i?`, options: [`By ${step}`, step === 1 ? 'It leaves i unchanged' : 'By 1'], correct: 0 },
-      explanation: `The update ${update} runs after the body, then the condition is checked again.`,
+      options: valueChoices(nextI, [[i + 1, step > 1 ? 'L_UPDATE.ASSUME_UNIT' : undefined], [i, 'L_UPDATE.UNCHANGED'], [i - step]], 'update', (value) => `i = ${value}`),
+      check: {
+        prompt: `How does ${update} change i?`, options: step === 1
+          ? [`By ${step}`, 'It leaves i unchanged']
+          : [`By ${step}`, 'By 1', 'It leaves i unchanged'], correct: 0,
+        corrections: step === 1 ? { 1: `i++ increases i from ${i} to ${nextI}.` } : {
+          1: `The update is ${update}. Adding 1 would give ${i + 1}, but this update gives ${nextI}.`,
+          2: `The counter changes from ${i} to ${nextI} when ${update} runs.`,
+        },
+      },
+      explanation: `The update ${update} changes i from ${i} to ${nextI}. Then the condition is checked again.`,
       preview: `${i} ${step > 0 ? '+' : '−'} ${Math.abs(step)} → ${nextI}`,
       effect: `i is now ${nextI}. Check the condition again.`,
     })

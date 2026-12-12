@@ -3,10 +3,12 @@ import type { Direction } from './world/grid'
 
 export type WorldView = {
   runId: string
+  variantId: string
   revision: number
   room: RoomSpec
   blocked: boolean
   frameId?: string
+  previewChoiceId?: string
   action?: { correct: boolean; choiceId: string }
 }
 
