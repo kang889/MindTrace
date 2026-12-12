@@ -4,6 +4,8 @@ export const skillNames: Record<Skill, string> = {
   L_BOUND: 'Loop boundaries', L_STOP: 'Loop termination', L_UPDATE: 'Counter updates', L_ACCUM: 'Accumulation',
   L_WHILE_CHECK: 'While entry check', L_DO_FLOW: 'Do-while execution order',
   R_BASE: 'Base cases', R_CALL: 'Child arguments', R_RETURN: 'Return expressions', R_LIFO: 'Return order',
+  R_TAIL_ARGS: 'Accumulator arguments', R_TAIL_RETURN: 'Direct returns',
+  R_BRANCH_ORDER: 'Child call order', R_BRANCH_RESULT: 'Saved child results', R_BRANCH_FRAME: 'Separate invocations',
 }
 
 export const topicSkills: Record<Topic, readonly Skill[]> = {
@@ -26,11 +28,21 @@ export const misconceptionNames: Record<string, string> = {
   'L_DO.CHECK_BEFORE_UPDATE': 'Updating i before the do-while condition',
   'R_BASE.EARLY_STOP': 'Checking the base condition before returning',
   'R_BASE.MISSED': 'Choosing the base case',
+  'R_BASE.AS_EQUAL_ONE': 'Including zero in the base case',
   'R_CALL.UNCHANGED_ARG': 'Changing the child argument',
   'R_CALL.INCREASED_ARG': 'Moving the child argument towards the base',
   'R_RETURN.IGNORE_CHILD': 'Using the child’s return',
   'R_RETURN.IGNORE_LOCAL': 'Using the caller’s local argument',
+  'R_RETURN.ADD_INSTEAD': 'Multiplying the caller and child values',
   'R_LIFO.SKIP_CALLER': 'Returning to the immediate caller',
+  'R_TAIL_ARGS.KEEP_ACC': 'Adding the current input to the accumulator',
+  'R_TAIL_ARGS.REPLACE_ACC': 'Keeping the previous accumulator in the sum',
+  'R_TAIL_RETURN.ADD_AGAIN': 'Returning the child’s result unchanged',
+  'R_BRANCH_ORDER.SECOND_EARLY': 'Finishing the call for a first',
+  'R_BRANCH_ORDER.SKIP_SECOND': 'Making the call for b before returning',
+  'R_BRANCH_RESULT.DROP_FIRST': 'Including both results in the sum',
+  'R_BRANCH_RESULT.OVERWRITE_FIRST': 'Keeping a after b is assigned',
+  'R_BRANCH_FRAME.REUSE_CALL': 'Starting each invocation separately',
 }
 
 interface Rule {
@@ -72,13 +84,23 @@ const rules = [
   rule('L_DO.PREMATURE_EXIT', 'L_DO_FLOW', 'L-DO-WHILE', ({ state }) => state.phase === 'CHECK'),
   rule('L_DO.CHECK_BEFORE_UPDATE', 'L_UPDATE', 'L-DO-WHILE', ({ state }) => state.phase === 'UPDATE', (answer) => answer === 1),
   rule('R_BASE.MISSED', 'R_BASE', 'R-SIMILAR', ({ state }) => state.phase === 'ENTER'),
+  rule('R_BASE.AS_EQUAL_ONE', 'R_BASE', 'R-LINEAR', ({ state }) => state.phase === 'ENTER'),
   rule('R_CALL.UNCHANGED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 1),
   rule('R_CALL.INCREASED_ARG', 'R_CALL', 'R-SIMILAR', ({ state }) => state.phase === 'CALL', (answer) => answer === 2),
   rule('R_RETURN.IGNORE_CHILD', 'R_RETURN', 'R-RETURN2', ({ state }) => state.topic === 'recursion'
-    && state.phase === 'COMBINE' && Boolean(state.frames.at(-1)?.childResult), (answer) => answer === 1),
+    && state.phase === 'COMBINE' && Boolean(state.frames.at(-1)?.childResults.child), (answer) => answer === 1),
   rule('R_RETURN.IGNORE_LOCAL', 'R_RETURN', 'R-RETURN2', ({ state }) => state.phase === 'COMBINE', (answer) => answer === 2),
+  rule('R_RETURN.ADD_INSTEAD', 'R_RETURN', 'R-LINEAR', ({ state }) => state.phase === 'COMBINE', (answer) => answer === 3),
   rule('R_LIFO.SKIP_CALLER', 'R_LIFO', 'R-SIMILAR', ({ state }) => state.topic === 'recursion'
     && state.phase === 'RECEIVER' && state.frames.length >= 3),
+  rule('R_TAIL_ARGS.KEEP_ACC', 'R_TAIL_ARGS', 'R-TAIL', ({ state }) => state.phase === 'CALL', (answer) => answer === 1),
+  rule('R_TAIL_ARGS.REPLACE_ACC', 'R_TAIL_ARGS', 'R-TAIL', ({ state }) => state.phase === 'CALL', (answer) => answer === 2),
+  rule('R_TAIL_RETURN.ADD_AGAIN', 'R_TAIL_RETURN', 'R-TAIL', ({ state }) => state.phase === 'COMBINE'),
+  rule('R_BRANCH_ORDER.SECOND_EARLY', 'R_BRANCH_ORDER', 'R-BRANCH', ({ decision }) => decision.line === 3),
+  rule('R_BRANCH_ORDER.SKIP_SECOND', 'R_BRANCH_ORDER', 'R-BRANCH', ({ decision }) => decision.line === 4),
+  rule('R_BRANCH_RESULT.DROP_FIRST', 'R_BRANCH_RESULT', 'R-BRANCH', ({ state }) => state.phase === 'COMBINE', (answer) => answer === 1),
+  rule('R_BRANCH_RESULT.OVERWRITE_FIRST', 'R_BRANCH_RESULT', 'R-BRANCH', ({ state }) => state.phase === 'COMBINE', (answer) => answer === 2),
+  rule('R_BRANCH_FRAME.REUSE_CALL', 'R_BRANCH_FRAME', 'R-BRANCH', ({ state }) => state.phase === 'NEW_INVOCATION'),
 ]
 
 export const misconceptionRules: ReadonlyMap<string, Rule> = new Map(rules.map((entry) => [entry.tag, entry]))

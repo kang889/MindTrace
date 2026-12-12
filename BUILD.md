@@ -1297,14 +1297,14 @@ Core only: registry/migration → advanced for → while → do-while → regres
 
 Run lint, strict typecheck, existing and new unit/integration tests, independent trusted C++ fixture checks, generator sweeps, production build and Playwright; inspect canvas and screenshots at desktop/narrow sizes. Record actual results in docs/EVALUATION.md and reference use in docs/LEARNING_REFERENCES.md. Technical tests do not establish educational gains. Prioritise pilot and submission quality over optional breadth. If expansion cannot safely complete, retain polished existing worlds and omit unfinished trials with disclosure.
 
-**Completed §24 core mandate:** preserve Concept Trial System, Adaptive Engine V2 and typed registry/request boundary. Next approved milestone is §25. No upload implementation or new world.
+**Completed §24 core mandate:** preserve the Concept Trial System, Adaptive Engine V2 and the typed registry/request boundary. Section 25 extends that contract to Recursive Depths.
 
 
 ---
 
 ## 25. Recursive Depths expansion — normative amendment
 
-**Status:** Approved design; implementation pending. Extends §§5, 8, 10–12, 15, 17, 23 and 24 for bounded recursion concepts. Preserve all five implemented trials and their regressions. Inspection of src/engine/recursion.ts, types.ts, concepts/registry.ts and candidates.ts shows existing single-child additive/multiplicative semantics, alternative base fixtures, fixed n-1 child arguments, one childResult and argument-derived frame IDs (f-n). Internal fixtures are not completed trials. Extend those contracts rather than create a parallel engine.
+**Status:** Implemented locally. Extends §§5, 8, 10–12, 15, 17, 23 and 24 with three registered Recursive Depths trials. See [evaluation and limitations](docs/EVALUATION.md#recursive-depths-expansion) for E46–E54. The shared invocation trace preserves the Basic Recursion fixture behavior and legacy routes.
 
 ### 25.1 Educational objective and scope
 
@@ -1358,7 +1358,7 @@ int fib(int n) {
 
 Required fixtures: fib(0)=0, fib(1)=1, fib(3)=2 with five total invocations, fib(4)=3 with nine. For fib(3), first call fib(2), which calls fib(1) then fib(0); after fib(2) returns, root calls its own fib(1). Same argument does not mean same invocation. Do not memoise or merge repeated calls. Store a before calling second child; store b after second return; combine only with both results. Return to immediate caller and exact pending statement. Separate C++ statements guarantee sequencing; do not assume left-to-right evaluation of arbitrary operands. Optional compact call-tree view must derive from actual trace events; active stack remains primary.
 
-Proposed engineering bounds: safe integer arguments/results, at most five live frames; linear/tail at most five invocations; branching at most nine total invocations; at most 60 semantic decisions. Reject unsupported, nonterminating, overflowing and over-budget configs before rendering. Prefer branching n=2..4; validate discovery includes relevant opportunities. Author additional bounded variants with small constants and approved operations as needed for freshness, without introducing untaught constructs. No fake fresh signatures or silent difficulty increase. If content cannot pass full trial gate, omit incomplete trial. Bounds are design defaults, not evidence of optimal difficulty.
+Enforced engineering bounds are at most five live frames, five total linear or tail invocations, nine total branching invocations, and 60 semantic decisions. Returns must be safe integers with magnitude at most 999. Advanced linear supports `n <= 1` or `n == 0` with a constant base return from 1 to 6. Tail accepts initial `n` from 0 to 4 and `acc` from 0 to 29. Branching accepts `n` from 0 to 4 and base returns `n` or `n + offset` for offsets up to 9. Separate statements for `a` and `b` retain the same order in each variant. These bounds constrain authored challenges.
 
 ### 25.3 Invocation engine and registry architecture
 
@@ -1377,6 +1377,8 @@ type InvocationFrame = {
 ```
 
 Deterministic unique IDs derive from variant + call ordinal/path, never just n. Preserve parent relationship, active invocation, exact continuation and immutable state snapshots. Calls evaluate supported arguments, suspend caller, push one child. Return pops one child and resumes recorded caller in designated result slot. Tail continuation returns unchanged result; branching first return advances to next call, not final sum. Keep correct source-line mapping and locals. No forced one-option decision earns independent credit; use meaningful decisions. Audit frame.n/frameId consumers in renderer, HUD, receiver choices, signatures and tests before refactor; preserve basic appearance.
+
+The shared executor uses `variantId/ordinal`, a parent ID, immutable arguments, an active source line, a pending child with its resume line and phase, and the completed `child`, `a` and `b` result slots. Advanced Linear and Basic Recursion use the same decision builder. Tail and Branching use the same invocation transitions through their own registered builders. Legacy Basic choice labels and semantic signatures remain compatible with saved reports.
 
 Register new trial IDs with typed entry/accepts/build/candidates/assessment/signature, skill and misconception metadata. Reuse registry-aware V2 generation, validation, diagnosis, repair, assessment and persistence. Canonical signatures encode actual predicate, call expressions, ordered statements, return operands and inputs, not seed/title/transient invocation ID. Preserve legacy signatures or recognise migration aliases. Reserve assessment/pilot signatures across all trials. Keep immutable historical reports and per-trial evidence, explicit schema/content/policy migrations where necessary. No cross-trial credit by default.
 
@@ -1430,4 +1432,4 @@ Order: A shared invocation/continuation contract and basic regression; B advance
 
 Run regression and trusted C++ checks at each increment, then complete browser flows with wrong decision and confirmation, repair, targeted practice, replay, assessment and reload. Keep production build working. Existing remote deployment failure is outside this milestone by explicit user decision; do not claim deployment fixed or latest version public. Release/pilot requirements still apply. If branching or any trial cannot pass in time, retain earlier validated trials and omit incomplete ones with disclosure. Protect pilot time.
 
-**Current Codex mandate:** implement §25 only. Preserve §§23–24 contracts, existing worlds, trials and assets; no upload, new world, learner profile or unrelated scope. Implement incrementally and report actual results.
+**Scope boundary:** §25 retains the existing V2 contracts, worlds, assets and report format. Question-to-Trial retains its typed request and validation boundary. Learner uploads and remote release are outside this milestone.

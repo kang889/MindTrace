@@ -3,17 +3,21 @@ import type { ProductItem } from '../../content/assessmentForms'
 import { ascendingForItems, descendingForItems, doWhileItems, whileItems } from '../../content/loopTrialAssessment'
 import { loops } from '../../content/loops'
 import { recursion } from '../../content/recursion'
+import { branchItems, linearItems, tailItems } from '../../content/recursionTrialAssessment'
+import { branchSkills, branchTrial, linearSkills, linearTrial, tailSkills, tailTrial } from '../../content/recursiveTrials'
 import { gapOpportunities, testsGap } from '../../learning/diagnose'
 import type { Gap } from '../../learning/diagnose'
 import { misconceptionRules, topicSkills } from '../../learning/misconceptions'
 import { buildLoop } from '../loops'
 import { buildRecursion } from '../recursion'
+import { buildBranch, buildTail } from '../recursiveForms'
 import { signature } from '../signature'
-import type { LevelConfig, LoopConfig, RecursionConfig, Program, Skill, Topic, TrialId, TrialRequest } from '../types'
+import type { BranchConfig, LevelConfig, LoopConfig, RecursionConfig, Program, Skill, TailConfig, Topic, TrialId, TrialRequest } from '../types'
 import { integer, validateConfig } from '../validate'
 import type { VariantRequest } from '../variants'
 import { advancedCandidates, checkedLoopCandidates, forCandidates, recursionCandidates } from './candidates'
 import type { CandidateRequest } from './candidates'
+import { branchCandidates, linearCandidates, tailCandidates } from './recursiveCandidates'
 
 interface TrialDefinition<C extends LevelConfig> {
   id: TrialId
@@ -72,6 +76,11 @@ const loopTags = ['L_BOUND.INCLUSIVE_AS_EXCLUSIVE', 'L_BOUND.EXCLUSIVE_AS_INCLUS
 const loopDefinition = { world: 'loops', build: buildLoop, skills: topicSkills.loops } as const
 const checkedLoop = (kind: LoopConfig['kind']) => (config: LevelConfig): config is LoopConfig =>
   config.topic === 'loops' && config.kind === kind && config.step === 1 && (config.compare === '<=' || config.compare === '<')
+const rulesFor = (skills: readonly Skill[]) => [...misconceptionRules.values()].filter(({ skill }) => skills.includes(skill))
+const basicRecursionTags = rulesFor(topicSkills.recursion).filter(({ targetFamily }) => targetFamily !== 'R-LINEAR').map(({ tag }) => tag)
+const narrowBaseOpportunity: typeof gapOpportunities = (program, gap) =>
+  gap.mistakeTag === 'R_BASE.AS_EQUAL_ONE' || gap.mistakeTag === 'R_RETURN.ADD_INSTEAD'
+    ? program.steps.filter((step) => testsGap(step, gap)) : gapOpportunities(program, gap)
 
 export const trials = [
   register<LoopConfig>({
@@ -111,11 +120,37 @@ export const trials = [
   register<RecursionConfig>({
     id: 'recursion.basic', world: 'recursion', title: 'Basic Recursion', description: 'Follow calls down to the base case and carry their results back.',
     templates: ['R-ENTRY', 'R-SIMILAR', 'R-BASE1', 'R-PRODUCT', 'R-RETURN2', 'R-BASEONLY'],
-    skills: topicSkills.recursion, misconceptionTags: [...misconceptionRules.values()].filter(({ skill }) => skill.startsWith('R_')).map(({ tag }) => tag),
-    accepts: (config): config is RecursionConfig => config.topic === 'recursion'
+    skills: topicSkills.recursion, misconceptionTags: basicRecursionTags,
+    accepts: (config): config is RecursionConfig => config.topic === 'recursion' && config.family === undefined
       && (!config.trialId || config.base === 0 && config.combine === 'add'),
     entry: () => recursion.entry, build: buildRecursion, candidates: recursionCandidates, items: productAssessmentBank.recursion,
     usableDiscovery: (program) => program.steps.some((step) => testsGap(step, { skill: 'R_RETURN', mistakeTag: 'R_RETURN.IGNORE_CHILD' })),
+  }),
+  register<RecursionConfig>({
+    id: 'recursion.linear.advanced', world: 'recursion', title: 'Advanced Linear Recursion',
+    description: 'Trace a new base condition and multiply results on the way back.',
+    templates: ['R-LINEAR'], skills: linearSkills, misconceptionTags: rulesFor(linearSkills).map(({ tag }) => tag),
+    accepts: (config): config is RecursionConfig => config.topic === 'recursion' && config.family === 'linear',
+    entry: (seed) => linearTrial(seed % 5 === 1 ? 0 : 4, 1), build: buildRecursion, candidates: linearCandidates,
+    items: linearItems, opportunities: narrowBaseOpportunity,
+  }),
+  register<TailConfig>({
+    id: 'recursion.tail', world: 'recursion', title: 'Tail Recursion',
+    description: 'Pass a running total to the next call and follow the return back.',
+    templates: ['R-TAIL'], skills: tailSkills, misconceptionTags: ['R_BASE.MISSED',
+      ...rulesFor(tailSkills.slice(1)).map(({ tag }) => tag)],
+    accepts: (config): config is TailConfig => config.topic === 'recursion' && config.family === 'tail',
+    entry: () => tailTrial(3, 2), build: buildTail, candidates: tailCandidates,
+    items: tailItems,
+  }),
+  register<BranchConfig>({
+    id: 'recursion.branching', world: 'recursion', title: 'Branching Recursion',
+    description: 'Follow two recursive calls and keep track of each result.',
+    templates: ['R-BRANCH'], skills: branchSkills, misconceptionTags: ['R_BASE.MISSED',
+      ...rulesFor(branchSkills.slice(1)).map(({ tag }) => tag)],
+    accepts: (config): config is BranchConfig => config.topic === 'recursion' && config.family === 'branching',
+    entry: (seed) => seed % 2 ? branchTrial(3, 1) : branchTrial(4, 0), build: buildBranch, candidates: branchCandidates,
+    items: branchItems,
   }),
 ]
 

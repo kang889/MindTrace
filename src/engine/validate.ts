@@ -23,7 +23,17 @@ export function validateConfig(input: unknown): asserts input is LevelConfig {
       || !integer(config.step, -3, 3) || config.step === 0 || !integer(config.initialSum, 0, 9)
       || !['<', '<=', '>', '>='].includes(config.compare)
       || config.kind !== undefined && !['for', 'while', 'do-while'].includes(config.kind)) throw new Error('Invalid loop parameters')
-  } else if (!integer(config.base, 0, 1) || !integer(config.n, config.base, 5)
+  } else if (config.family === 'tail') {
+    if (!integer(config.n, 0, 4) || !integer(config.acc, 0, 29)) throw new Error('Invalid tail recursion parameters')
+  } else if (config.family === 'branching') {
+    if (!integer(config.n, 0, 4) || !integer(config.offset, 0, 9)) throw new Error('Invalid branching recursion parameters')
+  } else if (config.family === 'linear') {
+    const atMostOne = config.predicate === 'at-most-one'
+    if (config.predicate !== undefined && !atMostOne || config.base !== (atMostOne ? 1 : 0)
+      || !integer(config.n, 0, atMostOne ? 5 : 4) || !integer(config.baseValue, 1, 6)
+      || !['add', 'multiply'].includes(config.combine)) throw new Error('Invalid advanced linear recursion parameters')
+  } else if (config.family !== undefined || config.predicate !== undefined
+    || !integer(config.base, 0, 1) || !integer(config.n, config.base, 5)
     || config.n - config.base >= 5 || !integer(config.baseValue, 0, 3)
     || !['add', 'multiply'].includes(config.combine)
     || (config.combine === 'multiply' && (config.base !== 1 || config.baseValue === 0))) {

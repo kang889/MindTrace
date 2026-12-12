@@ -2,6 +2,7 @@ export type Topic = 'loops' | 'recursion'
 export type Skill = 'L_BOUND' | 'L_STOP' | 'L_UPDATE' | 'L_ACCUM'
   | 'L_WHILE_CHECK' | 'L_DO_FLOW'
   | 'R_BASE' | 'R_CALL' | 'R_RETURN' | 'R_LIFO'
+  | 'R_TAIL_ARGS' | 'R_TAIL_RETURN' | 'R_BRANCH_ORDER' | 'R_BRANCH_RESULT' | 'R_BRANCH_FRAME'
 export type TrialId = string
 export type SourceSpan = { startByte: number; endByte: number; startLine: number; endLine: number }
 export type TrialRequest =
@@ -35,8 +36,11 @@ export type RecursionConfig = Base & {
   base: 0 | 1
   baseValue: number
   combine: 'add' | 'multiply'
-}
-export type LevelConfig = LoopConfig | RecursionConfig
+} & ({ family?: undefined; predicate?: undefined } | { family: 'linear'; predicate?: 'at-most-one' })
+export type TailConfig = Base & { topic: 'recursion'; family: 'tail'; n: number; acc: number }
+export type BranchConfig = Base & { topic: 'recursion'; family: 'branching'; n: number; offset: number }
+export type RecursiveConfig = RecursionConfig | TailConfig | BranchConfig
+export type LevelConfig = LoopConfig | RecursiveConfig
 export type LoopState = {
   topic: 'loops'
   phase: 'FIRST_BODY' | 'CHECK' | 'BODY' | 'UPDATE' | 'DONE'
@@ -44,15 +48,23 @@ export type LoopState = {
   sum: number
   iterations: number
 }
-export type Frame = {
-  frameId: string
-  n: number
-  stage: 'ENTER' | 'WAIT_CHILD' | 'COMBINE'
-  childResult?: number
-}
+export type InvocationArgs = Readonly<{ n: number; acc?: number }>
+export type ResultSlot = 'child' | 'a' | 'b'
+export type ResumePhase = 'CALL' | 'COMBINE'
+export type Frame = Readonly<{
+  invocationId: string
+  ordinal: number
+  parentId: string | null
+  args: InvocationArgs
+  label: string
+  line: number
+  pending?: Readonly<{ childId: string; destination: ResultSlot; resumeAt: ResumePhase; line: number }>
+  childResults: Readonly<Partial<Record<ResultSlot, number>>>
+}>
 export type RecursiveState = {
   topic: 'recursion'
-  phase: 'ENTER' | 'CALL' | 'BASE' | 'RECEIVER' | 'COMBINE' | 'DONE'
+  family?: RecursiveConfig['family']
+  phase: 'ENTER' | 'CALL' | 'NEW_INVOCATION' | 'BASE' | 'RECEIVER' | 'COMBINE' | 'DONE'
   frames: readonly Frame[]
   token?: number
 }

@@ -18,3 +18,15 @@ These were design references. MindTrace uses its own TypeScript, with no code, d
 - Each concept registers its own entry, builder, applicable evidence, practice pool and assessment bank. The shared controller consumes the same trace contract across concepts. Blockly’s separation of a construct definition from its generator informed this boundary. [Blockly custom block overview](https://developers.google.com/blockly/guides/create-custom-blocks/overview)
 - The while and do-while trials use different condition and body order, with distractors that describe the incorrect operation directly. Trial parameters generate both code and answer keys. [ProgMiscon inventory structure](https://progmiscon.org/structure/) · [Explain Trace](https://doi.org/10.3390/computers12100192) · [PrairieLearn question generation](https://docs.prairielearn.com/question/server/)
 - The typed request carries source spans for possible future syntax matching. The request boundary currently accepts curated entries. [Tree-sitter C++ node definitions](https://github.com/tree-sitter/tree-sitter-cpp/blob/master/src/node-types.json) · [Tree-sitter browser bindings](https://github.com/tree-sitter/tree-sitter/tree/master/lib/binding_web)
+
+## Recursive Depths
+
+| Reference consulted | Pattern applied in MindTrace |
+| --- | --- |
+| [OpenDSA tracing recursive code](https://opendsa-server.cs.vt.edu/ODSA/Books/cnu/cpsc270/spring-2025/TR_930Siochi11Conner/html/Trace.html) and [information flow in recursive functions](https://opendsa-server.cs.vt.edu/ODSA/Books/pubbook/ODSA_Public_F24/html/BinaryTreeInfFlw.html) | The trace distinguishes the arguments passed down to each new call from the results passed back to its waiting caller. |
+| [Python Tutor visualizer demo](https://pythontutor.com/visualize.html) | The highlighted source line, active stack and frame-local values are visible together. The original TypeScript trace drives each display. |
+| [VisuAlgo recursion trees](https://visualgo.net/en/recursion) | Repeated Fibonacci arguments can occur on separate branches. The stack identifies each invocation and its pending destination independently. |
+| [Kiesler, Mental Models of Recursion](https://www.ppig.org/papers/2022-ppig-33rd-kiesler/) | The reported Java exercises exposed difficulties with base cases and control returning after recursive calls, particularly with two calls. This informed where to give contextual feedback. The specific distractors and rules for accumulation, sequencing and stored results are MindTrace hypotheses. |
+| [C++ expression sequencing](https://en.cppreference.com/w/cpp/language/eval_order) | The two branching calls are written as separate assignment statements so the first finishes before the second begins. The tail trace follows conceptual source-level calls and returns. |
+
+MindTrace uses original TypeScript, C++ fixtures and assessment items. The native verification compiles the authored snippets locally during development. The design references and software checks provide no measurement of learning outcomes.

@@ -25,7 +25,7 @@ describe('bounded C++ execution', () => {
     [recursion.returnTwo, [3, 2, 1, 0], [2, 3, 5, 8]], [recursion.baseOnly, [0], [0]],
   ])('traces $templateId', (config, calls, returns) => {
     const program = buildProgram(config)
-    const enter = program.steps.flatMap(({ state }) => state.topic === 'recursion' && state.phase === 'ENTER' ? [state.frames.at(-1)?.n] : [])
+    const enter = program.steps.flatMap(({ state }) => state.topic === 'recursion' && state.phase === 'ENTER' ? [state.frames.at(-1)?.args.n] : [])
     const tokens = program.steps.flatMap(({ state, decision }) =>
       state.topic === 'recursion' && (state.phase === 'BASE' || state.phase === 'COMBINE') ? [Number(decision.expectedChoiceId)] : [])
     expect(enter).toEqual(calls)
@@ -37,10 +37,12 @@ describe('bounded C++ execution', () => {
   it('keeps a return token on the originating frame until its immediate caller is selected', () => {
     const program = buildProgram(recursion.entry)
     const baseStep = program.steps.find(({ state }) => state.phase === 'BASE')
-    expect(baseStep?.next).toMatchObject({ phase: 'RECEIVER', token: 0, frames: [{ n: 3 }, { n: 2 }, { n: 1 }, { n: 0 }] })
+    expect(baseStep?.next).toMatchObject({ phase: 'RECEIVER', token: 0, frames: [
+      { args: { n: 3 } }, { args: { n: 2 } }, { args: { n: 1 } }, { args: { n: 0 } },
+    ] })
     const receiver = program.steps.find(({ state }) => state.phase === 'RECEIVER')
     expect(receiver?.decision.expectedChoiceId).toBe('f-1')
-    expect(receiver?.next).toMatchObject({ phase: 'COMBINE', frames: [{ n: 3 }, { n: 2 }, { n: 1, childResult: 0 }] })
+    expect(receiver?.next).toMatchObject({ phase: 'COMBINE', frames: [{ args: { n: 3 } }, { args: { n: 2 } }, { args: { n: 1 }, childResults: { child: 0 } }] })
   })
 
   it('rejects ranges, invalid configurations and unbounded traces', () => {

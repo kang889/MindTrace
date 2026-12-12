@@ -1,7 +1,10 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { branchTrial, linearTrial, tailTrial } from '../src/content/recursiveTrials'
 import { getTrial } from '../src/engine/concepts/registry'
 import { buildProgram } from '../src/engine/generate'
+import { signature } from '../src/engine/signature'
+import { testsGap } from '../src/learning/diagnose'
 import type { Comparator, LoopConfig, Program, Step } from '../src/engine/types'
 import type { LearningReport } from '../src/learning/mastery'
 
@@ -40,7 +43,10 @@ test('E34 shows the registered trials with shared art, keyboard navigation and l
   await page.screenshot({ path: info.outputPath('trial-picker-narrow.png'), fullPage: true })
   await page.getByRole('link', { name: 'Worlds' }).click()
   await page.getByRole('link', { name: 'Enter Recursive Depths' }).click()
-  await expect(page.getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('listitem')).toHaveCount(4)
+  for (const name of ['Advanced Linear Recursion', 'Tail Recursion', 'Branching Recursion']) {
+    await expect(page.getByRole('link', { name: `Start ${name}` })).toBeVisible()
+  }
   await page.getByRole('link', { name: 'Start Basic Recursion' }).click()
   await expect(page.locator('canvas')).toBeVisible()
   await page.goto('./#/play/recursion/loops.while')
@@ -119,5 +125,126 @@ for (const [id, title, tags] of cases) {
     expect(latest.previousRunId).toBe(earlier.runId)
     expect(new Set(records.flatMap(({ rooms }) => rooms.map(({ signature }) => signature))).size).toBe(4)
     expect(earlier.assessment).toBeUndefined()
+  })
+}
+
+async function displayedRecursion(page: Page, trialId: string) {
+  await expect(page.locator('.line-text').first()).toBeVisible()
+  const code = await sourceFor(page)
+  const trace = /Trace (?:f|fib)\((\d+)(?:, (\d+))?\)/.exec(code)
+  if (!trace) throw new Error('Expected a C++ recursion trace')
+  const n = Number(trace[1])
+  if (trialId === 'recursion.tail') return buildProgram(tailTrial(n, Number(trace[2])))
+  if (trialId === 'recursion.branching') return buildProgram(branchTrial(n, Number(/return n \+ (\d+);/.exec(code)?.[1] ?? 0)))
+  return buildProgram(linearTrial(n, Number(/if \(n <= 1\) return (\d+);/.exec(code)?.[1])))
+}
+
+const recursionCases = [
+  ['recursion.linear.advanced', 'Advanced Linear Recursion', 1, 'R_BASE', 'R_BASE.AS_EQUAL_ONE', 1],
+  ['recursion.tail', 'Tail Recursion', 0, 'R_TAIL_ARGS', 'R_TAIL_ARGS.REPLACE_ACC', 2],
+  ['recursion.branching', 'Branching Recursion', 0, 'R_BRANCH_RESULT', 'R_BRANCH_RESULT.OVERWRITE_FIRST', 2],
+] as const
+
+for (const [id, title, seed, skill, mistakeTag, answer] of recursionCases) {
+  test(`E51–E53 ${title} repairs, verifies, replays and reloads a new assessment`, async ({ page }, info) => {
+    test.setTimeout(60_000)
+    const trial = getTrial(id)!
+    const gap = { skill, mistakeTag }
+    await page.addInitScript((fixtureSeed) => {
+      const getRandom = crypto.getRandomValues.bind(crypto)
+      crypto.getRandomValues = (array) => {
+        if (array instanceof Uint32Array && array.length === 1) {
+          array[0] = fixtureSeed
+          return array
+        }
+        return getRandom(array)
+      }
+    }, seed)
+    await page.goto('./#/trials/recursion')
+    const start = page.getByRole('link', { name: `Start ${title}` })
+    await start.focus()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('canvas')).toBeVisible()
+    await expect(page.getByText('Temple chamber', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Read the sign' }).focus()
+    await page.keyboard.press('Enter')
+    const entry = await displayedRecursion(page, id)
+    let diagnosed = false
+    let narrow = false
+    await playTrace(page, entry, async (step) => {
+      const { state, decision } = step
+      await expect(page.locator('.code-line[aria-current="step"] .line-number')).toHaveText(String(decision.line))
+      if (id === 'recursion.branching' && state.topic === 'recursion' && state.frames[0]?.pending?.destination === 'b' && !narrow) {
+        narrow = true
+        await expect(page.getByText('b pending · line 4')).toBeVisible()
+        await expect(page.locator('.frames li').first().getByText('a = 2', { exact: true })).toBeVisible()
+        await page.setViewportSize({ width: 375, height: 812 })
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+        await page.screenshot({ path: info.outputPath('branch-pending-375.png'), fullPage: true })
+        await page.setViewportSize({ width: 1280, height: 720 })
+      }
+      if (diagnosed || !testsGap(step, gap)) return
+      diagnosed = true
+      if (id === 'recursion.branching') {
+        await expect(page.locator('.frames .frame-active').getByText(/^a = /)).toBeVisible()
+        await expect(page.locator('.frames .frame-active').getByText(/^b = /)).toBeVisible()
+        await expect(page.getByRole('button', { name: decision.options.find(({ id }) => id === decision.expectedChoiceId)!.label,
+          exact: true })).toBeInViewport({ ratio: 0.95 })
+      }
+      if (id === 'recursion.tail') await expect(page.locator('.frames .frame-active code')).toHaveText('f(3, 2)')
+      await page.screenshot({ path: info.outputPath(`${id}-desktop.png`), fullPage: true })
+      await action(page, decision.options.find((choice) => choice.mistakeTag === mistakeTag)!.label)
+      await action(page, decision.check!.options[answer])
+      await expect(page.getByRole('heading', { name: 'Incorrect reasoning answer' })).toBeFocused()
+      await expect(page.getByRole('figure', { name: 'Correct operation preview' })).toContainText(decision.preview)
+      await expect(page.getByText(decision.check!.corrections![answer]!)).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Room controls' })).toHaveCount(0)
+      if (id === 'recursion.tail') await page.setViewportSize({ width: 375, height: 812 })
+      await page.screenshot({ path: info.outputPath(`${id}-repair.png`), fullPage: true })
+      await page.getByRole('button', { name: 'Try again' }).focus()
+      await page.keyboard.press('Enter')
+    })
+    expect(diagnosed).toBe(true)
+    if (id === 'recursion.branching') expect(narrow).toBe(true)
+    await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeFocused()
+    await action(page, 'Start Challenge 2')
+    const practice = await displayedRecursion(page, id)
+    expect(practice.steps.some((step) => testsGap(step, gap))).toBe(true)
+    await playTrace(page, practice)
+    await expect(page.getByText('Verified without help')).toBeVisible()
+    await action(page, 'Practise again')
+    await action(page, 'Read the sign')
+    const replay = await displayedRecursion(page, id)
+    await playTrace(page, replay)
+    await action(page, 'Start Challenge 2')
+    const replayPractice = await displayedRecursion(page, id)
+    await playTrace(page, replayPractice)
+    await action(page, 'Start final assessment')
+
+    const gameplay = [entry, practice, replay, replayPractice].map(({ config }) => signature(config))
+    expect(new Set(gameplay).size).toBe(4)
+    const bank = trial.assessment(entry.config)
+    for (let index = 0; index < 3; index++) {
+      await expect(page.getByRole('heading', { name: `Final assessment ${index + 1} of 3` })).toBeVisible()
+      await expect(page.locator('canvas')).toHaveCount(0)
+      await expect(page.getByText('Expected answer', { exact: true })).toHaveCount(0)
+      const code = normalize(await sourceFor(page))
+      const question = bank.find((item) => normalize(item.code.join('\n')) === code)!
+      expect(question).toBeDefined()
+      expect(gameplay).not.toContain(question.signature)
+      if (!index) expect(question.tags).toContain(mistakeTag)
+      await page.getByRole('radio', { name: question.answers[question.correct], exact: true }).check()
+      await action(page, index === 2 ? 'Submit and view report' : 'Submit and continue')
+    }
+    await expect(page.getByText('3 / 3 correct')).toBeVisible()
+    await expect(page.getByText('Understanding demonstrated').first()).toBeVisible()
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').reports?.[0]?.completed)).toBe(true)
+    await page.reload()
+    await expect(page.getByText('3 / 3 correct')).toBeVisible()
+    const [latest, prior]: LearningReport[] = await page.evaluate(() => JSON.parse(localStorage.getItem('mindtrace:v1')!).reports)
+    expect(latest).toMatchObject({ trialId: id, previousRunId: prior.runId, completed: true })
+    expect(prior.trialId).toBe(id)
+    expect(prior.evidence).toContainEqual(expect.objectContaining({ kind: 'repair_pass', mistakeTag }))
+    expect(prior.assessment).toBeUndefined()
   })
 }

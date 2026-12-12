@@ -20,7 +20,10 @@ import { readProgress } from '../src/storage/progress'
 const curated = (trialId: TrialId, seed = 0): TrialRequest => ({ kind: 'curated', trialId, seed })
 
 it('E33–E35 resolves curated and legacy trials and rejects mismatched IDs, configs and future requests', () => {
-  expect(trials.map(({ id }) => id)).toEqual(['loops.for.basic', 'loops.for.advanced', 'loops.while', 'loops.do_while', 'recursion.basic'])
+  expect(trials.map(({ id }) => id)).toEqual([
+    'loops.for.basic', 'loops.for.advanced', 'loops.while', 'loops.do_while', 'recursion.basic',
+    'recursion.linear.advanced', 'recursion.tail', 'recursion.branching',
+  ])
   expect(defaultTrial('loops').id).toBe('loops.for.basic')
   expect(defaultTrial('recursion').id).toBe('recursion.basic')
   expect(() => buildTrialRequest(curated('loops.nested'))).toThrow()
@@ -161,7 +164,7 @@ function expectedAnswer({ code, primary, prompt }: ProductItem) {
 
 it('E40 verifies every new assessment answer and its canonical reservation independently', () => {
   const identities = new Set(pilotAssessmentSignatures)
-  for (const trial of trials.filter(({ id }) => id !== 'loops.for.basic' && id !== 'recursion.basic')) {
+  for (const trial of trials.filter(({ world, id }) => world === 'loops' && id !== 'loops.for.basic')) {
     const banks = [trial.assessment(trial.entry(0)), trial.assessment(trial.entry(1))]
     for (const item of new Set(banks.flat())) {
       expect(identities.has(item.signature)).toBe(false)

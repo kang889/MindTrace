@@ -44,12 +44,19 @@ export function StateInspector({ state }: { state: SemanticState }) {
         <>
           {state.frames.length ? <ol className="frames" aria-label="Call frames, oldest to active">
             {state.frames.map((frame, index) => (
-              <li key={frame.frameId} className={index === state.frames.length - 1 ? 'frame-active' : ''}>
-                <code>f({frame.n})</code><span>{index === state.frames.length - 1 ? 'Active' : 'Waiting'}</span>
+              <li key={frame.invocationId} className={index === state.frames.length - 1 ? 'frame-active' : ''}>
+                <code>{frame.label}</code><span>{index === state.frames.length - 1 ? 'Active' : 'Waiting'}
+                  {state.family === 'branching' && ` · Call #${frame.ordinal}`}</span>
+                {state.family && (frame.pending || Object.keys(frame.childResults).length > 0) &&
+                  <div className="frame-detail">
+                    {Object.entries(frame.childResults).map(([slot, value]) => <code key={slot}>{slot} = {value}</code>)}
+                    {frame.pending && <span>{frame.pending.destination === 'child'
+                      ? `Waiting on line ${frame.line}` : `${frame.pending.destination} pending · line ${frame.line}`}</span>}
+                  </div>}
               </li>
             ))}
           </ol> : <p className="empty-stack">All frames have returned.</p>}
-          {state.token !== undefined && <dl className="return-token">
+          {state.token !== undefined && (!state.family || state.phase === 'RECEIVER' || state.phase === 'DONE') && <dl className="return-token">
             <dt>{state.phase === 'COMBINE' ? 'Child returned' : 'Return token'}</dt><dd>{state.token}</dd>
           </dl>}
         </>

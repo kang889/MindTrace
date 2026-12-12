@@ -71,3 +71,25 @@ Lint, strict TypeScript checking, 95 unit and integration tests, the production 
 | E40 | The independent key test checked every one of the 54 new items. A separate MSVC run checked the emitted snippets and their keys using instrumented counters, condition checks and statement order. The registry reserves product and pilot signatures together. Advanced For assessment stays within the starting direction, and earlier tests continue to check assessment freshness and early-feedback restrictions. |
 
 I reviewed the final keyboard and pointer layout at 1280 px and 375 px and inspected the actual game canvas, active C++ lines and controls. The scripted Edge playthroughs for each new trial, including one replay, took 2.3–2.9 seconds. Learner completion times and educational outcomes require a pilot. The build retained the existing Phaser bundle-size warning. [Trial picker at 1280 px](screenshots/trial-picker.png) · [Do-While practice at 375 px](screenshots/do-while-trial-narrow.png)
+
+## Recursive Depths expansion
+
+The recursion engine previously identified a frame by its argument and had one child result. The shared invocation trace now tracks each call by variant and entry order, keeps its original arguments, and resumes its recorded caller at the correct statement and result slot. Advanced Linear, Tail and Branching Recursion share the dungeon, movement controls and Adaptive Engine V2 flow.
+
+Lint, strict TypeScript checking, 116 automated tests and the production build passed on Node 22.24.0. The test count includes the native C++17 recursion suite. The six existing native loop fixtures also passed in a separate MSVC run. All 24 Microsoft Edge browser cases passed against the production preview. The build retained Vite’s existing large Phaser bundle warning.
+
+| Gate | Local verification |
+| --- | --- |
+| E46 | Existing Basic Recursion and all four loop trials passed their engine, adaptive, routing and report regressions. The frame tests verify deterministic invocation IDs, correct parent links and preservation of earlier snapshots. |
+| E47 | The C++ fixture suite covers `f(4) = 24`, `f(1) = 1`, `f(0) = 1`, the alternate base value yielding `f(3) = 12`, and both supported operations with the `n == 0` form. Tests verify the zero-boundary and multiplication diagnoses and their fresh practice. |
+| E48 | C++ traces confirm `f(3, 0) = 6`, `f(3, 2) = 8` and `f(0, 7) = 7`. Tests compare both invocation arguments, the retained caller values and the unchanged result on return. The stack represents source-level calls. |
+| E49 | Canonical `fib(3)` and `fib(4)` return 2 and 3 with five and nine distinct invocations. The comparison checks exact call and return order, separates repeated inputs, and verifies the runtime values stored in `a` and `b`. |
+| E50 | Each of the ten new misconception tags has a distinct wrong action, a contextual reasoning check, corrective feedback and a fresh verification case. Tests cover refuted and ambiguous responses, assistance, and exhausted practice. |
+| E51 | Edge playthroughs cover wrong decisions and reasoning, retry, fresh targeted practice, optional replay, three held-out questions, report reload and linked runs for all three trials. Integration tests check same-trial evidence and withhold fresh credit for exposed assessment signatures. |
+| E52 | MSVC compiled the emitted C++17 snippets. It independently checked 15 invocation traces and all 33 new held-out item keys. Vitest sweeps 200 seeds per new trial, rotating their target tags and checking reachable choices, budgets and signature exclusions. |
+| E53 | Browser captures show the unchanged dungeon, active source, pending destinations and saved results. Keyboard checks enter a trial, activate the sign and resume the same step after repair. The desktop action panel now sits alongside the source and stack. |
+| E54 | The final checks and implementation references are recorded here and in the [Recursive Depths design references](LEARNING_REFERENCES.md#recursive-depths). |
+
+The desktop and 375 px screenshots were inspected after the layout update. The final desktop case checks that an action button is visible with both saved branch results on screen. [Branching return at 1280 px](screenshots/recursive-depths-branching.png) · [Pending child at 375 px](screenshots/recursive-depths-branching-375.png) · [Tail recursion correction at 375 px](screenshots/recursive-depths-tail-repair-375.png)
+
+The native test is enabled by setting `MINDTRACE_CXX` to a C++17 compiler before running `tests/recursionNative.test.ts`. On Windows, set it to `cl.exe` from a Visual Studio developer shell. Fresh gameplay and assessment pools are finite, and each assessment has three questions. Local verification used Microsoft Edge. The learner pilot, other browsers and public deployment remain outside these results.

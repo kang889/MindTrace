@@ -1,62 +1,57 @@
-import { orderChoices, valueChoices } from './types'
-import type { Choice, Decision, Frame, Program, RecursionConfig, RecursiveState, Step } from './types'
+import { valueChoices } from './types'
+import { callLabel, invocationTrace } from './invocations'
+import type { Choice, Frame, Program, RecursionConfig } from './types'
 
-const frame = (n: number): Frame => ({ frameId: `f-${n}`, n, stage: 'ENTER' })
-const invocation = (n: number) => `f(${n})`
+const invocation = (n: number) => callLabel({ n })
 
-function returning(frames: readonly Frame[], token: number, chooseReceiver = true): RecursiveState {
-  if (chooseReceiver && frames.length >= 3) return { topic: 'recursion', frames, token, phase: 'RECEIVER' }
-  if (frames.length === 1) return { topic: 'recursion', frames: [], token, phase: 'DONE' }
-  const parent = frames[frames.length - 2]
-  const updated: Frame = { ...parent, childResult: token, stage: 'COMBINE' }
-  return { topic: 'recursion', frames: [...frames.slice(0, -2), updated], token, phase: 'COMBINE' }
+export function linearSource({ n, base, baseValue, combine, predicate }: RecursionConfig) {
+  return [
+    'int f(int n) {',
+    `    if (n ${predicate === 'at-most-one' ? '<=' : '=='} ${base}) return ${baseValue};`,
+    `    return n ${combine === 'add' ? '+' : '*'} f(n - 1);`,
+    '}',
+    `// Trace ${invocation(n)}`,
+  ]
 }
 
 export function buildRecursion(config: RecursionConfig): Program {
   const { n: input, base, baseValue, combine } = config
   const operator = combine === 'add' ? '+' : '*'
-  const code = [
-    'int f(int n) {',
-    `    if (n == ${base}) return ${baseValue};`,
-    `    return n ${operator} f(n - 1);`,
-    '}',
-    `// Trace ${invocation(input)}`,
-  ]
-  const steps: Step[] = []
-  let state: RecursiveState = { topic: 'recursion', frames: [frame(input)], phase: 'ENTER' }
-  const advance = (next: RecursiveState, decision: Omit<Decision, 'id'>) => {
-    const index = steps.length
-    steps.push({
-      state, next, decision: {
-        ...decision, id: `${config.variantId}/${index}`, options: orderChoices(decision.options, config.seed, index),
-      },
-    })
-    state = next
-  }
+  const predicate = config.predicate === 'at-most-one' ? '<=' : '=='
+  const trace = invocationTrace(config, { n: input })
+  const { advance, move, call, returning } = trace
 
-  while (state.phase !== 'DONE') {
-    const { frames, phase, token } = state
+  while (trace.state.phase !== 'DONE') {
+    const { frames, phase, token } = trace.state
     const active = frames[frames.length - 1]
-    const { n, childResult } = active
-    const atBase = n === base
+    const { n } = active.args
+    const childResult = active.childResults.child
+    const atBase = predicate === '<=' ? n <= base : n === base
+    const condition = `${n} ${predicate} ${base}`
+    const belowBoundary = predicate === '<=' && n === 0
     switch (phase) {
       case 'ENTER':
-        advance({ ...state, phase: atBase ? 'BASE' : 'CALL' }, {
+        advance(move(atBase ? 'BASE' : 'CALL', atBase ? 2 : 3), {
           line: 2, skill: 'R_BASE', prompt: `Does ${invocation(n)} return here or descend?`,
           expectedChoiceId: atBase ? 'base' : 'descend',
           options: [
             { id: 'base', label: 'Base altar', payload: 'base', prop: 'base', mistakeTag: atBase ? undefined : 'R_BASE.MISSED' },
-            { id: 'descend', label: 'Descend', payload: 'descend', prop: 'descend', mistakeTag: atBase ? 'R_BASE.MISSED' : undefined },
+            { id: 'descend', label: 'Descend', payload: 'descend', prop: 'descend',
+              mistakeTag: belowBoundary ? 'R_BASE.AS_EQUAL_ONE' : atBase ? 'R_BASE.MISSED' : undefined },
           ],
-          check: { prompt: `Is ${n} == ${base} true?`, options: ['True', 'False'], correct: atBase ? 0 : 1 },
-          explanation: atBase ? `${n} == ${base} is true. This call returns without making a child call.`
-            : `${n} == ${base} is false. Execution reaches the recursive call.`,
-          preview: `${n} == ${base} → ${atBase ? 'base return' : 'descend'}`,
+          check: belowBoundary ? {
+            prompt: 'Why does the base condition match when n is 0?', correct: 0,
+            options: ['0 is less than 1', 'It matches only when n equals 1'],
+            corrections: { 1: 'The operator <= includes values below 1 as well as 1 itself.' },
+          } : { prompt: `Is ${condition} true?`, options: ['True', 'False'], correct: atBase ? 0 : 1 },
+          explanation: atBase ? `${condition} is true. This call returns without making a child call.`
+            : `${condition} is false. Execution reaches the recursive call.`,
+          preview: `${condition} → ${atBase ? 'base return' : 'descend'}`,
           effect: atBase ? 'Base altar activated.' : 'Portal ready. Choose the child argument.',
         })
         break
       case 'CALL':
-        advance({ topic: 'recursion', phase: 'ENTER', frames: [...frames.slice(0, -1), { ...active, stage: 'WAIT_CHILD' }, frame(n - 1)] }, {
+        advance(call({ n: n - 1 }, 'child', 'COMBINE', 3), {
           line: 3, skill: 'R_CALL', prompt: 'Choose the argument to send through the portal.',
           expectedChoiceId: String(n - 1),
           options: valueChoices(n - 1, [[n, 'R_CALL.UNCHANGED_ARG'], [n + 1, 'R_CALL.INCREASED_ARG'], [base]], 'descend', invocation),
@@ -73,7 +68,7 @@ export function buildRecursion(config: RecursionConfig): Program {
         })
         break
       case 'BASE':
-        advance(returning(frames, baseValue), {
+        advance(returning(baseValue, true), {
           line: 2, skill: 'R_BASE', prompt: 'Take the return token printed in the base clause.',
           expectedChoiceId: String(baseValue),
           options: valueChoices(baseValue, [[n], [baseValue + 1], [baseValue + 2]], 'base', (value) => `Return ${value}`),
@@ -86,36 +81,43 @@ export function buildRecursion(config: RecursionConfig): Program {
         if (token === undefined) throw new Error('A return needs a value')
         const parent = frames[frames.length - 2]
         const olderFrames = frames.slice(0, -2).reverse().slice(0, 2)
+        const receiverId = (receiver: Frame) => config.family ? receiver.invocationId : `f-${receiver.args.n}`
         const options: Choice[] = [parent, ...olderFrames].map((receiver) => ({
-          id: receiver.frameId, label: invocation(receiver.n), payload: receiver.n, prop: 'return',
+          id: receiverId(receiver), label: receiver.label, payload: receiverId(receiver), prop: 'return',
           mistakeTag: receiver === parent ? undefined : 'R_LIFO.SKIP_CALLER',
         }))
-        advance(returning(frames, token, false), {
+        advance(returning(token), {
           line: atBase ? 2 : 3, skill: 'R_LIFO', prompt: `Which waiting frame receives the token ${token}?`,
-          expectedChoiceId: parent.frameId, options,
+          expectedChoiceId: receiverId(parent), options,
           check: { prompt: 'Who receives the value from the active frame first?', options: ['Its immediate caller', 'An older waiting caller'], correct: 0 },
-          explanation: `${invocation(parent.n)} made this call. A return removes one frame and resumes its immediate caller.`,
-          preview: `${invocation(n)} → ${invocation(parent.n)} carries ${token}`,
-          effect: `Returned to ${invocation(parent.n)} with ${token}.`,
+          explanation: `${parent.label} made this call. A return removes one frame and resumes its immediate caller.`,
+          preview: `${invocation(n)} → ${parent.label} carries ${token}`,
+          effect: `Returned to ${parent.label} with ${token}.`,
         })
         break
       }
       case 'COMBINE': {
         if (childResult === undefined) throw new Error('A frame cannot combine before its child returns')
         const total = combine === 'add' ? n + childResult : n * childResult
-        if (Math.abs(total) > 999) throw new Error('Return exceeds the supported range')
         const alternative = combine === 'add' ? n * childResult : n + childResult
         const distractors: [number, string?][] = [[n, 'R_RETURN.IGNORE_CHILD'], [childResult, 'R_RETURN.IGNORE_LOCAL']]
-        if (alternative !== n && alternative !== childResult) distractors.push([alternative])
-        advance(returning(frames, total), {
+        const distinguishMultiply = config.family === 'linear' && combine === 'multiply' && alternative !== total
+          && alternative !== n && alternative !== childResult
+        if (distinguishMultiply) {
+          if (n % 2) distractors.reverse()
+          distractors.unshift([alternative, 'R_RETURN.ADD_INSTEAD'])
+        } else if (alternative !== n && alternative !== childResult) distractors.push([alternative])
+        advance(returning(total, true), {
           line: 3, skill: 'R_RETURN', prompt: 'Combine this frame’s n with its child’s return.',
           expectedChoiceId: String(total),
           options: valueChoices(total, distractors, 'rune', (value) => `Return ${value}`),
           check: {
-            prompt: 'Which expression produces the return token?', options: [`Local n ${operator} child return`, 'Local n alone', 'Child return alone'], correct: 0,
+            prompt: 'Which expression produces the return token?', options: [`Local n ${operator} child return`, 'Local n alone', 'Child return alone',
+              ...(distinguishMultiply ? ['Local n + child return'] : [])], correct: 0,
             corrections: {
               1: `Using only local n drops the child’s return of ${childResult}. The expression uses both values.`,
               2: `Using only the child’s return drops this frame’s n, which is ${n}. The expression uses both values.`,
+              ...(distinguishMultiply ? { 3: `Adding gives ${alternative}. The * operator multiplies ${n} and ${childResult} to give ${total}.` } : {}),
             },
           },
           explanation: `${invocation(n)} still has its own n. The return expression combines it with the child’s value.`,
@@ -124,7 +126,8 @@ export function buildRecursion(config: RecursionConfig): Program {
         })
         break
       }
+      default: throw new Error('Invalid linear recursion phase')
     }
   }
-  return { config, code, steps, result: state.token ?? 0 }
+  return trace.program(linearSource(config))
 }

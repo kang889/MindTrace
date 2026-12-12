@@ -15,18 +15,28 @@ export function repairPreview({ state, next, decision }: Step): [PreviewValue, P
 
   if (state.topic === 'recursion' && next.topic === 'recursion') {
     const frame = state.frames.at(-1)
-    const active = `f(${frame?.n})`
+    const active = frame?.label ?? '—'
     const caller = next.frames.at(-1)
     switch (state.phase) {
       case 'ENTER':
         return [{ label: 'Current call', value: active },
           { label: 'Next operation', value: next.phase === 'BASE' ? 'Return from the base case' : 'Make a recursive call' }]
       case 'CALL':
-        return [{ label: 'Caller waits', value: active }, { label: 'Child starts', value: `f(${caller?.n})` }]
+        if (frame?.childResults.a !== undefined) return [{ label: 'First result stays in a', value: frame.childResults.a },
+          { label: 'Next statement', value: 'Call again for b' }]
+        return next.phase === 'NEW_INVOCATION'
+          ? [{ label: 'Current call', value: active }, { label: 'Next statement', value: 'Make a new call for a' }]
+          : [{ label: 'Caller waits', value: active }, { label: 'Child starts', value: caller?.label ?? '—' }]
+      case 'NEW_INVOCATION':
+        return [{ label: 'Caller waits', value: active },
+          { label: 'New invocation', value: caller ? `${caller.label} · Call #${caller.ordinal}` : '—' }]
       case 'RECEIVER':
-        return [{ label: 'Finishing frame', value: active }, { label: 'Caller receives the value', value: `f(${caller?.n})` }]
+        return [{ label: 'Finishing frame', value: active }, { label: 'Caller receives the value', value: caller?.label ?? '—' }]
       case 'COMBINE':
-        return [{ label: 'Child returned', value: frame?.childResult ?? '—' }, { label: 'Combined return', value: next.token ?? '—' }]
+        if (frame?.childResults.child !== undefined) return [{ label: 'Child returned', value: frame.childResults.child },
+          { label: frame.args.acc === undefined ? 'Combined return' : 'Direct return', value: next.token ?? '—' }]
+        return [{ label: 'Saved child results', value: Object.entries(frame?.childResults ?? {})
+          .map(([slot, value]) => `${slot} = ${value}`).join(', ') }, { label: 'Return token', value: next.token ?? '—' }]
       case 'BASE':
         return [{ label: 'Base case', value: active }, { label: 'Return token', value: next.token ?? '—' }]
     }

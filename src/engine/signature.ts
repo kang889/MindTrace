@@ -9,7 +9,11 @@ export function recursionSignature(n: number, base: number, baseValue: number, c
 }
 
 export function signature(config: LevelConfig) {
-  return config.topic === 'loops'
-    ? loopSignature(config.start, config.compare, config.bound, config.step, config.initialSum, config.kind)
-    : recursionSignature(config.n, config.base, config.baseValue, config.combine)
+  if (config.topic === 'loops') return loopSignature(config.start, config.compare, config.bound, config.step, config.initialSum, config.kind)
+  if (config.family === 'tail') return ['recursion', 'tail', 'n==0', 'acc', 'n-1,acc+n', config.n, config.acc].join('/')
+  if (config.family === 'branching') return ['recursion', 'branching', 'n<=1', 'n+offset', 'a:n-1,b:n-2', 'a+b', config.n, config.offset].join('/')
+  if (config.predicate === 'at-most-one') {
+    return ['recursion', 'linear', 'n<=1', config.baseValue, 'n-1', config.combine, config.n].join('/')
+  }
+  return recursionSignature(config.n, config.base, config.baseValue, config.combine)
 }

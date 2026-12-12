@@ -20,6 +20,11 @@ const skillInAction: Record<Skill, string> = {
   R_CALL: 'working out which value to pass to the next call',
   R_RETURN: 'combining the current call’s value with the smaller call’s result',
   R_LIFO: 'following which call receives a returned value',
+  R_TAIL_ARGS: 'passing the updated total to the next call',
+  R_TAIL_RETURN: 'passing a child’s return back unchanged',
+  R_BRANCH_ORDER: 'finishing the first child before starting the second',
+  R_BRANCH_RESULT: 'keeping and combining both child results',
+  R_BRANCH_FRAME: 'tracking separate calls with the same input',
 }
 
 export function describeDiscovery(session: Session) {

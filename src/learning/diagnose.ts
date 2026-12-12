@@ -28,7 +28,8 @@ export const evidenceKey = (runId: string, variantId: string, decisionId: string
 export function baseEvidence(runId: string, variantId: string, step: Step, line: string) {
   const { state, decision } = step
   const operands = state.topic === 'loops' ? [state.i, state.sum]
-    : [state.frames.map(({ n, childResult }) => [n, childResult]), state.token]
+    : [state.frames.map(({ args, childResults, pending }) => state.family
+      ? [args, childResults, pending?.destination] : [args.n, childResults.child]), state.token]
   return {
     runId, evidenceId: evidenceKey(runId, variantId, decision.id), variantId, decisionId: decision.id,
     skill: decision.skill, meaningful: decision.options.length > 1,
@@ -90,7 +91,7 @@ export function gapOpportunities(program: Program, gap: Gap) {
   if (gap.skill === 'L_ACCUM' && !steps.some(({ state, decision }) =>
     state.topic === 'loops' && state.sum !== 0 && decision.options.some(({ mistakeTag }) => mistakeTag === 'L_ACCUM.OVERWRITE'))) return []
   if (gap.skill === 'R_RETURN' && !steps.some(({ state, decision }) => state.topic === 'recursion'
-    && Boolean(state.frames.at(-1)?.childResult)
+    && Boolean(state.frames.at(-1)?.childResults.child)
     && decision.options.some(({ mistakeTag }) => mistakeTag === 'R_RETURN.IGNORE_CHILD' || mistakeTag === 'R_RETURN.IGNORE_LOCAL'))) return []
   return steps
 }

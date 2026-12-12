@@ -25,6 +25,7 @@ const phaseLabels = {
   FIRST_BODY: 'Enter the first do-while body',
   CHECK: 'Check the loop condition', BODY: 'Run the loop body', UPDATE: 'Update the counter',
   ENTER: 'Check the base case', CALL: 'Create a child frame', BASE: 'Read the base return',
+  NEW_INVOCATION: 'Track a new invocation',
   RECEIVER: 'Resume the caller', COMBINE: 'Evaluate the return expression', DONE: 'Execution complete',
 }
 export default function Play() {
@@ -144,9 +145,11 @@ export default function Play() {
     {leaveDialog}
   </>
   const objective = orienting ? 'Read the sign to begin.' : step.decision.prompt
+  const phase = state.topic === 'recursion' && state.phase === 'COMBINE' && state.family === 'tail'
+    ? 'Return the child’s value' : phaseLabels[state.phase]
 
   return (
-    <main className={`play content-width theme-${topic}${orienting ? ' play-orient' : ''}${feedback ? ' play-feedback' : ''}`} onKeyDown={(event) => {
+    <main className={`play content-width theme-${topic}${state.topic === 'recursion' && state.family ? ' play-invocations' : ''}${orienting ? ' play-orient' : ''}${feedback ? ' play-feedback' : ''}`} onKeyDown={(event) => {
       if (event.key === 'Enter' && event.repeat) event.preventDefault()
       if (event.key === 'Escape' && !event.defaultPrevented && !paused && !completed) setDialog('pause')
     }}>
@@ -171,14 +174,14 @@ export default function Play() {
         <section className="map-panel" aria-label="Room map">
           <div className="map-top"><span>{topic === 'loops' ? 'Forest circuit' : 'Temple chamber'}</span>
             <span>{state.topic === 'loops' && state.phase === 'BODY' ? `Carrying i = ${state.i}`
-              : state.topic === 'recursion' && state.frames.at(-1) ? `Frame f(${state.frames.at(-1)?.n})` : trial.title}</span>
+              : state.topic === 'recursion' && state.frames.at(-1) ? `Frame ${state.frames.at(-1)?.label}` : trial.title}</span>
           </div>
           <div inert={feedback} className="map-content">
             <GameHost ref={controls} folder={world.folder} view={{
               runId: session.runId, variantId: session.program.config.variantId, revision: session.revision,
               room: activeRoom, blocked: paused || feedback,
               previewChoiceId: session.phase === 'repair' ? step.decision.expectedChoiceId : undefined,
-              action: session.lastAction, frameId: state.topic === 'recursion' ? state.frames.at(-1)?.frameId : undefined,
+              action: session.lastAction, frameId: state.topic === 'recursion' ? state.frames.at(-1)?.invocationId : undefined,
             }} bridge={{ commit: clickWorld, message: setMessage }} onPause={() => setDialog('pause')} onNearby={setNearby} />
           </div>
           <div className="map-controls">
@@ -195,7 +198,7 @@ export default function Play() {
         </section>
         <aside className="trace">
           <CodePanel code={session.program.code} activeLine={orienting ? undefined : step.decision.line}
-            phase={orienting ? 'Inspect the sign to start the trace' : phaseLabels[state.phase]} />
+            phase={orienting ? 'Inspect the sign to start the trace' : phase} />
           <StateInspector state={state} />
         </aside>
         <div className="interaction">
