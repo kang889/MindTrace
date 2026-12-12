@@ -125,6 +125,7 @@ test('Recursive Depths repairs a skipped caller and ignored return value', async
 test('narrow layout keeps controls available and guards leaving a live run', async ({ page }, info) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto('./#/play/loops')
+  await expect(game(page)).toBeFocused()
   await page.getByRole('button', { name: 'Read the sign', exact: true }).focus()
   await page.keyboard.down('Enter')
   await expect(page.getByText('Step 1 of 10')).toBeVisible()
