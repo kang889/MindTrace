@@ -3,6 +3,6 @@ import react from '@vitejs/plugin-react'
 import tailwind from '@tailwindcss/vite'
 
 export default defineConfig({
-  base: process.env.MINDTRACE_BASE || '/ConstructED/',
+  base: process.env.MINDTRACE_BASE || '/MindTrace/',
   plugins: [react(), tailwind()],
 })
