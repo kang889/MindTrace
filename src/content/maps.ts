@@ -6,6 +6,8 @@ export type RoomObject = Point & { id: string; label: string; prop: Prop }
 export type RoomSpec = { spawn: Point; blocked: ReadonlySet<string>; objects: readonly RoomObject[] }
 
 const anchors = {
+  memory: { sign: point(5, 9), choices: [point(6, 5), point(10, 5), point(14, 5)] },
+  arrays: { sign: point(5, 9), choices: [point(6, 5), point(10, 5), point(14, 5)] },
   loops: {
     sign: point(5, 9), body: point(14, 4), exit: point(14, 9),
     chest: [point(4, 3), point(8, 3), point(12, 3)],
@@ -20,7 +22,10 @@ const anchors = {
   },
 }
 
+const vaultWalls = new Set(['2,2', '17,2', '2,7', '17,7'])
 const boundaries = {
+  arrays: vaultWalls,
+  memory: vaultWalls,
   loops: new Set([
     ...Array.from({ length: 7 }, (_, x) => key(point(6 + x, 5))),
     ...Array.from({ length: 6 }, (_, x) => key(point(6 + x, 7))),
@@ -39,6 +44,7 @@ function choicePosition(topic: Topic, choice: Choice, index: number) {
     if (choice.prop === 'body' || choice.prop === 'exit') return map[choice.prop]
     return choice.prop === 'chest' ? map.chest[index] : map.update[index]
   }
+  if (topic === 'arrays' || topic === 'memory') return anchors[topic].choices[index]
   const map = anchors.recursion
   if (choice.payload === 'base' || choice.payload === 'descend') return map[choice.payload]
   if (choice.prop === 'base') return map.baseChoices[index]

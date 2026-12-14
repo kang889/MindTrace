@@ -120,7 +120,7 @@ export function buildLoop(config: LoopConfig, advanced = false): Program {
     const orderTag = kind === 'do-while' ? 'L_DO.CHECK_BEFORE_UPDATE' : 'L_WHILE.SKIP_UPDATE'
     const assumed = advanced ? Math.sign(step) : 1
     const numeric = valueChoices(nextI, advanced
-      ? [[i + assumed, 'L_UPDATE.ASSUME_UNIT'], [i - step, 'L_UPDATE.WRONG_DIRECTION']]
+      ? [[Math.abs(step) === 1 ? i : i + assumed, Math.abs(step) === 1 ? undefined : 'L_UPDATE.ASSUME_UNIT'], [i - step, 'L_UPDATE.WRONG_DIRECTION']]
       : kind !== 'for' ? [[i, 'L_UPDATE.UNCHANGED']]
         : [[i + 1, step > 1 ? 'L_UPDATE.ASSUME_UNIT' : undefined], [i, 'L_UPDATE.UNCHANGED'], [i - step]],
     'update', (value) => `i = ${value}`)
@@ -132,8 +132,8 @@ export function buildLoop(config: LoopConfig, advanced = false): Program {
         prompt: 'What must happen before the next condition check?', options: [`Change i to ${nextI}`, 'Check the condition immediately', 'Leave i unchanged'], correct: 0,
         corrections: { 1: `${update} runs inside the body. The condition is checked after i becomes ${nextI}.`, 2: `${update} changes i to ${nextI}.` },
       } : advanced ? {
-        prompt: `How does ${update} change i?`, options: [`By ${step}`, `By ${assumed}`, `By ${-step}`], correct: 0,
-        corrections: { 1: `The update changes i by ${Math.abs(step)}, giving ${nextI}.`, 2: `${update} moves i ${step < 0 ? 'down' : 'up'} to ${nextI}.` },
+        prompt: `How does ${update} change i?`, options: [`By ${step}`, `By ${Math.abs(step) === 1 ? 0 : assumed}`, `By ${-step}`], correct: 0,
+        corrections: { 1: `The update changes i by ${step}, giving ${nextI}.`, 2: `${update} moves i ${step < 0 ? 'down' : 'up'} to ${nextI}.` },
       } : {
         prompt: `How does ${update} change i?`, options: step === 1
           ? [`By ${step}`, 'It leaves i unchanged']

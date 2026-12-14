@@ -36,7 +36,7 @@ test('E34 shows the registered trials with shared art, keyboard navigation and l
   await page.getByRole('link', { name: 'Enter Loopwood Forest' }).focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Loopwood Forest' })).toBeFocused()
-  await expect(page.getByRole('listitem')).toHaveCount(4)
+  await expect(page.getByRole('listitem')).toHaveCount(6)
   await page.screenshot({ path: info.outputPath('trial-picker-desktop.png'), fullPage: true })
   await page.setViewportSize({ width: 375, height: 812 })
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
@@ -72,8 +72,9 @@ for (const [id, title, tags] of cases) {
     await action(page, 'Read the sign')
     const entry = await displayedLoop(page, id)
     let target: string | undefined
+    const testedTags = id === 'loops.for.advanced' && (entry.config as LoopConfig).step === -1 ? ['L_UPDATE.WRONG_DIRECTION'] : tags
     await playTrace(page, entry, async ({ decision }) => {
-      const wrong = decision.options.find(({ mistakeTag }) => tags.some((tag) => tag === mistakeTag))
+      const wrong = decision.options.find(({ mistakeTag }) => testedTags.some((tag) => tag === mistakeTag))
       if (target || !wrong) return
       target = wrong.mistakeTag
       await action(page, wrong.label)
@@ -84,7 +85,7 @@ for (const [id, title, tags] of cases) {
       await expect(page.getByRole('figure', { name: 'Correct operation preview' })).toContainText(decision.preview)
       await action(page, 'Try again')
     })
-    expect(tags).toContain(target)
+    expect(testedTags).toContain(target)
     await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeVisible()
     await expect(page.getByRole('region', { name: 'Mistakes, help and gaps' }).getByText('Incorrect choice · Used help')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Your next challenge' })).toContainText('Challenge 2 will check')

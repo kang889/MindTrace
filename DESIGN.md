@@ -4,7 +4,7 @@
 
 ## Direction
 
-MindTrace opens on a world selection screen illustrated with the two playable rooms. Inside a world, the room takes the left side of the screen and the execution trace sits on its right. The selected line, its live values and the active props describe the same operation. The Minish Cap informs puzzle geography, Pokémon Emerald informs the four-direction grid and fixed camera, and CrossCode informs the brief physical response of a prop to an action.
+MindTrace opens on a world selection screen illustrated with the four playable rooms. Inside a world, the room takes the left side of the screen and the execution trace sits on its right. The selected line, its live values and the active props describe the same operation. The Minish Cap informs puzzle geography, Pokémon Emerald informs the four-direction grid and fixed camera, and CrossCode informs the brief physical response of a prop to an action.
 
 After world selection, the trial picker shows one list of concept links and the existing world preview. The links name their concepts and describe the operation the learner will trace. At narrow widths the preview follows the list. The picker focuses its heading on arrival and uses the shared focus ring on trial links.
 
@@ -22,6 +22,8 @@ Use system UI for headings, controls and explanations. Use bundled Silkscreen fo
 | Success / caution / error | `#8ED5AC` / `#F4D086` / `#FFB4AA` |
 | Loopwood shadows, foliage, accent, path | `#294B36`, `#69884B`, `#A9BD71`, `#C5A16B` |
 | Depths shadows, stone, accent, highlights | `#252039`, `#514267`, `#8870AF`, `#C2A6DF` |
+| Array Ruins panel tint / accent | `#332820` / `#E8C287` |
+| Memory Vault panel tint / accent | `#203340` / `#94DCD3` |
 
 Normal text targets at least 4.5:1 contrast. The current panel body text measures 14.15:1, the muted text measures 8.32:1, and syntax colours on the highlighted line measure at least 6.84:1. Pair outcomes with a text message, active regions with an outline and label, and selected code with an explicit line marker. World accents never indicate the correct answer before a commit.
 
@@ -31,11 +33,13 @@ Base spacing is 4 px. Use 8 px for tightly related controls, 16 px inside panels
 
 ## Pixel art
 
-Use Ninja Adventure art by Pixel-Boy and AAA. Every logical tile and character frame uses a 16×16 px grid and one fixed, three-quarter top-down perspective. Rooms are 20×12 tiles. Prefer integer display scales with nearest-neighbour sampling. Both worlds use the same protagonist, step timing, labels and prop activation treatment. Loopwood uses a mossy ring of paths and gates. Recursive Depths uses carved purple stone and stepped floor markings. Keep high-frequency detail away from interactable labels and walkable paths.
+Use Ninja Adventure art by Pixel-Boy and AAA. Every logical tile and character frame uses a 16×16 px grid and one fixed, three-quarter top-down perspective. Rooms are 20×12 tiles. Prefer integer display scales with nearest-neighbour sampling. All worlds use the same protagonist, step timing, labels and prop activation treatment. Loopwood uses a mossy ring of paths and gates. Recursive Depths uses carved purple stone and stepped floor markings. Array Ruins uses warm sand and chests. Memory Vault uses blue stone and crystal markers. Keep high-frequency detail away from interactable labels and walkable paths.
 
 ## Interaction
 
 Start at an unscored sign. Move one tile at a time with arrows or WASD, then use E or Space beside a named prop. On-screen direction buttons and named action buttons provide equivalent controls. Clicking a distant object gives a proximity prompt. Choice objects use equal visual emphasis. Accepted steps briefly mark the object and update the code and state together. An incorrect commit pauses the room for a short reasoning check and a concrete preview. Retry moves focus back to the room at the same step. Pause, Help and Restart use accessible dialogs. Reduced motion uses immediate grid and prop transitions.
+
+The live state shows named array indices or symbolic address cells and bindings. The nested-loop grid marks visited cells and shows both counters. Labels and the selected line identify the current operation.
 
 The repair panel places the reasoning verdict above the explanation. The preview pairs the operation with labelled values or frames and marks the matching room prop without advancing the trace.
 
@@ -51,4 +55,4 @@ The Journal uses a compact version of the same concept note. Status headings sho
 
 The first time a browser enters any room, one modal poster opens over the mounted room. It reuses the native dialog: heading focus on open, Escape and Begin Adventure both dismiss, focus returns to the room. The backdrop (`#090E159E`) is lighter than other dialogs so the room stays visible. The panel uses `#192530`, a 3 px page-coloured gap and a 1 px divider ring as a simple pixel frame, a Silkscreen gold title, and system-font body text. A goal line in the world accent, three control rows (Move, Interact, Solve) with small keycap diagrams and a highlighted-code sample, the Discover → Practise → Assessment list, and a gold-outlined first-task box follow. Begin Adventure is the single primary action in a sticky footer, so it stays reachable at 320 px and in 320 px-tall landscape while the body scrolls inside the poster. Under 420 px each control row puts its keys beside the label. Help opens the same poster with Back to room, the existing hint action when eligible, and no first-run footer.
 
-My Learning opens the Adventurer’s Journal from world selection and reports. The world tabs use the existing forest and dungeon colours and support arrow-key navigation. Each page pairs the original room art and trial index with one set of field notes. On narrow screens, field notes open beneath the selected trial. The three concept statuses pair text with distinct pixel shapes.
+My Learning opens the Adventurer’s Journal from world selection and reports. The world tabs use the corresponding world colours and support arrow-key navigation. Each page pairs the original room art and trial index with one set of field notes. On narrow screens, field notes open beneath the selected trial. The three concept statuses pair text with distinct pixel shapes.

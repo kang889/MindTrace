@@ -21,12 +21,13 @@ const curated = (trialId: TrialId, seed = 0): TrialRequest => ({ kind: 'curated'
 
 it('E33–E35 resolves curated and legacy trials and rejects mismatched IDs, configs and future requests', () => {
   expect(trials.map(({ id }) => id)).toEqual([
-    'loops.for.basic', 'loops.for.advanced', 'loops.while', 'loops.do_while', 'recursion.basic',
-    'recursion.linear.advanced', 'recursion.tail', 'recursion.branching',
+    'loops.for.basic', 'loops.for.advanced', 'loops.while', 'loops.do_while', 'loops.nested', 'loops.control',
+    'recursion.basic', 'recursion.linear.advanced', 'recursion.tail', 'recursion.branching',
+    'arrays.index', 'arrays.traverse', 'arrays.modify', 'memory.address', 'memory.alias', 'memory.reference',
   ])
   expect(defaultTrial('loops').id).toBe('loops.for.basic')
   expect(defaultTrial('recursion').id).toBe('recursion.basic')
-  expect(() => buildTrialRequest(curated('loops.nested'))).toThrow()
+  expect(() => buildTrialRequest(curated('loops.unknown'))).toThrow()
   expect(() => buildTrialRequest(curated('loops.while', -1))).toThrow()
   expect(() => buildProgram({ ...loops.while, trialId: 'recursion.basic' })).toThrow()
   expect(() => buildProgram({ ...loops.while, trialId: 'loops.for.basic' })).toThrow()
@@ -139,13 +140,15 @@ it.each(trials)('E39 handles exhausted fresh practice for $title and keeps asses
 
 function expectedAnswer({ code, primary, prompt }: ProductItem) {
   const source = code.join('\n')
-  if (source.includes('for (')) expect(code[1]).toMatch(/^for \(int i = \d+; i (?:<=|>=) \d+; i (?:\+=|-=) \d+\) \{$/)
+  if (source.includes('for (')) {
+    expect(code[1]).toMatch(/^for \(int i = \d+; i (?:<=|>=|<|>) \d+; (?:i (?:\+=|-=) \d+|\+\+i|i--)\) \{$/)
+  }
   const sum = Number(/int sum = (\d+)/.exec(source)![1])
   const start = Number(/int i = (\d+)/.exec(source)![1])
   const [, comparator, limit] = /i (<=|>=|<|>) (-?\d+)/.exec(source)!
   const bound = Number(limit)
   const range = /i (\+=|-=) (\d+)/.exec(source)
-  const step = range ? Number(range[2]) * (range[1] === '+=' ? 1 : -1) : source.includes('i--') ? -1 : 1
+  const step = range ? Number(range[2]) * (range[1] === '+=' ? 1 : -1) : /(?:i--|--i)/.test(source) ? -1 : 1
   const condition = (i: number) => comparator === '<=' ? i <= bound : comparator === '>=' ? i >= bound : comparator === '<' ? i < bound : i > bound
   const values: number[] = []
   let i = start
@@ -164,8 +167,10 @@ function expectedAnswer({ code, primary, prompt }: ProductItem) {
 
 it('E40 verifies every new assessment answer and its canonical reservation independently', () => {
   const identities = new Set(pilotAssessmentSignatures)
-  for (const trial of trials.filter(({ world, id }) => world === 'loops' && id !== 'loops.for.basic')) {
-    const banks = [trial.assessment(trial.entry(0)), trial.assessment(trial.entry(1))]
+  for (const id of ['loops.for.advanced', 'loops.while', 'loops.do_while']) {
+    const trial = getTrial(id)!
+    const seeds = id === 'loops.for.advanced' ? [0, 1, 3] : [0, 1]
+    const banks = seeds.map((seed) => trial.assessment(trial.entry(seed)))
     for (const item of new Set(banks.flat())) {
       expect(identities.has(item.signature)).toBe(false)
       identities.add(item.signature)
@@ -176,6 +181,21 @@ it('E40 verifies every new assessment answer and its canonical reservation indep
     for (const bank of banks) for (const skill of trial.skills) expect(bank.filter(({ primary }) => primary === skill)).toHaveLength(3)
   }
 })
+
+it.each(trials.filter(({ world, id }) => world === 'arrays' || world === 'memory' || id === 'loops.nested' || id === 'loops.control'))(
+  'E69 replays a fresh cycle in $title',
+  (trial) => {
+    let session = createSession(curated(trial.id), 'original')
+    session = finish(reduceSession(session, { type: 'orient', runId: session.runId }))
+    session = finish(reduceSession(session, { type: 'next-room' }))
+    const replay = reduceSession(session, { type: 'practise-again', fromRunId: session.runId, runId: 'replay' })
+    expect(replay.runId).toBe('replay')
+    expect(replay.trialId).toBe(trial.id)
+    expect(replay.archivedCycles[0]).toMatchObject({ trialId: trial.id, runId: 'original' })
+    expect(session.rooms.map((room) => room.signature)).not.toContain(signature(replay.program.config))
+    expect(assessmentSignatures.has(signature(replay.program.config))).toBe(false)
+  },
+)
 
 it('E35 migrates world-only records and excludes a different trial even if a run ID is linked', () => {
   const { trialId: _, trialVersion: __, ...legacy } = makeReport(createSession('loops', 'old'))

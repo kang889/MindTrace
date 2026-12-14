@@ -4,6 +4,7 @@ import { loops } from '../src/content/loops'
 import { recursion } from '../src/content/recursion'
 import { buildProgram } from '../src/engine/generate'
 import { signature } from '../src/engine/signature'
+import type { LegacyTopic } from '../src/content/assessmentForms'
 import type { LevelConfig, Topic } from '../src/engine/types'
 import { generateVariant, validateRoomBindings } from '../src/engine/variants'
 import * as planner from '../src/learning/adaptive'
@@ -76,9 +77,9 @@ const multiple = {
     { skill: 'R_BASE', mistakeTag: 'R_BASE.MISSED' },
     { skill: 'R_RETURN', mistakeTag: 'R_RETURN.IGNORE_CHILD' },
   ],
-} as const satisfies Record<Topic, readonly Gap[]>
+} as const satisfies Record<LegacyTopic, readonly Gap[]>
 
-it.each<Topic>(['loops', 'recursion'])('E25–E27: verifies incidental %s gaps and only reopens on contradictory evidence', (topic) => {
+it.each<LegacyTopic>(['loops', 'recursion'])('E25–E27: verifies incidental %s gaps and only reopens on contradictory evidence', (topic) => {
   const gaps = multiple[topic]
   const discovery = missEach(begin(topic), gaps)
   expect(rankGaps(topic, learnerEvidence(discovery)).map(gapKey)).toEqual(gaps.map(gapKey))
@@ -102,7 +103,7 @@ it.each<Topic>(['loops', 'recursion'])('E25–E27: verifies incidental %s gaps a
   expect(rankGaps(topic, learnerEvidence(reopened)).map(gapKey)).toEqual([gapKey(gaps[1])])
 })
 
-it.each<Topic>(['loops', 'recursion'])('E25–E26: clean %s replay keeps earlier gaps when opportunities are missing', (topic) => {
+it.each<LegacyTopic>(['loops', 'recursion'])('E25–E26: clean %s replay keeps earlier gaps when opportunities are missing', (topic) => {
   const discovery = missEach(begin(topic), multiple[topic])
   const practice = reduceSession(discovery, { type: 'next-room' })
   let session = practice

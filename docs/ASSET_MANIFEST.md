@@ -4,12 +4,15 @@ Paths in the second column are relative to the root of the Ninja Adventure archi
 
 | Local file | Source | Modification and use |
 | --- | --- | --- |
-| `common/hero.png` | `Actor/Character/NinjaBlue/SpriteSheet.png` | Cropped to the first four rows of the original sheet, 64×64. Each 16×16 row contains down, up, left and right poses. Used for the same protagonist in both worlds. |
+| `common/hero.png` | `Actor/Character/NinjaBlue/SpriteSheet.png` | Cropped to the first four rows of the original sheet, 64×64. Each 16×16 row contains down, up, left and right poses. Used for the same protagonist in all four worlds. |
 | `common/mark.png` | `Actor/Character/NinjaBlue/SpriteSheet.png` | The first 16×16 idle frame, used in the topic picker, objective bar and favicon. |
 | `common/props.png` | `Backgrounds/Tilesets/TilesetElement.png`, `TilesetDungeon.png`, `Items/Treasure/LittleTreasureChest.png` | Nine 16×16 frames in one row. Sign, body gate, exit gate, chest, update stone, base stone, descent portal, return portal, rune. The return portal uses a violet recolour. |
 | `loopwood/room.png` | `Backgrounds/Tilesets/TilesetFloor.png`, `TilesetNature.png`, `TilesetTemple.png` | Original room composition from selected 16×16 tiles and multi-tile tree sprites, with cooler green shadows and moss recolouring. 320×192. |
 | `recursion/room.png` | `Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png`, `Backgrounds/Tilesets/TilesetTemple.png`, `TilesetDungeon.png`, `TilesetNature.png` | Original room composition from selected 16×16 tiles. Stone portions use a purple recolour. 320×192. |
 | `loopwood/preview.png`, `recursion/preview.png` | Local room art and prop atlas above | 320×192 compositions of the playable room, with props and protagonist shown in the topic picker. |
+| `arrays/room.png` | `Backgrounds/Tilesets/TilesetFloor.png` (16,16–32,32), `Backgrounds/Tilesets/TilesetDesert.png` (32,32–48,48) | 320×192 composition from 16×16 tiles, with a sand tint and four decorative tiles. |
+| `memory/room.png` | `Backgrounds/Tilesets/TilesetFloor.png` (128,64–144,80), `Backgrounds/Tilesets/TilesetDungeon.png` (96,32–112,48) | 320×192 composition from 16×16 tiles, with a blue tint and four decorative tiles. |
+| `arrays/preview.png`, `memory/preview.png` | Respective local room, `common/hero.png` first frame and `common/props.png` frames 0 and 3 (Array Ruins) or 0 and 8 (Memory Vault), zero-based | 320×192 previews of each room with the shared protagonist, sign and action props. |
 | `common/silkscreen.ttf` | Silkscreen Regular, Google Fonts distribution | Unmodified OFL font for the wordmark. |
 
 ## Learning-Aware Audio
@@ -19,8 +22,8 @@ Runtime paths are relative to `public/assets/audio/`. Each source is licensed [C
 | Local file and use | Creator and exact source | Preparation | Decoded duration and file bytes |
 | --- | --- | --- | --- |
 | `menu.mp3` — menu, trial picker, journal and quest creator | Yoiyami, **Yoiyami Core Theme – Deep Blue Ambient Piano**, published as `yoiyami_core_theme.wav`, served as `yoiyami_core_theme_0.wav`. [Source and CC0](https://opengameart.org/content/yoiyami-core-theme-%E2%80%93-deep-blue-ambient-piano) | 1.5 s end-to-start crossfade | 233.460 s · 3,338,009 bytes |
-| `loops.mp3` — Loopwood Forest | Sen, **A Dreamy Forest**, `forest_1.wav`. [Source and CC0](https://opengameart.org/content/a-dreamy-forest) | 1.5 s end-to-start crossfade | 43.312 s · 410,259 bytes |
-| `recursion.mp3` — Recursive Depths | Cleyton Kauffman, **Exploration Theme**, `Exploration Theme/Exploration Theme.wav` inside `exploration_theme.zip`. [Source and CC0](https://opengameart.org/content/exploration-theme) | Original loop boundaries preserved | 134.400 s · 1,411,883 bytes |
+| `loops.mp3` — Loopwood Forest and Array Ruins | Sen, **A Dreamy Forest**, `forest_1.wav`. [Source and CC0](https://opengameart.org/content/a-dreamy-forest) | 1.5 s end-to-start crossfade | 43.312 s · 410,259 bytes |
+| `recursion.mp3` — Recursive Depths and Memory Vault | Cleyton Kauffman, **Exploration Theme**, `Exploration Theme/Exploration Theme.wav` inside `exploration_theme.zip`. [Source and CC0](https://opengameart.org/content/exploration-theme) | Original loop boundaries preserved | 134.400 s · 1,411,883 bytes |
 | `interact.mp3` — sign interaction | Kenney, `click_001.ogg`. [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Mono MP3 | 0.097 s · 1,296 bytes |
 | `correct.mp3` — accepted decision | Kenney, `confirmation_001.ogg`. [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Mono MP3 | 0.290 s · 2,968 bytes |
 | `corrective.mp3` — entry into corrective feedback | Kenney, `cloth2.ogg`. [RPG Audio](https://kenney.nl/assets/rpg-audio) | Mono MP3 | 0.415 s · 3,804 bytes |

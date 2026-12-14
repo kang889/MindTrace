@@ -26,10 +26,35 @@ const fixtures: [string, string, string[]][] = [
   ['overloads', 'int f(int n){if(n==0)return 0;return n+f(n-1);} int f(int n,int a){return a;}', []],
   ['mutual calls', 'int f(int n){return g(n);} int g(int n){return f(n);}', []],
   ['conditional calls', 'int f(int n){if(n==0)return 0;if(n>2)return n+f(n-1);else return n+f(n-2);}', []],
-  ['unsequenced branching', 'int f(int n){if(n<=1)return n;return f(n-1)+f(n-2);}', []],
-  ['descending unit', 'void f(){for(int i=4;i>0;i--){}}', []],
-  ['update comment decoy', 'void f(){for(int i=4;i>0;i/*++*/--){}}', []],
+  ['unsequenced branching', 'int f(int n){if(n<=1)return n;return f(n-1)+f(n-2);}', ['recursion.branching']],
+  ['descending unit', 'void f(){for(int i=4;i>0;i--){}}', ['loops.for.advanced']],
+  ['update comment decoy', 'void f(){for(int i=4;i>0;i/*++*/--){}}', ['loops.for.advanced']],
   ['nested function scope', 'int f(int n){if(n==0)return 0;class C{int g(int n){return n+f(n-1);}};return n;}', []],
+  ['prior declaration', 'void f(){int i=0;for(;i<4;++i){}}', ['loops.for.basic']],
+  ['assignment update', 'void f(){for(int i=6;i>=0;i=i-2){}}', ['loops.for.advanced']],
+  ['wrong direction', 'void f(){for(int i=4;i>0;++i){}}', []],
+  ['wrong update operand', 'void f(){int j=0;for(int i=0;i<4;i=j+1){}}', []],
+  ['braced base', 'int f(int n){if(n==0){return 0;}return n+f(n-1);}', ['recursion.basic']],
+  ['tail swapped accumulator', 'int f(int n,int sum){if(n==0){return sum;}return f(n-1,n+sum);}', ['recursion.tail']],
+  ['side-effect operands', 'int f(int n){if(n<=1)return n;return f(n-1)+f(n--);}', []],
+  ['array read', 'void f(){int a[3]={4,7,2};int n=a[1];}', ['arrays.index']],
+  ['array write', 'void f(){int a[3]={4,7,2};a[1]=5;}', ['arrays.modify']],
+  ['array traversal', 'void f(){int a[3]={4,7,2},sum=0;for(int i=0;i<3;i++){sum+=a[i];}}', ['loops.for.basic','arrays.traverse']],
+  ['array declaration only', 'void f(){int a[3]={4,7,2};}', []],
+  ['out of bounds', 'void f(){int a[3]={4,7,2};int n=a[3];}', []],
+  ['member subscript', 'void f(){int n=cell.a[1];}', []],
+  ['address', 'void f(){int a=3;int* p=&a;*p=5;int n=*p;}', ['memory.address']],
+  ['pointer copy', 'void f(){int a=3,b=7;int* p=&a;int* q=p;p=&b;*q+=2;}', ['memory.address','memory.alias']],
+  ['safe reference', 'void f(){int a=3,b=7;int& r=a;r=b;}', ['memory.reference']],
+  ['reference call', 'void g(int& x){x=9;}void f(){int a=3;g(a);}', ['memory.reference']],
+  ['value call', 'void g(int x){x=9;}void f(){int a=3;g(a);}', ['memory.reference']],
+  ['null pointer', 'void f(){int* p=nullptr;int n=*p;}', []],
+  ['array decay', 'void f(){int a[3]={1,2,3};int* p=a;int n=*p;}', []],
+  ['dangling pointer', 'void f(){int* p;{int a=3;p=&a;}int n=*p;}', []],
+  ['bounded nested', 'void f(){int count=0;for(int i=0;i<2;++i){for(int j=0;j<3;++j){++count;}}}', ['loops.nested']],
+  ['bounded continue', 'void f(){int sum=0;for(int i=0;i<5;++i){if(i==2)continue;sum+=i;}}', ['loops.control']],
+  ['bounded break', 'void f(){int sum=0;for(int i=0;i<5;++i){if(i==2){break;}sum+=i;}}', ['loops.control']],
+  ['unsupported conditional loops', 'void f(){for(int i=0;i<5;++i){if(i==2)break; if(i==3)continue;}}', []],
   ['range for', 'void f(){for(int i:values){}}', []],
 ]
 test.each(fixtures)('labelled AST allocation %s', (_label, source, expected) => {
@@ -38,6 +63,7 @@ test.each(fixtures)('labelled AST allocation %s', (_label, source, expected) => 
   try {
     const analysis = matchConcepts(tree.rootNode, source)
     expect(analysis.allocations.map((entry)=>entry.trialId)).toEqual(expected)
+    if (_label === 'unsequenced branching') expect(analysis.warnings.join(' ')).toContain('does not guarantee')
     if (_label === 'mixed') expect(analysis.warnings).toContain('The recursive return depends on a value calculated by the loop. Practise these concepts separately.')
   }
   finally { tree.delete() }

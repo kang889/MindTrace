@@ -69,5 +69,6 @@ function buildBank(fixture: LoopConfig, trialSkills: readonly Skill[], suffix: s
 
 export const ascendingForItems = buildBank(loops.step, common, 'FOR-UP')
 export const descendingForItems = buildBank(loops.down, common, 'FOR-DOWN')
+export const unitDescendingForItems = buildBank({ ...loops.down, step: -1 }, common, 'FOR-DOWN-UNIT')
 export const whileItems = buildBank(loops.while, [...common, 'L_WHILE_CHECK'], 'WHILE')
 export const doWhileItems = buildBank(loops.doWhile, [...common, 'L_DO_FLOW'], 'DO')

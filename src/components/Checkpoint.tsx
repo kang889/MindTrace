@@ -6,6 +6,7 @@ import { trialForConfig } from '../engine/concepts/registry'
 import { describeDiscovery, describePractice } from '../learning/checkpoints'
 import { conceptFeedback } from '../learning/feedback'
 import type { Session } from '../session/controller'
+import { StateInspector } from './CodePanel'
 import { LearningProgress } from './LearningProgress'
 
 type Props = {
@@ -22,6 +23,7 @@ export function Checkpoint({ session, startPractice, startAssessment, practiseAg
   const world = worlds[topic]
   const trial = trialForConfig(session.program.config)
   const practiced = session.practice === 'completed'
+  const finalState = session.program.steps.at(-1)?.next
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [])
 
@@ -37,10 +39,12 @@ export function Checkpoint({ session, startPractice, startAssessment, practiseAg
       {practiced
         ? <PracticeSummary session={session} startAssessment={startAssessment} practiseAgain={practiseAgain} />
         : <DiscoverySummary session={session} startPractice={startPractice} startAssessment={startAssessment} />}
-      <figure className="checkpoint-scene">
-        <img src={`${import.meta.env.BASE_URL}assets/${world.folder}/preview.png`} width={320} height={192} alt="" />
-        <figcaption><span>{topic === 'loops' ? 'Final sum' : 'Final return'}</span> <strong>{session.program.result}</strong></figcaption>
-      </figure>
+      {finalState && (finalState.topic === 'arrays' || finalState.topic === 'memory' || finalState.topic === 'loops' && finalState.detail)
+        ? <StateInspector state={finalState} />
+        : <figure className="checkpoint-scene">
+          <img src={`${import.meta.env.BASE_URL}assets/${world.folder}/preview.png`} width={320} height={192} alt="" />
+          <figcaption><span>{world.result}</span> <strong>{session.program.result}</strong></figcaption>
+        </figure>}
     </div>
   </main>
 }

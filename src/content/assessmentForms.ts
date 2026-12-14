@@ -2,6 +2,7 @@ import { loopSignature, recursionSignature } from '../engine/signature'
 import type { Skill, Topic } from '../engine/types'
 
 export type Form = 'A' | 'B'
+export type LegacyTopic = 'loops' | 'recursion'
 export type AssessmentItem = {
   id: string
   code: readonly string[]
@@ -23,7 +24,7 @@ const recursionCode = (base: number, value: number, left: 'n' | '2', call: numbe
   'int f(int n) {', `    if (n == ${base}) return ${value};`, `    return ${left} + f(n - 1);`, '}', `// Evaluate f(${call})`,
 ]
 
-export const assessmentForms: Record<Topic, Record<Form, readonly AssessmentItem[]>> = {
+export const assessmentForms: Record<LegacyTopic, Record<Form, readonly AssessmentItem[]>> = {
   loops: {
     A: [
       { id: 'L-A1', code: loopCode(2, '< 6', 'i += 2', 0), prompt: 'Which values of i execute the body?',
@@ -138,7 +139,11 @@ const recursionItems = (Object.keys(recursionParameters) as (keyof typeof recurs
   }))
 
 export const productBankVersion = 1
-export const productAssessmentBank: Record<Topic, readonly ProductItem[]> = { loops: loopItems, recursion: recursionItems }
+export const productAssessmentBank: Record<LegacyTopic, readonly ProductItem[]> = { loops: loopItems, recursion: recursionItems }
+
+export function isLegacyTopic(topic: Topic): topic is LegacyTopic {
+  return Object.hasOwn(assessmentForms, topic)
+}
 
 // The count++ and literal-2 return bodies are outside the gameplay grammar.
 export const pilotAssessmentSignatures: ReadonlySet<string> = new Set([

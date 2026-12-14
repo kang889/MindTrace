@@ -370,8 +370,17 @@ kbd { display: inline-block; background: var(--raised); color: var(--text); bord
 .journal-title img { width: clamp(32px, 6vw, 48px); height: auto; flex: none; image-rendering: pixelated; }
 .journal-title h1 { color: var(--focus); font: 400 clamp(1.5rem, 5vw, 2.9rem)/1.18 Silkscreen, var(--mono); }
 .journal-title h1:focus { outline: none; }
+.theme-arrays { --accent: #e8c287; --world-ground: #332820; }
+.theme-memory { --accent: #94dcd3; --world-ground: #203340; }
+.indexed-cells { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.indexed-cells li { display: grid; flex: 1 0 62px; justify-items: center; padding: 6px; border: 1px solid var(--border); background: var(--raised); }
+.indexed-cells li[aria-current] { border-color: var(--accent); }
+.indexed-cells strong { font: 700 1.125rem var(--mono); }
+.loop-grid { width: 100%; border-collapse: collapse; text-align: center; }
+.loop-grid :is(th, td) { padding: 4px; border: 1px solid var(--border); }
+.loop-grid td[aria-current] { color: var(--accent); font-weight: 700; }
 .journal-header > p { max-width: 63ch; color: var(--muted); }
-.journal-tabs { display: flex; gap: 6px; padding-inline: 12px; }
+.journal-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 12px; }
 .journal-tabs button {
   color: var(--accent);
   background: var(--page);
@@ -432,7 +441,7 @@ button.journal-trial {
 
 @media (max-width: 700px) {
   .journal-tabs { padding-inline: 4px; }
-  .journal-tabs button { flex: 1; min-width: 0; min-height: 48px; padding-inline: 8px; }
+  .journal-tabs button { flex: 1 1 45%; min-width: 0; min-height: 48px; padding-inline: 8px; }
   .journal-spread:not([hidden]) { display: block; }
   .journal-index { border-radius: 7px 7px 4px 4px; }
   .journal-art { border-radius: 7px 7px 0 0; }
@@ -480,7 +489,7 @@ button.journal-trial {
 @media (max-width: 360px) {
   .world-details { flex-direction: column; align-items: flex-start; gap: 7px; }
 }
-@media (min-width: 361px) and (max-width: 530px) {
+@media (max-width: 530px) {
   .objective .objective-progress { flex-basis: calc(100% - 44px); text-align: left; }
 }
 .quest-book textarea { display: block; width: 100%; box-sizing: border-box; padding: 16px; margin: 8px 0 16px; background: #101821; color: #f1f5f2; border: 1px solid #40505d; font: 14px/1.6 ui-monospace, Consolas, monospace; }

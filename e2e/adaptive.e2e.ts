@@ -6,6 +6,7 @@ import { loops } from '../src/content/loops'
 import { recursion } from '../src/content/recursion'
 import { buildProgram } from '../src/engine/generate'
 import { signature } from '../src/engine/signature'
+import type { LegacyTopic } from '../src/content/assessmentForms'
 import type { Program, Step, Topic } from '../src/engine/types'
 import type { LearningReport } from '../src/learning/mastery'
 import { skillNames } from '../src/learning/misconceptions'
@@ -41,7 +42,7 @@ async function openWorld(page: Page, topic: Topic) {
   await expect(page.getByText('Challenge 1 of 2')).toBeVisible()
 }
 
-async function completeTransfer(page: Page, topic: Topic, failFirst = false) {
+async function completeTransfer(page: Page, topic: LegacyTopic, failFirst = false) {
   const first = page.getByRole('heading', { name: 'Final assessment 1 of 3' })
   await expect(first).toBeVisible()
   await expect(page.locator('[aria-current="step"] > span:last-child')).toHaveText('Assessment')

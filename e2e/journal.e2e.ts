@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
+import { worlds } from '../src/content/worlds'
 import { assessmentForms } from '../src/content/assessmentForms'
 import { trials } from '../src/engine/concepts/registry'
 import type { Session } from '../src/session/controller'
@@ -49,12 +50,12 @@ async function seed(page: Page, reports: unknown[]) {
   return raw
 }
 
-test('E42 explores all eight trials by keyboard and starts the selected trial from mobile', async ({ page }, info) => {
+test('E42 explores all sixteen trials by keyboard and starts the selected trial from mobile', async ({ page }, info) => {
   await page.goto('./#/topics')
   const journal = page.getByRole('link', { name: 'My Learning Adventurer’s Journal' })
   await expect(journal).toBeInViewport()
   await page.screenshot({ path: info.outputPath('menu-learning-desktop.png'), fullPage: true })
-  for (const [world, title] of [['loops', 'Loopwood Forest'], ['recursion', 'Recursive Depths']] as const) {
+  for (const { topic: world, name: title } of Object.values(worlds)) {
     await page.getByRole('link', { name: `Enter ${title}` }).focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(new RegExp(`#/trials/${world}$`))
@@ -65,18 +66,19 @@ test('E42 explores all eight trials by keyboard and starts the selected trial fr
   await page.keyboard.press('Enter')
   await expect(page.getByRole('heading', { name: 'Adventurer’s Journal' })).toBeFocused()
   expect(await page.evaluate(async () => (await document.fonts.load('16px Silkscreen')).some((font) => font.status === 'loaded'))).toBe(true)
-  for (const [world, name] of [['loops', 'Loopwood Forest'], ['recursion', 'Recursive Depths']] as const) {
+  const chapters = Object.values(worlds)
+  for (const [index, { topic: world, name, folder }] of chapters.entries()) {
     const tab = page.getByRole('tab', { name })
-    if (world === 'recursion') {
-      await page.getByRole('tab', { name: 'Loopwood Forest' }).focus()
+    if (index > 0) {
+      await page.getByRole('tab', { name: chapters[index - 1].name }).focus()
       await page.keyboard.press('ArrowRight')
       await expect(tab).toBeFocused()
     }
     await expect(tab).toHaveAttribute('aria-selected', 'true')
     const image = page.getByRole('tabpanel', { name }).locator('img')
     await expect(image).toHaveJSProperty('naturalWidth', 320)
-    await expect(image).toHaveAttribute('src', new RegExp(`/assets/${world === 'loops' ? 'loopwood' : 'recursion'}/preview.png$`))
-    await expect(page.getByRole('list', { name: 'Trial index' }).getByRole('button')).toHaveCount(4)
+    await expect(image).toHaveAttribute('src', new RegExp(`/assets/${folder}/preview.png$`))
+    await expect(page.getByRole('list', { name: 'Trial index' }).getByRole('button')).toHaveCount({ loops: 6, recursion: 4, arrays: 3, memory: 3 }[world])
     for (const trial of trials.filter((trial) => trial.world === world)) {
       const button = trialButton(page, trial.title)
       await button.focus()
@@ -88,6 +90,8 @@ test('E42 explores all eight trials by keyboard and starts the selected trial fr
       await expect(page.getByRole('link', { name: /View session report/ })).toHaveCount(0)
     }
   }
+  await page.getByRole('tab', { name: 'Recursive Depths' }).click()
+  await trialButton(page, 'Branching Recursion').click()
   await page.setViewportSize({ width: 375, height: 812 })
   const branch = trialButton(page, 'Branching Recursion')
   await branch.focus()

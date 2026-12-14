@@ -1,4 +1,5 @@
-import { assessmentForms, productBankVersion } from '../content/assessmentForms'
+import { assessmentForms, isLegacyTopic, productBankVersion } from '../content/assessmentForms'
+import { isTopic, worlds } from '../content/worlds'
 import { integer, validateConfig } from '../engine/validate'
 import { defaultTrial, getTrial, trialForConfig } from '../engine/concepts/registry'
 import type { Skill, Topic } from '../engine/types'
@@ -32,7 +33,6 @@ const blank = (): Progress => ({ schemaVersion: 1, quests: [], sound: false, aud
 let guideDismissedInMemory = false
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 const isForm = (value: unknown): value is Form => value === 'A' || value === 'B'
-const isTopic = (value: unknown): value is Topic => value === 'loops' || value === 'recursion'
 const whole = (value: unknown, min = 0, max = 0xffffffff): value is number =>
   typeof value === 'number' && integer(value, min, max)
 const short = (value: unknown): value is string => typeof value === 'string' && value.length <= 512
@@ -47,6 +47,7 @@ function validReport(value: unknown): value is LearningReport {
     || (value.previousRunId !== undefined && (!short(value.previousRunId) || value.previousRunId === value.runId))
     || typeof value.completed !== 'boolean' || !['pending', 'completed', 'unavailable'].includes(String(value.practice))) return false
   const topic = value.topic
+  if (!isLegacyTopic(topic) && (value.schemaVersion === 1 || value.trialId === undefined)) return false
   const trial = value.trialId === undefined ? defaultTrial(topic) : typeof value.trialId === 'string' ? getTrial(value.trialId) : undefined
   if (!trial || trial.world !== topic || value.trialVersion !== undefined && value.trialVersion !== trial.version) return false
   const skill = (input: unknown): input is Skill => trial.skills.some((entry) => entry === input)
@@ -113,7 +114,7 @@ function validReport(value: unknown): value is LearningReport {
     return new Set(items.map((item) => item.id)).size === items.length
       && new Set(items.map((item) => item.signature)).size === items.length
   }
-  if (trial.id !== defaultTrial(topic).id) return false
+  if (!isLegacyTopic(topic) || trial.id !== defaultTrial(topic).id) return false
   if (!isForm(assessment.form) || typeof assessment.repeatedPool !== 'boolean') return false
   const items = assessmentForms[topic][assessment.form]
   return assessment.answers.every((answer: unknown, index: number) => whole(answer, 0, items[index].answers.length - 1))
@@ -137,7 +138,7 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
       const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
       return { ...report, trialId: trial.id, trialVersion: report.trialVersion ?? trial.version }
     })
-    for (const topic of ['loops', 'recursion'] as const) {
+    for (const { topic } of Object.values(worlds)) {
       const forms = object(value.seen) && value.seen[topic]
       if (Array.isArray(forms)) data.seen[topic] = forms.filter(isForm).slice(-2)
       const signatures = object(value.exposed) && value.exposed[topic]

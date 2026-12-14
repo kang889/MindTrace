@@ -1,0 +1,320 @@
+[
+  [
+    "post increment",
+    "void f(){for(int k=2;k<=6;k++){}}",
+    [
+      "loops.for.basic"
+    ]
+  ],
+  [
+    "earlier counter",
+    "void f(){int k=1;for(;k<4;++k){}}",
+    [
+      "loops.for.basic"
+    ]
+  ],
+  [
+    "pre decrement",
+    "void f(){for(int k=7;k>=3;--k){}}",
+    [
+      "loops.for.advanced"
+    ]
+  ],
+  [
+    "subtraction assignment",
+    "void f(){for(int k=8;k>1;k=k-3){}}",
+    [
+      "loops.for.advanced"
+    ]
+  ],
+  [
+    "assignment plus",
+    "void f(){for(int k=1;k<9;k=k+2){}}",
+    [
+      "loops.for.advanced"
+    ]
+  ],
+  [
+    "compound plus",
+    "void f(){for(int k=1;k<10;k+=3){}}",
+    [
+      "loops.for.advanced"
+    ]
+  ],
+  [
+    "entry checked",
+    "void f(){int k=4;while(k<6){++k;}}",
+    [
+      "loops.while"
+    ]
+  ],
+  [
+    "exit checked",
+    "void f(){int k=0;do{++k;}while(k<3);}",
+    [
+      "loops.do_while"
+    ]
+  ],
+  [
+    "braced recursive",
+    "int f(int x){if(x==0){return 2;}return f(x-1)+x;}",
+    [
+      "recursion.basic"
+    ]
+  ],
+  [
+    "factorial",
+    "int prod(int x){if(x<=1)return 1;return prod(x-1)*x;}",
+    [
+      "recursion.linear.advanced"
+    ]
+  ],
+  [
+    "tail reordered",
+    "int sum(int x,int total){if(x==0)return total; return sum(x-1,x+total);}",
+    [
+      "recursion.tail"
+    ]
+  ],
+  [
+    "tail product",
+    "int product(int x,int total){if(x<=1){return total;}return product(x-1,total*x);}",
+    [
+      "recursion.tail"
+    ]
+  ],
+  [
+    "stored children",
+    "int combine(int x){if(x<=1)return x;int m=combine(x-1);int n=combine(x-2);return m+n;}",
+    [
+      "recursion.branching"
+    ]
+  ],
+  [
+    "pure fib",
+    "int fib(int x){if(x<=1){return x;}return fib(x-2)+fib(x-1);}",
+    [
+      "recursion.branching"
+    ],
+    "does not guarantee"
+  ],
+  [
+    "grid",
+    "void f(){int n=0;for(int r=0;r<3;++r){for(int c=0;c<2;++c){n++;}}}",
+    [
+      "loops.nested"
+    ]
+  ],
+  [
+    "empty inner",
+    "void f(){int n=0;for(int r=0;r<2;++r){for(int c=0;c<0;++c){++n;}}}",
+    [
+      "loops.nested"
+    ]
+  ],
+  [
+    "first break",
+    "void f(){int total=0;for(int k=1;k<5;++k){if(k==1)break;total+=k;}}",
+    [
+      "loops.control"
+    ]
+  ],
+  [
+    "last continue",
+    "void f(){int total=0;for(int k=0;k<=4;++k){if(k==4){continue;}total+=k;}}",
+    [
+      "loops.control"
+    ]
+  ],
+  [
+    "fixed array read",
+    "void f(){int data[4]={8,3,6,4};int x=data[2];}",
+    [
+      "arrays.index"
+    ]
+  ],
+  [
+    "fixed array write",
+    "void f(){int data[5]={5,8,3,6,1};data[4]=7;}",
+    [
+      "arrays.modify"
+    ]
+  ],
+  [
+    "fixed array total",
+    "void f(){int nums[4]={1,2,4,8};int total=0;for(int k=0;k<4;++k){total+=nums[k];}}",
+    [
+      "loops.for.basic",
+      "arrays.traverse"
+    ],
+    "practised separately"
+  ],
+  [
+    "temporary swap",
+    "void f(){int a[3]={4,8,2};int temp=a[1];a[1]=a[2];a[2]=temp;}",
+    [
+      "arrays.index",
+      "arrays.modify"
+    ],
+    "practised separately"
+  ],
+  [
+    "live address",
+    "void f(){int n=4;int* target=&n;*target=6;int output=*target;}",
+    [
+      "memory.address"
+    ]
+  ],
+  [
+    "copy and rebind",
+    "void f(){int n=4,m=8;int* first=&n;int* copy=first;first=&m;*copy=9;}",
+    [
+      "memory.address",
+      "memory.alias"
+    ],
+    "practised separately"
+  ],
+  [
+    "fixed reference",
+    "void f(){int n=4,m=8;int& ref=n;ref=m;}",
+    [
+      "memory.reference"
+    ]
+  ],
+  [
+    "value parameter",
+    "int change(int x){x=4;return x;}void f(){int a=2;change(a);}",
+    [
+      "memory.reference"
+    ]
+  ],
+  [
+    "reference parameter",
+    "void raise(int& x){x=4;}void f(){int a=2;raise(a);}",
+    [
+      "memory.reference"
+    ]
+  ],
+  [
+    "four worlds",
+    "int r(int n){if(n==0)return 0;return n+r(n-1);}void f(){int a[3]={3,4,5};a[0]=6;int n=3;int& m=n;m=4;for(int i=0;i<4;i++){}}",
+    [
+      "recursion.basic",
+      "arrays.modify",
+      "memory.reference",
+      "loops.for.basic"
+    ],
+    "practised separately"
+  ],
+  [
+    "string and comment",
+    "void f(){const char* s=\"int* p=&a; for(int i=0;i<9;++i)\"; /* r(1) arr[2] */}",
+    []
+  ],
+  [
+    "range loop",
+    "void f(){for(int n:values){}}",
+    [],
+    "no matching trial"
+  ],
+  [
+    "overloaded subscript",
+    "struct Indexer {int operator[](int i){return i;}};void f(){Indexer indexer;int n=indexer[0];}",
+    [],
+    "manual review"
+  ],
+  [
+    "one past end",
+    "void f(){int a[4]={1,2,3,4};int v=a[4];}",
+    [],
+    "manual review"
+  ],
+  [
+    "null dereference",
+    "void f(){int* p=nullptr;*p=7;}",
+    [],
+    "manual review"
+  ],
+  [
+    "pointer arithmetic with safe prefix",
+    "void f(){int a=5;int* p=&a;p+=2;int n=*p;}",
+    [
+      "memory.address"
+    ],
+    "manual review"
+  ],
+  [
+    "unsupported depth",
+    "void f(){for(int a=0;a<2;a++){for(int b=0;b<2;b++){for(int c=0;c<2;c++){}}}}",
+    [],
+    "manual review"
+  ],
+  [
+    "opposes bound",
+    "void f(){for(int i=2;i<4;i--){}}",
+    [],
+    "manual review"
+  ],
+  [
+    "zero step",
+    "void f(){for(int i=0;i<6;i+=0){}}",
+    [],
+    "manual review"
+  ],
+  [
+    "side-effect bound",
+    "int next();void f(){for(int i=0;i<next();i++){}}",
+    [],
+    "manual review"
+  ],
+  [
+    "overload",
+    "int sum(int n){if(n==0)return 0;return n+sum(n-1);}int sum(int n,int a){return a+n;}",
+    [],
+    "unsupported structure"
+  ],
+  [
+    "side-effect return",
+    "int f(int n){if(n==0)return 0;return ++n+f(n-1);}",
+    [],
+    "no matching trial"
+  ],
+  [
+    "escaping local",
+    "void f(){int* p;{int a=2;p=&a;}int n=*p;}",
+    [],
+    "manual review"
+  ],
+  [
+    "invalid reference",
+    "void f(){int& r=5;r=2;}",
+    [],
+    "manual review"
+  ],
+  [
+    "mixed partial",
+    "void f(){for(int i=0;i<3;i++){}int* bogus=nullptr;*bogus=5;}",
+    [
+      "loops.for.basic"
+    ],
+    "manual review"
+  ],
+  [
+    "multi-dimensional",
+    "void f(){int m[2][2]={{1,2},{3,4}};int n=m[0][1];}",
+    [],
+    "manual review"
+  ],
+  [
+    "unsupported dynamic index",
+    "void f(int i){int a[3]={6,2,4};int n=a[i];}",
+    [],
+    "manual review"
+  ],
+  [
+    "unknown step",
+    "void f(int step){for(int k=0;k<4;k+=step){}}",
+    [],
+    "manual review"
+  ]
+]

@@ -208,3 +208,50 @@ Limitations:
 - Existing gameplay suites dismiss the guide through a shared Playwright locator handler (`e2e/fixtures.ts`). The guide itself is tested without that handler in `onboarding.e2e.ts` and in the two audio tests.
 - The 20–30 second reading target is a design estimate (about 140 words), not a measurement.
 - Practice rules are reviewed concept-level C++ rules. They never reconstruct a learner’s past choice.
+
+## Four-world expansion and Personal Quests V2
+
+Local verification on 14 December 2026 used Node 25.2.1, Playwright Chromium and Microsoft Edge, and g++ 16.2.0 in C++17 mode. GitHub Actions uses the Node version pinned in `.nvmrc`.
+
+| Gate | Local verification |
+| --- | --- |
+| E65 | Registry and browser checks cover all 16 trial links, including legacy entry routes. Unit and browser tests cover migration, existing quest/report identity, assessment exposure and invalid requests. |
+| E66 | Positive and negative parser fixtures cover new loop updates and recursion variants. Native checks cover the descending loop, array, memory and control-flow states. The existing native recursion fixtures passed in the same unit run. |
+| E67–E68 | Trace tests check valid reads and boundary classification, traversal and swaps, alias writes, fixed reference bindings and local parameter lifetimes. They check inner reset, zero iterations and the for-loop update after continue. Every new trial has reachable controls, practice opportunities for its misconception tags and held-out assessment items. |
+| E69 | Eight browser walkthroughs enter each new trial from world selection and via a confirmed quest. Each quest playthrough tests a wrong choice, contextual correction, fresh practice, three fresh assessment items, saved report reload and Journal linkage. Unit tests exercise a fresh optional replay in all eight and verify that confusing break with continue, or continue with break, produces different targeted practice traces. A four-world quest saves a completed stage and opens that stage's report. Existing two-world quest tests cover multi-stage completion and unavailable history. |
+| E70 | Checked shared room controls and screenshots at desktop, 320 px and 375 px portrait, and 812×375 px landscape. The sampled new-trial layouts passed page-width checks. At 320 px the challenge counter moves below the prompt. Physical touch, assistive technology and gamepad checks remain pending. |
+| E71 | The pre-labelled recognition benchmark passed locally. Full CI, a deployed-demo walkthrough and §16 learner evaluation remain pending. |
+
+`npm run lint` and `npm run build` passed. Vite emitted the existing Web Tree-sitter loader and large-chunk warnings. The full `npm run test -- --silent=false` run with `MINDTRACE_CXX` set to g++ passed 253 of 255 tests and exposed two obsolete catalogue and assessment syntax expectations. After updating their assertions and adding replay coverage, `npm run test -- tests/trials.test.ts` passed all 40 tests. The focused `npm run test -- tests/expansion.test.ts` run passed all 12 tests after adding the distinct-practice assertion. Passing results were reused for the remaining unit files.
+
+`npm run test:e2e -- e2e/expansion.e2e.ts e2e/journal.e2e.ts e2e/trials.e2e.ts e2e/quests.e2e.ts` passed all 27 cases. After adjusting the 320 px layout, six focused Chromium cases passed. They covered the three screenshot walkthroughs, audio policy and first-run navigation. The expansion tests save room screenshots in Playwright's `test-results` directory. The full browser regression is handled by GitHub Actions.
+
+```sh
+npm run test:e2e -- e2e/expansion.e2e.ts e2e/audio.e2e.ts e2e/onboarding.e2e.ts --grep 'Array Traversal direct|References & Parameter Passing direct|Nested Loops direct|lazy audio follows|shows the guide once per browser|Escape dismisses the guide'
+```
+
+### Recognition benchmark
+
+[Benchmark fixture](../tests/fixtures/questBenchmark.json) contains 46 snippets with expected trial IDs and warning fragments recorded before measurement, separate from the development fixture file. The corpus includes 30 allocating snippets and 16 negatives. Positive samples span all 16 trials, with mixed supported concepts and partial coverage. Negative examples include decoys in comments and strings, overloaded subscripts, unsafe accesses, out-of-scope pointers, side-effecting bounds and unsupported loops.
+
+| Measure | Observed |
+| --- | ---: |
+| Exact trial allocation set | 46/46 |
+| Expected rejection | 16/16 |
+| Expected warning fragment present | 22/22 |
+| False allocations / missed allocations | 0 / 0 |
+
+For every trial, both precision (true positives / allocations) and recall (true positives / labelled positives) use the fraction shown. No trial had a false positive or false negative.
+
+| Trial ID | Precision and recall | Trial ID | Precision and recall |
+| --- | ---: | --- | ---: |
+| arrays.index | 2/2 | arrays.modify | 3/3 |
+| arrays.traverse | 1/1 | loops.control | 2/2 |
+| loops.do_while | 1/1 | loops.for.advanced | 4/4 |
+| loops.for.basic | 5/5 | loops.nested | 2/2 |
+| loops.while | 1/1 | memory.address | 3/3 |
+| memory.alias | 1/1 | memory.reference | 4/4 |
+| recursion.basic | 2/2 | recursion.branching | 2/2 |
+| recursion.linear.advanced | 1/1 | recursion.tail | 2/2 |
+
+Reproduce with `npm run test -- tests/questBenchmark.test.ts --silent=false`. The labels were set separately from matcher output without a second reviewer. This authored corpus has few positives per trial and does not estimate accuracy on general C++ submissions or learner outcomes.

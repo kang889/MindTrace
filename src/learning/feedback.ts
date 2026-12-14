@@ -4,6 +4,17 @@ import { misconceptionNames, misconceptionRules, skillNames } from './misconcept
 import { repairPreview } from './repairs'
 
 const definitions: Record<Skill, string> = {
+  L_NESTED_RESET: 'Each outer pass starts a fresh inner loop.', L_NESTED_ORDER: 'The inner counter runs while the outer counter waits.',
+  L_NESTED_COUNT: 'The inner body can run multiple times per outer pass.', L_CONTROL_FLOW: 'Break exits a loop and continue skips the rest of a pass.',
+  L_CONTROL_UPDATE: 'A for loop applies its update after a continue.',
+  P_ADDRESS: 'An address identifies a storage cell.', P_DEREF: 'Dereferencing accesses the cell at the stored address.',
+  P_REASSIGN: 'Reassignment changes which cell a pointer identifies.', P_ALIAS: 'Two bindings can name the same live cell.',
+  P_REFERENCE: 'A reference stays bound to its original variable.', P_VALUE_PARAM: 'A value parameter is a local copy of an argument.',
+  P_REF_PARAM: 'A reference parameter names the caller’s variable.',
+  A_INDEX: 'An index identifies a cell, which holds a separate value.', A_BOUNDS: 'A fixed array has a limited range of valid indices.',
+  A_TRAVERSE: 'A loop visits each cell using its current counter.', A_VALUE: 'Reading an element supplies the value in the selected cell.',
+  A_ACCUM: 'Each element contributes to a running total.', A_WRITE: 'An assignment changes one selected cell.',
+  A_SWAP: 'A temporary keeps one original value while two cells exchange values.',
   L_BOUND: 'Which counter values fit the loop’s limit.',
   L_STOP: 'When the loop stops running the code inside it.',
   L_UPDATE: 'How much the counter changes and in which direction.',
@@ -23,6 +34,17 @@ const definitions: Record<Skill, string> = {
 
 // Reviewed concept-level rules for "What to practise". They describe the C++ rule, never a learner's past choice.
 const practiceRules: Record<Skill, string> = {
+  L_NESTED_RESET: 'Start j at its initial value when the outer body reaches the inner for.', L_NESTED_ORDER: 'Work through the inner j values at one i before moving i.',
+  L_NESTED_COUNT: 'Count one execution for each time control reaches the inner body.', L_CONTROL_FLOW: 'Follow the exact word on the triggered line.',
+  L_CONTROL_UPDATE: 'Apply the update on the for header before testing the next pass.',
+  P_ADDRESS: 'Read &a as the address of a.', P_DEREF: 'Follow the address before reading or writing the value.',
+  P_REASSIGN: 'Track the pointer named on the left of the assignment.', P_ALIAS: 'Record each binding separately and look for a shared target.',
+  P_REFERENCE: 'Read an assignment through a reference as a write to its original variable.',
+  P_VALUE_PARAM: 'Track the parameter separately from the caller variable.', P_REF_PARAM: 'Follow int& to the caller cell when tracing assignments.',
+  A_INDEX: 'Find the numbered cell first. Read the value inside it.', A_BOUNDS: 'A size n array has indices 0 through n - 1.',
+  A_TRAVERSE: 'Check the condition before visiting a cell, then apply the counter update.', A_VALUE: 'Evaluate arr[i] by looking up i in the array.',
+  A_ACCUM: 'Add each visited value to the current sum.', A_WRITE: 'Apply the assignment to the index on the left.',
+  A_SWAP: 'Save one value, copy the other, then write the saved value.',
   L_BOUND: 'With < or >, a counter equal to the limit fails the check. With <= or >=, it passes and the code inside runs.',
   L_STOP: 'The loop stops at the first check that is false. After that, only the code after the loop runs.',
   L_UPDATE: 'Read the update line exactly. It says how much i changes and whether it goes up or down.',
@@ -42,6 +64,26 @@ const practiceRules: Record<Skill, string> = {
 
 // Reviewed rule reminders for each registered mistake pattern, keyed by misconception tag.
 const mistakePractice: Readonly<Record<string, string>> = {
+  'L_NESTED_RESET.KEEP_J': 'On the next outer pass, the declaration int j = 0 runs again. Do not carry the old j into it.',
+  'L_NESTED_ORDER.OUTER_EARLY': 'After an inner body, increment j. Increment i only after j fails the inner check.',
+  'L_NESTED_COUNT.OUTER_ONLY': 'Count the inner body executions across every row, including zero when the inner check starts false.',
+  'L_CONTROL_FLOW.EXIT_AS_SKIP': 'Break jumps straight past the loop. It skips the remaining body and the update.',
+  'L_CONTROL_FLOW.SKIP_AS_EXIT': 'Continue skips the rest of this body only. Run the for update and check whether another pass can start.',
+  'L_CONTROL_UPDATE.RECHECK': 'After continue in a for, apply ++i before checking the condition with the new counter.',
+  'P_ADDRESS.VALUE': 'For p = &a, p stores the address of a. To access the integer itself, use *p.',
+  'P_DEREF.WRONG_TARGET': 'Read the current address in p or q, then change only the cell that address identifies.',
+  'P_REASSIGN.MOVE_ALIAS': 'In p = &b, change p’s binding alone. q keeps its previous address.',
+  'P_ALIAS.COPY_VALUE': 'q = p copies the address. A later write through either pointer reaches the same cell until a pointer is rebound.',
+  'P_REFERENCE.REBIND': 'If r aliases a, r = b copies b’s value into a. r still names a.',
+  'P_VALUE_PARAM.COPY_BACK': 'Assignments to int x change the local copy. Returning does not copy x into the argument.',
+  'P_REF_PARAM.LOCAL_COPY': 'Assignments to int& x write directly to the caller variable. That value remains after return.',
+  'A_INDEX.USE_INDEX': 'arr[1] reads the contents of the cell labelled 1. The label is only its position.',
+  'A_BOUNDS.WRONG_RANGE': 'Reject negative indices and indices at or beyond the array size before any access.',
+  'A_TRAVERSE.SKIP': 'Visit the index shown by i. Stop as soon as i < size becomes false.',
+  'A_VALUE.USE_INDEX': 'Use the value in arr[i] for the sum. i only selects which cell to read.',
+  'A_ACCUM.REPLACE': 'sum += arr[i] preserves the old total and adds one element to it.',
+  'A_WRITE.WRONG_CELL': 'arr[k] = value changes only cell k. Read the destination before you write.',
+  'A_SWAP.LOSE_VALUE': 'The first cell has already changed during the final write, so use the saved temp value.',
   'L_BOUND.INCLUSIVE_AS_EXCLUSIVE': 'With <= or >=, a counter equal to the limit still passes the check, so the code inside runs for that value.',
   'L_BOUND.EXCLUSIVE_AS_INCLUSIVE': 'With < or >, a counter equal to the limit fails the check, so the loop stops before that value.',
   'L_STOP.BODY_AFTER_FALSE': 'Once the condition is false, leave the loop. The code inside does not run again.',
@@ -82,7 +124,7 @@ export function conceptFeedback(skill: Skill, mistakeTag?: string) {
 }
 
 function loopExplanation(program: Program, { state, next, decision }: Step) {
-  if (program.config.topic !== 'loops' || state.topic !== 'loops' || next.topic !== 'loops') return decision.explanation
+  if (program.config.topic !== 'loops' || program.config.kind === 'nested' || program.config.kind === 'control' || state.topic !== 'loops' || next.topic !== 'loops') return decision.explanation
   const { kind, compare, bound, step } = program.config
   const { i, sum } = state
   switch (state.phase) {
@@ -166,7 +208,8 @@ export function explainStep(program: Program, step: Step, choiceId?: string) {
   const correct = decision.options.find(({ id }) => id === decision.expectedChoiceId)
   const rule = selected?.mistakeTag ? misconceptionRules.get(selected.mistakeTag) : undefined
   const action = selected && rule?.matches(step, selected) ? choiceExplanations[rule.feedbackKey]?.(step, selected) : undefined
-  const explanation = step.state.topic === 'loops' ? loopExplanation(program, step) : recursionExplanation(program, step)
+  const explanation = step.state.topic === 'loops' && !step.state.detail ? loopExplanation(program, step)
+    : step.state.topic === 'recursion' ? recursionExplanation(program, step) : decision.explanation
   return {
     selected: selected?.label, correct: correct?.label, action, explanation,
     line: program.code[decision.line - 1]?.trim(), operation: decision.preview, preview: repairPreview(step),

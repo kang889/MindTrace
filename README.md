@@ -11,7 +11,16 @@ npm ci
 npm run dev
 ```
 
-Open the URL printed by Vite, normally `http://localhost:5173/ConstructED/`. Choose a world, then a trial. **Loopwood Forest** offers Basic For, Advanced For, While and Do-While Loops in the same forest room. **Recursive Depths** offers Basic Recursion.
+Open the URL printed by Vite, normally `http://localhost:5173/MindTrace/`. Choose one of four worlds and sixteen trials.
+
+| World | Trials |
+| --- | --- |
+| Loopwood Forest | Basic For, Advanced For, While, Do-While, Nested Loops, Break & Continue |
+| Recursive Depths | Basic Recursion, Advanced Linear Recursion, Tail Recursion, Branching Recursion |
+| Array Ruins | Array Indexing, Array Traversal, Array Modification |
+| Memory Vault | Addresses & Dereferencing, Pointer Reassignment & Aliasing, References & Parameter Passing |
+
+Personal Quests accepts short C++ snippets or `.cpp` files. A browser-local parser suggests practice stages for supported syntax, and you choose which stages to save. The stages use authored examples. See [supported forms and limits](docs/PERSONAL_QUESTS.md).
 
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Sound starts muted.
 
@@ -21,14 +30,12 @@ Each trial starts with a discovery challenge and an adaptive practice challenge.
 
 ```sh
 npm run lint
-npm run typecheck
 npm test
 npm run build
-npx playwright install chromium webkit
-npm run test:e2e
+npm run test:e2e -- e2e/expansion.e2e.ts e2e/journal.e2e.ts e2e/trials.e2e.ts e2e/quests.e2e.ts
 ```
 
-The browser suite serves the production build. Use `npm run preview` to serve it for manual play. The default Pages base is `/ConstructED/`, matching this repository. Set `MINDTRACE_BASE=/` at build time for a root-site deployment. The repository includes a Pages workflow. This milestone was verified locally.
+The browser suite serves the production build. Use `npm run preview` to serve it for manual play. The default Pages base is `/MindTrace/`. Set `MINDTRACE_BASE=/` at build time for a root-site deployment. GitHub Actions runs the full regression before deployment. See the [local results and pending checks](docs/EVALUATION.md#four-world-expansion-and-personal-quests-v2).
 
 ## Implementation
 
@@ -36,10 +43,10 @@ The browser suite serves the production build. Use `npm run preview` to serve it
 - `src/engine/concepts` registers trial entry, config validation, practice candidates, applicable skills and assessment content.
 - `src/session` accepts committed actions, checks revisions and owns the two-challenge lifecycle and evidence log.
 - `src/learning` defines misconception rules, ranks unresolved evidence, selects one equivalent practice trace, and grades held-out questions.
-- `src/game` uses one Phaser scene for grid movement, collision, object interaction and feedback across both rooms.
+- `src/game` uses one Phaser scene for grid movement, collision, object interaction and feedback across all four rooms.
 - React renders the world picker, code, live state and equivalent controls. The canvas and the action buttons submit through the same session controller.
 
-The current milestone covers loops and recursion. The practice generator keeps the same control-flow structure and validates each selected task against its learning target and the held-out assessment bank. Harder fixtures remain available to the engine tests. Pointers, question import, public deployment and learner evaluation remain release work.
+The practice generator validates fresh variants against their learning target and the held-out assessment bank. The Journal shows trial evidence and quest progress. Set `MINDTRACE_CXX` to a C++17 compiler path to run the trusted native fixtures with the unit suite.
 
 [World selection](docs/screenshots/worlds.png) · [Loopwood Forest](docs/screenshots/loopwood.png) · [Recursive Depths](docs/screenshots/recursion.png) · [Boundary repair](docs/screenshots/loopwood-repair.png) · [Narrow screen](docs/screenshots/narrow.png)
 

@@ -149,11 +149,11 @@ it('labels a difficulty verified on a fresh assessment question as an assessment
     details: ['You corrected an earlier mistake about including the value at the loop limit on a new assessment question.'] })
 })
 
-describe('every registered skill in all eight trials', () => {
+describe('every registered skill in all trials', () => {
   it('has reviewed, distinct concept and mistake-specific practice rules', () => {
     const skills = new Set(trials.flatMap((trial) => trial.skills))
-    expect(trials).toHaveLength(8)
-    expect(skills.size).toBe(15)
+    expect(trials).toHaveLength(16)
+    expect(skills.size).toBe(34)
     for (const skill of skills) {
       const { name, definition, practice } = conceptFeedback(skill)
       expect([name, definition, practice].every((text) => text.length > 10 || text === name)).toBe(true)

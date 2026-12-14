@@ -1,3 +1,4 @@
+import { worlds } from '../content/worlds'
 import type { Topic } from '../engine/types'
 import type { Session } from '../session/controller'
 
@@ -7,7 +8,7 @@ export type AudioPreferences = {
   musicVolume: number
   effectsVolume: number
 }
-export type Track = 'menu' | Topic
+export type Track = 'menu' | (typeof worlds)[Topic]['music']
 export type Cue = 'interact' | 'correct' | 'corrective' | 'trial' | 'quest'
 export type AudioScene = { kind: 'play'; world: Topic } | { kind: 'menu' | 'feedback' | 'quiet' | 'assessment' | 'results' }
 
@@ -41,7 +42,7 @@ export function roomScene(world: Topic, phase: Session['phase'], paused: boolean
 export function musicTarget(scene: AudioScene, preferences: AudioPreferences) {
   if (!preferences.music || !preferences.musicVolume) return
   if (scene.kind === 'menu') return { track: 'menu' as const, gain: 0.30 * preferences.musicVolume }
-  if (scene.kind === 'play') return { track: scene.world, gain: 0.15 * preferences.musicVolume }
+  if (scene.kind === 'play') return { track: worlds[scene.world].music, gain: 0.15 * preferences.musicVolume }
 }
 
 export function allowsCue(scene: AudioScene, cue: Cue) {

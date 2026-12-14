@@ -1,8 +1,11 @@
-export type Topic = 'loops' | 'recursion'
+export type Topic = 'loops' | 'recursion' | 'arrays' | 'memory'
 export type Skill = 'L_BOUND' | 'L_STOP' | 'L_UPDATE' | 'L_ACCUM'
   | 'L_WHILE_CHECK' | 'L_DO_FLOW'
   | 'R_BASE' | 'R_CALL' | 'R_RETURN' | 'R_LIFO'
   | 'R_TAIL_ARGS' | 'R_TAIL_RETURN' | 'R_BRANCH_ORDER' | 'R_BRANCH_RESULT' | 'R_BRANCH_FRAME'
+  | 'A_INDEX' | 'A_BOUNDS' | 'A_TRAVERSE' | 'A_VALUE' | 'A_ACCUM' | 'A_WRITE' | 'A_SWAP'
+  | 'L_NESTED_RESET' | 'L_NESTED_ORDER' | 'L_NESTED_COUNT' | 'L_CONTROL_FLOW' | 'L_CONTROL_UPDATE'
+  | 'P_ADDRESS' | 'P_DEREF' | 'P_REASSIGN' | 'P_ALIAS' | 'P_REFERENCE' | 'P_VALUE_PARAM' | 'P_REF_PARAM'
 export type TrialId = string
 export type SourceSpan = { startByte: number; endByte: number; startLine: number; endLine: number }
 export type TrialRequest =
@@ -41,13 +44,40 @@ export type RecursionConfig = Base & {
 export type TailConfig = Base & { topic: 'recursion'; family: 'tail'; n: number; acc: number }
 export type BranchConfig = Base & { topic: 'recursion'; family: 'branching'; n: number; offset: number }
 export type RecursiveConfig = RecursionConfig | TailConfig | BranchConfig
-export type LevelConfig = LoopConfig | RecursiveConfig
+export type ArrayConfig = Base & {
+  topic: 'arrays'
+  family: 'index' | 'traverse' | 'modify'
+  values: readonly number[]
+  index: number
+  probe: number
+  other: number
+  value: number
+}
+export type Cell = 'a' | 'b'
+export type MemoryConfig = Base & {
+  topic: 'memory'
+  family: 'address' | 'alias' | 'reference'
+  cells: Readonly<Record<Cell, number>>
+  target: Cell
+  write: number
+  delta: number
+}
+export type NestedLoopConfig = Base & {
+  topic: 'loops'; kind: 'nested'; outerStart: number; outerCount: number; innerCount: number
+}
+export type ControlLoopConfig = Base & {
+  topic: 'loops'; kind: 'control'; start: number; count: number; trigger: number; action: 'break' | 'continue'
+}
+export type ExpandedLoopConfig = NestedLoopConfig | ControlLoopConfig
+export type LevelConfig = LoopConfig | ExpandedLoopConfig | RecursiveConfig | ArrayConfig | MemoryConfig
 export type LoopState = {
   topic: 'loops'
   phase: 'FIRST_BODY' | 'CHECK' | 'BODY' | 'UPDATE' | 'DONE'
   i: number
   sum: number
   iterations: number
+  detail?: { kind: 'nested'; j?: number; outerStart: number; outerCount: number; innerCount: number }
+    | { kind: 'control'; action: 'break' | 'continue'; trigger: number; skipped?: boolean }
 }
 export type InvocationArgs = Readonly<{ n: number; acc?: number }>
 export type ResultSlot = 'child' | 'a' | 'b'
@@ -69,7 +99,24 @@ export type RecursiveState = {
   frames: readonly Frame[]
   token?: number
 }
-export type SemanticState = LoopState | RecursiveState
+export type ArrayState = {
+  topic: 'arrays'
+  phase: 'ACCESS' | 'BOUNDARY' | 'VISIT' | 'VALUE' | 'ACCUMULATE' | 'WRITE' | 'SWAP' | 'DONE'
+  values: readonly number[]
+  index?: number
+  sum?: number
+  temporary?: number
+  result?: number
+}
+export type MemoryState = {
+  topic: 'memory'
+  phase: 'BIND' | 'DEREFERENCE' | 'MEMORY_WRITE' | 'PARAMETER' | 'PARAMETER_RETURN' | 'DONE'
+  cells: Readonly<Record<Cell, number>>
+  bindings: Readonly<Partial<Record<'p' | 'q' | 'r', Cell>>>
+  local?: Readonly<{ kind: 'value'; value: number } | { kind: 'reference'; target: Cell }>
+  result?: number
+}
+export type SemanticState = LoopState | RecursiveState | ArrayState | MemoryState
 export type Prop = 'sign' | 'body' | 'exit' | 'chest' | 'update' | 'base' | 'descend' | 'return' | 'rune'
 export type Choice = { id: string; label: string; payload: string | number; prop: Prop; mistakeTag?: string }
 export type Decision = {

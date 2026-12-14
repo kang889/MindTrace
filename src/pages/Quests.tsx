@@ -108,6 +108,14 @@ export default function Quests() {
       {saved.data.quests.length > 0 && <section className="report-section"><h2>Your quests</h2><ul>{saved.data.quests.map((quest) =>
         <li key={quest.id}><Link to={'/quests?quest=' + quest.id}>{quest.title}</Link> · {quest.stages.filter((stage) => stageStatus(stage, saved.data.reports) === 'Complete').length} of {quest.stages.length} trials complete</li>)}</ul></section>}
       <section className="report-section"><h2>Create a quest</h2><p>Your code stays in this page while you review it. Only trial choices and progress are saved.</p>
+        <details><summary>Examples and limits</summary>
+          <p>Try bounded loops, direct recursion, fixed int arrays or pointers and references to local ints. Each stage teaches one concept with a new example.</p>
+          <pre>{`void grid() { int n = 0; for (int i = 0; i < 2; ++i) for (int j = 0; j < 3; ++j) ++n; }
+int fib(int n) { if (n <= 1) return n; return fib(n - 1) + fib(n - 2); }
+void chests() { int a[3] = {4, 7, 2}; a[1] = 5; }
+void vault() { int a = 3, b = 7; int* p = &a; int* q = p; p = &b; *q = 6; }`}</pre>
+          <p>Range-for, dynamic allocation, pointer arithmetic, overloaded calls and more complex syntax need manual review.</p>
+        </details>
         <label htmlFor="quest-source">C++ code · up to 2 KiB</label>
         <textarea id="quest-source" value={source} onChange={(event) => changedSource(event.target.value)} rows={8} spellCheck={false} />
         <label className="quest-file">Or choose a .cpp file <input type="file" accept=".cpp" onChange={(event) => { void fileSelected(event.target.files?.[0]); event.target.value = '' }} /></label>

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import { pilotAssessmentSignatures, productAssessmentBank } from '../src/content/assessmentForms'
 import type { ProductItem } from '../src/content/assessmentForms'
-import type { Skill, Topic } from '../src/engine/types'
+import type { Skill } from '../src/engine/types'
+import type { LegacyTopic } from '../src/content/assessmentForms'
 import { activeQuestion, assessmentReview, selectAssessment, submitAnswer } from '../src/learning/assessment'
 import { rankGaps } from '../src/learning/diagnose'
 import type { Evidence, Gap } from '../src/learning/diagnose'
@@ -9,7 +10,7 @@ import { summarizeLearningReport } from '../src/learning/learningReport'
 import { topicSkills } from '../src/learning/misconceptions'
 import { createSession, makeReport, reduceSession } from '../src/session/controller'
 
-const topics: Topic[] = ['loops', 'recursion']
+const topics: LegacyTopic[] = ['loops', 'recursion']
 const priorities = {
   loops: { recent: 'L_ACCUM', weak: 'L_UPDATE', tag: 'L_UPDATE.UNCHANGED' },
   recursion: { recent: 'R_RETURN', weak: 'R_CALL', tag: 'R_CALL.UNCHANGED_ARG' },

@@ -27,9 +27,9 @@ export const evidenceKey = (runId: string, variantId: string, decisionId: string
 
 export function baseEvidence(runId: string, variantId: string, step: Step, line: string) {
   const { state, decision } = step
-  const operands = state.topic === 'loops' ? [state.i, state.sum]
-    : [state.frames.map(({ args, childResults, pending }) => state.family
-      ? [args, childResults, pending?.destination] : [args.n, childResults.child]), state.token]
+  const operands = state.topic === 'loops' ? state.detail ? [state.i, state.sum, state.detail] : [state.i, state.sum]
+    : state.topic === 'recursion' ? [state.frames.map(({ args, childResults, pending }) => state.family
+      ? [args, childResults, pending?.destination] : [args.n, childResults.child]), state.token] : state
   return {
     runId, evidenceId: evidenceKey(runId, variantId, decision.id), variantId, decisionId: decision.id,
     skill: decision.skill, meaningful: decision.options.length > 1,

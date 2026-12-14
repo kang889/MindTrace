@@ -1,4 +1,4 @@
-import { getTrial } from '../engine/concepts/registry'
+import { getTrial, trials } from '../engine/concepts/registry'
 import type { SourceSpan } from '../engine/types'
 import type { LearningReport } from '../learning/mastery'
 
@@ -14,7 +14,7 @@ export function validQuest(value: unknown): value is Quest {
   return quest.version === 1 && identifier(quest.id) && typeof quest.title === 'string' && quest.title.length > 0 && quest.title.length <= 80
     && quest.language === 'cpp' && quest.fidelity === 'concept-practice' && typeof quest.partial === 'boolean'
     && (quest.limitations === undefined || Array.isArray(quest.limitations) && quest.limitations.length <= 2000 && quest.limitations.every((item) => typeof item === 'string' && item.length <= 512))
-    && Array.isArray(quest.stages) && quest.stages.length > 0 && quest.stages.length <= 8
+    && Array.isArray(quest.stages) && quest.stages.length > 0 && quest.stages.length <= trials.length
     && quest.stages.every((stage) => stage && identifier(stage.id) && !!getTrial(stage.trialId)
       && Array.isArray(stage.spans) && stage.spans.length > 0 && stage.spans.length <= 2000 && stage.spans.every(validSpan)
       && Array.isArray(stage.runIds) && stage.runIds.length <= 100 && stage.runIds.every(identifier)

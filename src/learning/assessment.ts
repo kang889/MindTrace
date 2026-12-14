@@ -1,4 +1,4 @@
-import { assessmentForms, pilotAssessmentSignatures, productAssessmentBank, productBankVersion } from '../content/assessmentForms'
+import { assessmentForms, isLegacyTopic, pilotAssessmentSignatures, productAssessmentBank, productBankVersion } from '../content/assessmentForms'
 import type { Form, ProductItem } from '../content/assessmentForms'
 import { deriveSeed, shuffled } from '../engine/rng'
 import type { Skill, Topic } from '../engine/types'
@@ -32,7 +32,7 @@ export function startAssessment(seed: number, seen: FormHistory): PilotAssessmen
 }
 
 export function selectAssessment(topic: Topic, seed: number, evidence: readonly Evidence[], recent: Gap | undefined,
-  exposed: readonly string[] = [], gameplay: readonly string[] = [], bank = productAssessmentBank[topic]): AdaptiveAssessment {
+  exposed: readonly string[] = [], gameplay: readonly string[] = [], bank = isLegacyTopic(topic) ? productAssessmentBank[topic] : []): AdaptiveAssessment {
   const known = new Set(exposed)
   const blocked = new Set([...pilotAssessmentSignatures, ...gameplay])
   const eligible = shuffled(bank.filter((item) => item.topic === topic && !blocked.has(item.signature)
@@ -88,8 +88,12 @@ export function selectAssessment(topic: Topic, seed: number, evidence: readonly 
   return { seed, bankVersion: productBankVersion, items: Object.freeze(selected), unassessed, answers: [] }
 }
 
+function legacyItems(topic: Topic, form: Form) {
+  return isLegacyTopic(topic) ? assessmentForms[topic][form] : []
+}
+
 function itemsFor(topic: Topic, assessment: Assessment) {
-  return 'items' in assessment ? assessment.items : assessmentForms[topic][assessment.form]
+  return 'items' in assessment ? assessment.items : legacyItems(topic, assessment.form)
 }
 
 export function activeQuestion(assessment: AdaptiveAssessment) {
@@ -102,7 +106,7 @@ export function activeQuestion(assessment: AdaptiveAssessment) {
 }
 
 export function questionAt(topic: Topic, seed: number, form: Form, index: number) {
-  const item = assessmentForms[topic][form][index]
+  const item = legacyItems(topic, form)[index]
   if (!item) return
   return {
     id: item.id, code: item.code, prompt: item.prompt,
@@ -136,5 +140,5 @@ export function answerEvidence(topic: Topic, assessment: Assessment, index: numb
 }
 
 export function questionIds(topic: Topic, form: Form) {
-  return assessmentForms[topic][form].map(({ id }) => id)
+  return legacyItems(topic, form).map(({ id }) => id)
 }

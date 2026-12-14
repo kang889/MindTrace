@@ -3,7 +3,21 @@ import type { Step } from '../engine/types'
 type PreviewValue = { label: string; value: string | number }
 
 export function repairPreview({ state, next, decision }: Step): [PreviewValue, PreviewValue] {
+  if (state.topic === 'memory' && next.topic === 'memory') {
+    const show = (entry: typeof state) => `a = ${entry.cells.a}, b = ${entry.cells.b}${Object.entries(entry.bindings).map(([name, cell]) => `; ${name} → ${cell.toUpperCase()}`).join('')}`
+    return [{ label: 'Before', value: show(state) }, { label: 'After', value: show(next) }]
+  }
+
+  if (state.topic === 'arrays' && next.topic === 'arrays') {
+    return [{ label: 'Before', value: state.values.join(', ') }, { label: 'After', value: next.values.join(', ') }]
+  }
+
   if (state.topic === 'loops' && next.topic === 'loops') {
+    if (state.detail?.kind === 'nested' && next.detail?.kind === 'nested') {
+      const cell = (i: number, j?: number) => `i = ${i}, j = ${j ?? 'not started'}`
+      return [{ label: 'Before', value: cell(state.i, state.detail.j) }, { label: 'After', value: cell(next.i, next.detail.j) }]
+    }
+    if (state.detail?.kind === 'control') return [{ label: 'Counter', value: state.i }, { label: 'Next operation', value: decision.expectedChoiceId }]
     if (state.phase === 'FIRST_BODY') return [{ label: 'First operation', value: 'Run the body' },
       { label: 'Condition check', value: 'After the body and update' }]
     if (state.phase === 'BODY') return [{ label: 'Previous sum', value: state.sum }, { label: 'New sum', value: next.sum }]

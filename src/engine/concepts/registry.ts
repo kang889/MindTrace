@@ -1,6 +1,6 @@
 import { pilotAssessmentSignatures, productAssessmentBank } from '../../content/assessmentForms'
 import type { ProductItem } from '../../content/assessmentForms'
-import { ascendingForItems, descendingForItems, doWhileItems, whileItems } from '../../content/loopTrialAssessment'
+import { ascendingForItems, descendingForItems, doWhileItems, unitDescendingForItems, whileItems } from '../../content/loopTrialAssessment'
 import { loops } from '../../content/loops'
 import { recursion } from '../../content/recursion'
 import { branchItems, linearItems, tailItems } from '../../content/recursionTrialAssessment'
@@ -9,6 +9,9 @@ import { gapOpportunities, testsGap } from '../../learning/diagnose'
 import type { Gap } from '../../learning/diagnose'
 import { misconceptionRules, topicSkills } from '../../learning/misconceptions'
 import { buildLoop } from '../loops'
+import { arrayDefinitions } from './arrayTrials'
+import { memoryDefinitions } from './memoryTrials'
+import { expandedLoopDefinitions } from './expandedLoopTrials'
 import { buildRecursion } from '../recursion'
 import { buildBranch, buildTail } from '../recursiveForms'
 import { signature } from '../signature'
@@ -72,6 +75,10 @@ function register<C extends LevelConfig>(definition: TrialDefinition<C>) {
   }
 }
 
+function registerExtension<C extends LevelConfig>(definition: Omit<TrialDefinition<C>, 'misconceptionTags'>) {
+  return register({ ...definition, misconceptionTags: rulesFor(definition.skills).map(({ tag }) => tag) })
+}
+
 const loopTags = ['L_BOUND.INCLUSIVE_AS_EXCLUSIVE', 'L_BOUND.EXCLUSIVE_AS_INCLUSIVE', 'L_STOP.BODY_AFTER_FALSE', 'L_ACCUM.OVERWRITE']
 const loopDefinition = { world: 'loops', build: buildLoop, skills: topicSkills.loops } as const
 const checkedLoop = (kind: LoopConfig['kind']) => (config: LevelConfig): config is LoopConfig =>
@@ -87,7 +94,7 @@ export const trials = [
     ...loopDefinition, id: 'loops.for.basic', title: 'Basic For Loops', description: 'Trace the condition, running total and counter update.',
     templates: ['L-ENTRY', 'L-BOUND-REPAIR', 'L-EXCLUSIVE', 'L-STEP2', 'L-DOWN', 'L-ACCUM', 'L-ZERO'],
     misconceptionTags: [...loopTags, 'L_UPDATE.UNCHANGED'],
-    accepts: (config): config is LoopConfig => config.topic === 'loops' && (config.kind ?? 'for') === 'for'
+    accepts: (config): config is LoopConfig => config.topic === 'loops' && (config.kind === 'for' || config.kind === undefined)
       && (!config.trialId || config.step === 1 && (config.compare === '<=' || config.compare === '<')),
     entry: () => loops.entry, candidates: forCandidates, items: productAssessmentBank.loops,
   }),
@@ -95,11 +102,11 @@ export const trials = [
     ...loopDefinition, id: 'loops.for.advanced', title: 'Advanced For Loops', description: 'Follow larger steps and counters that count backwards.',
     templates: ['L-STEP2', 'L-DOWN'], build: (config) => buildLoop(config, true),
     misconceptionTags: [...loopTags, 'L_UPDATE.ASSUME_UNIT', 'L_UPDATE.WRONG_DIRECTION'],
-    accepts: (config): config is LoopConfig => config.topic === 'loops' && (config.kind ?? 'for') === 'for'
-      && Math.abs(config.step) > 1 && (config.step < 0 ? config.compare.startsWith('>') : config.compare.startsWith('<')),
-    entry: (seed) => seed % 2 ? loops.down : loops.step, candidates: advancedCandidates,
-    items: [...ascendingForItems, ...descendingForItems],
-    assessment: ({ step }) => step < 0 ? descendingForItems : ascendingForItems,
+    accepts: (config): config is LoopConfig => config.topic === 'loops' && (config.kind === 'for' || config.kind === undefined)
+      && config.step !== 1 && (config.step < 0 ? config.compare.startsWith('>') : config.compare.startsWith('<')),
+    entry: (seed) => seed % 4 === 3 ? { ...loops.down, step: -1 } : seed % 2 ? loops.down : loops.step, candidates: advancedCandidates,
+    items: [...ascendingForItems, ...descendingForItems, ...unitDescendingForItems],
+    assessment: ({ step }) => step === -1 ? unitDescendingForItems : step < 0 ? descendingForItems : ascendingForItems,
   }),
   register<LoopConfig>({
     ...loopDefinition, id: 'loops.while', title: 'While Loops', description: 'Check the condition before each pass and update inside the body.',
@@ -117,6 +124,7 @@ export const trials = [
     accepts: checkedLoop('do-while'), entry: (seed) => seed % 2 ? loops.doOnce : loops.doWhile,
     candidates: checkedLoopCandidates, items: doWhileItems,
   }),
+  ...expandedLoopDefinitions.map(registerExtension),
   register<RecursionConfig>({
     id: 'recursion.basic', world: 'recursion', title: 'Basic Recursion', description: 'Follow calls down to the base case and carry their results back.',
     templates: ['R-ENTRY', 'R-SIMILAR', 'R-BASE1', 'R-PRODUCT', 'R-RETURN2', 'R-BASEONLY'],
@@ -152,6 +160,8 @@ export const trials = [
     entry: (seed) => seed % 2 ? branchTrial(3, 1) : branchTrial(4, 0), build: buildBranch, candidates: branchCandidates,
     items: branchItems,
   }),
+  ...arrayDefinitions.map(registerExtension),
+  ...memoryDefinitions.map(registerExtension),
 ]
 
 const registered = new Map(trials.map((trial) => [trial.id, trial]))

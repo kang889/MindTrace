@@ -27,6 +27,10 @@ const movement: { direction: Direction; symbol: string }[] = [
 ]
 const phaseLabels = {
   FIRST_BODY: 'Enter the first do-while body',
+  ACCESS: 'Read the indexed cell', BOUNDARY: 'Check the valid range', VISIT: 'Visit an element',
+  BIND: 'Follow the address', DEREFERENCE: 'Read the target cell', MEMORY_WRITE: 'Change the bound cell',
+  PARAMETER: 'Enter the call', PARAMETER_RETURN: 'Trace the parameter and caller',
+  VALUE: 'Read the current value', ACCUMULATE: 'Update the running total', WRITE: 'Write to a cell', SWAP: 'Move the saved values',
   CHECK: 'Check the loop condition', BODY: 'Run the loop body', UPDATE: 'Update the counter',
   ENTER: 'Check the base case', CALL: 'Create a child frame', BASE: 'Read the base return',
   NEW_INVOCATION: 'Track a new invocation',
@@ -169,7 +173,7 @@ export default function Play() {
       </section>
       <div className="play-grid">
         <section className="map-panel" aria-label="Room map">
-          <div className="map-top"><span>{topic === 'loops' ? 'Forest circuit' : 'Temple chamber'}</span>
+          <div className="map-top"><span>{world.chamber}</span>
             <span>{state.topic === 'loops' && state.phase === 'BODY' ? `Carrying i = ${state.i}`
               : state.topic === 'recursion' && state.frames.at(-1) ? `Frame ${state.frames.at(-1)?.label}` : trial.title}</span>
           </div>
