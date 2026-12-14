@@ -114,7 +114,9 @@ Readability and technical checks were local to Microsoft Edge. Historical exampl
 
 ## Adventurer’s Journal
 
-E42 uses the latest saved report for each registered trial and follows only its linked same-trial runs. The journal uses the existing report statuses and Feedback Registry definitions. It lists concepts with unresolved difficulties first and retains separate labels for incomplete and unassessed work. A missing predecessor is identified as unavailable history.
+E42 uses the latest saved report for each registered trial and follows only its linked same-trial runs. The journal uses the existing report statuses and Feedback Registry concept names and practice rules. It lists concepts with unresolved difficulties first and retains separate labels for incomplete and unassessed work. A missing predecessor is identified as unavailable history.
+
+The compact Journal checks cover counts for each visible status, one insufficient-evidence explanation, visible unresolved difficulties and practice advice, and keyboard access to supporting evidence. The report round trip also checks that definitions and per-concept explanations remain available there. Lint, the production build and all five targeted Edge tests passed. Desktop (1280 px) and mobile (375 px) screenshots were inspected. The existing pull request workflow handles the full regression suite.
 
 Lint, strict TypeScript, the production build and all **129 automated tests** passed on Node 22.24.0, including the native C++ regression. All **29 Microsoft Edge tests** passed against the production preview, including five E42 cases. The build retained the existing Phaser bundle-size warning.
 

@@ -51,10 +51,11 @@ function TrialNotes({ trial, report, records, reportLink }: {
         const concepts = notes.filter((note) => note.status === status)
         if (!concepts.length) return null
         return <section key={status} className="journal-concept-group" aria-labelledby={`journal-${status}`}>
-          <h4 id={`journal-${status}`} className="journal-status" data-status={status}><i aria-hidden="true" />{conceptStatusLabels[status]}</h4>
+          <h4 id={`journal-${status}`} className="journal-status" data-status={status}><i aria-hidden="true" />{`${conceptStatusLabels[status]} (${concepts.length})`}</h4>
+          {status === 'not_assessed' && <p>We need more evidence to assess understanding.</p>}
           <ul role="list">
             {concepts.map((concept) => <li key={concept.skill}>
-              <ConceptNote concept={concept} heading={<h5>{conceptFeedback(concept.skill).name}</h5>} />
+              <ConceptNote compact concept={concept} heading={<h5>{conceptFeedback(concept.skill).name}</h5>} />
             </li>)}
           </ul>
         </section>
