@@ -22,10 +22,40 @@ const anchors = {
   },
 }
 
-const vaultWalls = new Set(['2,2', '17,2', '2,7', '17,7'])
+// Match the solid footprints in each 20 × 12 room image. The outermost tiles are already impassable.
+function blockedTiles(rows: readonly string[]) {
+  return new Set(rows.flatMap((row, y) => Array.from(row, (tile, x) => tile === '#' ? key(point(x, y)) : '').filter(Boolean)))
+}
+
 const boundaries = {
-  arrays: vaultWalls,
-  memory: vaultWalls,
+  arrays: blockedTiles([
+    '....................',
+    '.##################.',
+    '.##################.',
+    '.##..............##.',
+    '.##...............#.',
+    '.###............###.',
+    '.###............###.',
+    '.##..............##.',
+    '.##............#..#.',
+    '.#..............#.#.',
+    '.####..........####.',
+    '....................',
+  ]),
+  memory: blockedTiles([
+    '....................',
+    '.##################.',
+    '.##################.',
+    '.###............###.',
+    '.###............###.',
+    '.##..............##.',
+    '....................',
+    '.##.#..........#..#.',
+    '.##.#..........#.##.',
+    '.##..............##.',
+    '.##.............###.',
+    '....................',
+  ]),
   loops: new Set([
     ...Array.from({ length: 7 }, (_, x) => key(point(6 + x, 5))),
     ...Array.from({ length: 6 }, (_, x) => key(point(6 + x, 7))),

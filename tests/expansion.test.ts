@@ -9,6 +9,26 @@ import { generateVariant, validateRoomBindings } from '../src/engine/variants'
 import { confirmation, firstError } from '../src/learning/diagnose'
 import { selectAssessment } from '../src/learning/assessment'
 import { explainStep } from '../src/learning/feedback'
+import { roomFor } from '../src/content/maps'
+import { canWalk, columns, distance, point, reachable, rows } from '../src/game/world/grid'
+
+it.each(['arrays', 'memory'] as const)('E70 %s sanctuary keeps all interaction positions reachable', (world) => {
+  const choice = (id: string) => ({ id, label: id, payload: id, prop: 'chest' as const })
+  const choices = ['first', 'second', 'third'].map(choice)
+  const entry = roomFor(world)
+  expect(canWalk(point(4, 9), entry.blocked, entry.objects)).toBe(true)
+
+  for (const options of [undefined, choices.slice(0, 1), choices.slice(0, 2), choices]) {
+    const { spawn, blocked, objects } = roomFor(world, options)
+    const floor = reachable(spawn, blocked, objects)
+    expect(canWalk(spawn, blocked, objects)).toBe(true)
+    expect(floor).toHaveLength((columns - 2) * (rows - 2) - blocked.size - objects.length)
+    for (const object of objects) {
+      expect(canWalk(object, blocked, [])).toBe(true)
+      expect(floor.some((tile) => distance(tile, object) === 1)).toBe(true)
+    }
+  }
+})
 
 describe('E67–E69 array learning traces', () => {
   it('reads, checks without accessing invalid indices, accumulates and swaps exact cells', () => {

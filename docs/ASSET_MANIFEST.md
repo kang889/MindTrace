@@ -10,10 +10,31 @@ Paths in the second column are relative to the root of the Ninja Adventure archi
 | `loopwood/room.png` | `Backgrounds/Tilesets/TilesetFloor.png`, `TilesetNature.png`, `TilesetTemple.png` | Original room composition from selected 16×16 tiles and multi-tile tree sprites, with cooler green shadows and moss recolouring. 320×192. |
 | `recursion/room.png` | `Backgrounds/Tilesets/Interior/TilesetInteriorFloor.png`, `Backgrounds/Tilesets/TilesetTemple.png`, `TilesetDungeon.png`, `TilesetNature.png` | Original room composition from selected 16×16 tiles. Stone portions use a purple recolour. 320×192. |
 | `loopwood/preview.png`, `recursion/preview.png` | Local room art and prop atlas above | 320×192 compositions of the playable room, with props and protagonist shown in the topic picker. |
-| `arrays/room.png` | `Backgrounds/Tilesets/TilesetFloor.png` (16,16–32,32), `Backgrounds/Tilesets/TilesetDesert.png` (32,32–48,48) | 320×192 composition from 16×16 tiles, with a sand tint and four decorative tiles. |
-| `memory/room.png` | `Backgrounds/Tilesets/TilesetFloor.png` (128,64–144,80), `Backgrounds/Tilesets/TilesetDungeon.png` (96,32–112,48) | 320×192 composition from 16×16 tiles, with a blue tint and four decorative tiles. |
-| `arrays/preview.png`, `memory/preview.png` | Respective local room, `common/hero.png` first frame and `common/props.png` frames 0 and 3 (Array Ruins) or 0 and 8 (Memory Vault), zero-based | 320×192 previews of each room with the shared protagonist, sign and action props. |
+| `arrays/room.png` | [Sanctuary source tiles](#sanctuary-room-source-tiles), Array Ruins | 320×192 composition with sand, a sandstone gallery and storage alcoves. Recoloured stone, cracked paving, pottery, rubble and desert plants. One palm crop is mirrored. |
+| `memory/room.png` | [Sanctuary source tiles](#sanctuary-room-source-tiles), Memory Vault | 320×192 composition with dark blue masonry, crystal alcoves, and teal inlays. Recoloured stone and crystal sprites, one mirrored crystal crop, and floor glyphs isolated from their backing tile. |
+| `arrays/preview.png`, `memory/preview.png` | Corresponding local room PNG, `common/hero.png` frame 0, and `common/props.png` frame 3 (Array Ruins) or 8 (Memory Vault), zero-based | 320×192 previews composed at the live room's spawn and three interaction anchors. |
 | `common/silkscreen.ttf` | Silkscreen Regular, Google Fonts distribution | Unmodified OFL font for the wordmark. |
+
+## Sanctuary room source tiles
+
+All sheets below are within `Backgrounds/Tilesets/` in the [CC0 Ninja Adventure asset pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by Pixel-Boy and AAA. Coordinates are zero-based (column, row) on the 16×16 sprite grid. Ranges include their end tiles. The downloaded asset archive has SHA-256 `ef3c0abcac9f3e124476a8d5ab0a525d69e59f6d2fdef5c621e8260f5c62d1eb`.
+
+| Room | Sheet | Tiles and crops |
+| --- | --- | --- |
+| Array Ruins | `TilesetFloor.png` | (1,1), (7,2), (8,1–2), (9,2) |
+| Array Ruins | `Interior/TilesetInteriorFloor.png` | (0–2,0–2), (0–2,12–14), (11–13,0–2), (11,4), (15–17,0–2) |
+| Array Ruins | `TilesetTemple.png` | (0,0–2), (1,1–2), (3,0), (4–6,6–8), (5,10–11), (7,7), (7,10–11), (8–10,6–8), (12,11) |
+| Array Ruins | `TilesetDesert.png` | (10–11,4–5), (10–11,7–8), (13,10–11) |
+| Array Ruins | `TilesetNature.png` | (3,10), (4,10), (6,10), (8,10) |
+| Array Ruins | `TilesetFloorDetail.png` | (0,2), (1,0), (2,2), (3–4,0) |
+| Array Ruins | `TilesetElement.png` | (1,0), (2,1), (4–5,1), (4,0), (7,0), (9,2) |
+| Array Ruins | `TilesetVillageAbandoned.png` | (1,3–4), (2,4), (3,3–4), (6,3) |
+| Memory Vault | `Interior/TilesetInteriorFloor.png` | (0–2,12–14), (11–13,6–8), (11,10), (11–13,12–14), (12,9), (14,7), (14,11), (15–17,6–8), (16,12–13), (17,13), (18,13–14) |
+| Memory Vault | `TilesetTemple.png` | (0,0–2), (1,1–2), (3,0), (4,3), (4–6,6–8), (7,7), (7,10–11), (7,14), (8–10,6–8), (12–13,11), (15,11) |
+| Memory Vault | `TilesetNature.png` | (0–2,14), (7–8,16–17), (8–9,12), (16,17), (22,17) |
+| Memory Vault | `TilesetFloorDetail.png` | (0,1), (1,0), (3–4,0) |
+
+The [Ninja Adventure Godot example](https://github.com/pixel-boy/NinjaAdventure) and [Tiled layer guide](https://doc.mapeditor.org/en/stable/manual/layers/) informed the separation of terrain, decorative objects and collision. MindTrace ships the flattened pixel art and its existing grid collision data.
 
 ## Learning-Aware Audio
 
