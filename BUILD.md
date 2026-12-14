@@ -24,6 +24,8 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
+**14 December 2026 — First-time Adventurer's Guide and readable learning reports (approved; implementation pending).** §27 responds to two early usability findings with a first-room instruction poster and clearer evidence-grounded report/journal wording. P0 before further user testing; preserve existing learning logic and add E60–E64.
+
 **13 December 2026 — Learning-Aware Audio implemented locally.** §26 covers the shared Howler.js manager, optional soundtracks, quiet corrective feedback, silent assessments and one-shot completion cues. [Asset provenance](docs/ASSET_MANIFEST.md#learning-aware-audio) · [Verification and pending listening checks](docs/EVALUATION.md#learning-aware-audio)
 
 **12 December 2026 — Personal Quests / Question-to-Trial v1 (implemented locally).** §24.7 promotes browser-local C++ source analysis to the next milestone. Pasted code and local .cpp files only; identify concepts, preview a personalised set of existing trials, then run the same adaptive learning cycle. No exact simulation, arbitrary execution, LLM, OCR, PDF or new language implementation. Preserve stable pilot build and continue evaluation in parallel.
@@ -947,6 +949,7 @@ Build a vertical slice before adding worlds. Do not spend the first days on land
 | 4E — Personal Quests (next milestone) | Concept-practice from pasted C++ or .cpp files; quest orchestration and journal integration | E43–E45, preserve existing regressions |
 | Later — Pointers and other input/language support | Separate optional milestones; no core release dependency | P fixtures/E10 or separately approved gates |
 | 5A — Learning-Aware Audio | Approved P1 audio polish (§26); local licensed music/SFX, shared playback, silent assessments | Audio gates A01–A05; existing regression suite |
+| 5B — First-run guide and readable reports (approved; pending) | P0 usability refinement (§27); first-room modal, shared plain-language report and journal | E60–E64 plus existing regressions |
 | 5 — Polish | Final assets, responsive UI, audio/reduced-motion, accessibility, error states, performance review, pilot | Complete deployed walkthrough and real pilot findings or honest limitations |
 | 6 — Release | Freeze features, test production URL, public repo/README, evidence doc, video, submission write-up | Release checklist complete |
 
@@ -1627,3 +1630,87 @@ Implement in order: (1) verify/audition and document exact assets, (2) central a
 
 Record implementation status, actual test outcomes, licence manifest, unresolved audio issues and pilot status in docs/EVALUATION.md. Audio may be scope-cut if it threatens release stability, accessibility or the educational pilot. Judges should be able to complete the entire product silently. Pitch language: evidence-informed optional audio designed to balance immersion and cognitive demands, not scientifically proven to improve programming comprehension.
 
+---
+
+## 27. First-time Adventurer's Guide and readable learning reports — approved P0 usability milestone
+
+**Status:** Approved 14 December 2026; implementation and follow-up usability testing pending. Implement before the next round of user testing. An early tester reported confusion about the objective and interactions on first entry, perceived improved understanding after playing, and found the report phrase "Correct on a new assessment question" unclear. This is qualitative feedback, not measured learning improvement. Do not publish identifying details or private messages. Preserve the two worlds, eight trials, Personal Quests, Adaptive Engine V2, learning checkpoints, assessment and audio policies. No new runtime dependencies, backend, language model, worlds or curriculum expansion.
+
+### 27.1 First-time Adventurer's Guide
+
+**Experience:** World selection → trial selection → actual room loads → a single RPG-themed instruction poster overlays the visible room with gameplay paused → Begin Adventure → normal unscored sign interaction. This is not a separate tutorial level, guided answer, multi-step tour or replacement for orientation. The same guide applies on initial entry from a Personal Quest, direct valid room route or curated trial. Automatically show once per browser, shared across both worlds and all trials; returning players go straight to the room. Help reopens it whenever needed. Aim for roughly 20–30 seconds of reading (a usability target, not measured).
+
+**Poster content and hierarchy (approved design):**
+
+| Element | Copy / purpose |
+|---|---|
+| Title | Adventurer's Guide — Learn to read code through adventure |
+| Objective | Read the code and choose what happens next. |
+| Move | WASD or arrow keys; on-screen arrows on touch devices. |
+| Interact | Approach a marked object and press E (or Space when the map has focus), or use the named action buttons. |
+| Solve | Check the highlighted C++ line and current values before choosing an action. Explain that wrong choices receive feedback and a retry. |
+| Learning journey | Discover: trace the code. Practise: try a new challenge adapted to your performance. Assessment: answer three questions without gameplay help, then read your report. |
+| First task on initial entry | Read the sign in your room. The Read the sign button is an equivalent action. |
+| Primary action | Begin Adventure |
+| Footer | Reopen this guide anytime through Help. |
+
+Use existing room art behind the poster; do not replace the room with an illustration or generate unrelated assets. Reuse DESIGN.md tokens, dark panel #192530, gold focus/accent #F2D58A, world-specific green/purple accents, existing pixel art and Silkscreen for a short display heading only if legible. Body uses the existing system font, short sentences, small labelled control diagrams/keycaps, visible hierarchy, one primary action and no decoration competing with instructions. Use a subdued backdrop, 44 px minimum controls, sufficient contrast, responsive width and bounded internal vertical scrolling on small screens; ensure the dismissal action is reachable on 320–375 px and in landscape. Show both touch and desktop alternatives or adapt emphasis to input capabilities; never hide a working alternative on hybrid devices. No correct code answer or score in the poster.
+
+**Implementation contract:**
+- Add reusable src/components/AdventurerGuide.tsx. Inspect and reuse src/components/Dialog.tsx (native HTML dialog/showModal and focus management), Play.tsx, GameHost.tsx, LearningProgress.tsx and the existing design system. Render over the real mounted room, not a separate route. Coordinate room readiness via actual GameHost lifecycle if needed; show loading/error fallback gracefully without trapping a learner.
+- Treat tutorial visibility as part of Play's existing paused/blocked state from the initial render. Use one modal at a time; existing leave, pause, restart, audio and Help behavior must remain usable. Block Phaser keyboard/pointer, on-screen movement, accessible action commits, and pending movement while open; do not merely cover canvas with CSS. Opening or closing the guide must not dispatch orient, commit, hint or any learning evidence. Preserve current session revision, position and phase. Clear held keys, restore appropriate focus after dismissal, and use the existing quiet Help/pause audio policy (§26); no stale audio playback.
+- Keep existing native dialog accessible naming, focus containment, Escape/cancel handling and focus restoration. Initial guide may close with Begin Adventure or Escape (both count as dismissal, not a completed learning activity). No automatic timeout. Help reuses guide content, with Back to room and the existing context-eligible explicit hint action; first-task instruction only while orienting. Reopening Help must not reset progress or silently give hints.
+- Extend existing mindtrace:v1 progress schema additively with a bounded boolean guide-dismissed preference (e.g. tutorialSeen). Missing/invalid value defaults to false; preserve existing reports, quest data, audio preferences and exposure history on reads/writes. Persist on intentional dismissal only, not on render. Read-modify-write against current storage; preserve other tabs' latest valid data. Clear local progress resets the flag. If storage is blocked, allow play and remember dismissal in memory for the current app lifetime; do not trap the learner or claim persistence succeeded. No account, tracking, external calls or new learning events.
+
+### 27.2 Learning report clarity and actionable concept explanations
+
+**Goal:** A learner should understand what each result means, how MindTrace knows it, and the relevant rule to practise, without reading diagnostic jargon. Keep the existing report structure, scores, one status per concept, same-trial linked evidence and expandable detailed answer review. Update the Adventurer's Journal through the same shared presentation source.
+
+Inspect src/learning/learningReport.ts (summarizeLearningReport, conceptStatusLabels), src/learning/feedback.ts (conceptFeedback), src/pages/Results.tsx, src/pages/Journal.tsx and tests/learningReport.test.ts. Keep all 15 currently registered Skill definitions covered. Extend the existing Feedback Registry with typed, reviewed concept/rule-specific explanations or practice reminders; no duplicated catalogue, generated advice or new diagnosis policy.
+
+**Wording contract (examples, conditionally selected from actual evidence):**
+
+| Existing meaning | Proposed student-facing wording |
+|---|---|
+| Correct fresh primary assessment item(s) | You answered a new question about this concept correctly, without help. Use plural/count only if supported. |
+| Incorrect fresh primary assessment item | You got a question about this concept wrong in the final assessment. |
+| Independent gameplay success only | You used this concept correctly during the game, without hints. |
+| Insufficient evidence | We haven't tested this concept enough yet. |
+| Supported unresolved specific gap | You still need to practise [plain-language operation] without hints. |
+| Possible unresolved gap | An earlier answer suggests you may need more practice with [operation]. |
+| Verified earlier repair | You corrected an earlier mistake about [operation] in a new challenge without help. Only say assessment instead when verified there. |
+| Help used | You used hints or guided steps during the game. |
+| Earlier mistake with no open gap | You made a mistake earlier in the game. |
+
+Use accurate terminology: loop boundaries concern which values satisfy the limit (not necessarily the distinct loop-stop skill). Show a concrete actual example only if reliably reconstructable from stored evidence; otherwise use a reviewed concept-level rule. A generic example must be labelled as such, not presented as the learner's actual choice. Prefer short direct statements, explain technical terms, avoid redundancy between a summary and its evidence.
+
+**Layout per concept:** name + existing textual status; one concise explanation of the concept; current result in plain language; a relevant "What to practise" rule when needs_practice is supported; optional expandable "How we know" / earlier practice details for additional evidence and history. Keep important unresolved difficulties visible without opening details. Pair status with readable text, not colour alone. Use the existing responsive report panel styling, typography and native details/summary pattern. Keep session summary, assessment score, journal navigation, replay and existing export controls. No answers or grades before assessment completion.
+
+**Evidence invariants:** Understanding demonstrated / Needs more practice / Not assessed remain exactly the existing status derivations (§12.3, §23, §11.2a). Do not convert untested, repeated, assisted or one-choice steps into independent evidence; do not conflate gameplay with assessment, or suspected with confirmed misconceptions. A perfect assessment may coexist with an unresolved specific gameplay gap: show the correct fresh answer AND the precise remaining difficulty in one Needs more practice row. An earlier verified repair remains history if a later mistake reopens the gap. No new mastery percentages, aggregate gain estimates, next-topic ranking, mandatory replay, learning pathway or recommendations about which trial to play. **Narrow amendment to §§11.2a and 12.3:** permit concise rule-level "What to practise" guidance within a currently evidenced concept row only; this is explanatory feedback, not a new recommendation system. Preserve raw events, stored report schema, JSON export, assessment freshness and grading. Existing saved reports benefit from the new presentation on read without rewriting evidence.
+
+### 27.3 References and implementation sequence
+
+Research/design references, not additional dependencies or evidence of MindTrace efficacy:
+- [Driver.js](https://github.com/kamranahmedse/driver.js) and [documentation](https://driverjs.com/) — open-source overlay/onboarding pattern; use the existing single native dialog instead of adding a multi-step tour library.
+- [React Joyride](https://github.com/gilbarbara/react-joyride) — reference for dismissible, keyboard-accessible React onboarding; do not install for this single poster.
+- [W3C modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and [native dialog technique H102](https://www.w3.org/WAI/WCAG22/Techniques/html/H102) — focus management, modal isolation and keyboard operation.
+- [Xbox Accessibility Guidelines: objective clarity](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/109) — clear gameplay objectives and instructions.
+- [W3C clear content guidance](https://www.w3.org/WAI/WCAG2/supplemental/objectives/o3-clear-content/) — short readable explanations.
+- [Education Endowment Foundation: Feedback](https://educationendowmentfoundation.org.uk/education-evidence/teaching-learning-toolkit/feedback) — specific task-focused actionable feedback.
+- [GOV.UK Frontend](https://github.com/alphagov/govuk-frontend) and [Details pattern](https://design-system.service.gov.uk/components/details/) — progressive disclosure of secondary information.
+
+Review the actual source/docs and licence before any reuse; implement original React/TypeScript/CSS using existing dependencies. Record exact reference usage in docs/LEARNING_REFERENCES.md and align DESIGN.md with final UI during implementation. Do not claim these sources validate the specific poster, report or learning benefit.
+
+Order: (1) guide component, storage migration and modal/game lifecycle; (2) shared evidence-grounded report copy and concept-level rules, Results/Journal layout; (3) automated regressions and real desktop/mobile walkthrough; (4) follow-up usability testing. Keep changes targeted; preserve stable features and pilot time. Do not merge/deploy implementation automatically.
+
+### 27.4 Acceptance gates (preserve E01–E59 and A01–A05)
+
+| ID | Required verification |
+|---|---|
+| E60 — First-run lifecycle | Fresh browser enters any first trial in either world or Personal Quest: one guide, actual room behind it, no automatic orientation. Dismiss, navigate, restart, replay, switch worlds, reload: no repeat. Help reopens; clear progress resets. Test legacy/malformed flag, storage denial, concurrent preference writes and direct routes; preserve reports, quests, exposures and audio. |
+| E61 — Interaction and layout | While poster is open no keyboard, pointer, touch, queued movement or action button can mutate gameplay/session. Test focus containment, Escape, Enter/Space, held keys, restoration, Help/hint behavior, no stacked dialogs, loading/error, audio quiet/resume. Inspect actual room at desktop, 375 px, 320 px and landscape; no clipped dismissal, horizontal overflow or hidden controls. Test WebKit/Chromium touch as feasible and manually verify on actual devices; disclose untested physical devices. |
+| E62 — Report correctness | Cover all 15 skills across eight trials; fresh correct/missed, mixed/repeated/incomplete/unavailable assessments, independent gameplay, help-only, possible/supported/refuted difficulty, earlier repair and later relapse, legacy/evicted history and perfect score with unresolved specific gap. Assert unchanged status/score/evidence and accurate distinct wording; preserve export and linked trial/quest scope. |
+| E63 — Report usability | Results and Journal share feedback; one concept row, visible unresolved gap, plain-language rule, accessible expandable evidence, no invented historical details or premature answers. Desktop/mobile/keyboard checks; keep navigation and saved report replay functional. Update existing text assertions deliberately, not by removing semantic coverage. |
+| E64 — Verification and learner feedback | Run npm run lint, npm run typecheck, npm test, npm run build and npm run test:e2e, including new tests and existing audio/quest regressions. Record actual outcomes, screenshots and limitations in docs/EVALUATION.md. Ask new consenting testers to enter a trial without coaching, record time/attempts to understand objective and complete first interaction, then explain a concept result and what its evidence means in their own words. Record actual responses, device and prior experience separately from §16 learning-gain pilot. Do not fabricate data or treat subjective improvement as proof of learning. |
+
+**Release boundary:** Both improvements are P0 usability work, not a new learning engine. Mark implemented only after actual checks; follow-up user testing remains pending until conducted.
