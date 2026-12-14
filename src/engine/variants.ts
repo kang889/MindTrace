@@ -4,6 +4,7 @@ import { gapKey } from '../learning/diagnose'
 import type { Gap } from '../learning/diagnose'
 import { reservedTrialSignatures, trialForConfig } from './concepts/registry'
 import type { LevelConfig, Program } from './types'
+import { exposureFamily } from './concepts/questionFamilies'
 import { validTraceChoices } from './validate'
 
 export type VariantReason = 'initial' | 'repair' | 'parallel' | 'skill_practice'
@@ -18,6 +19,7 @@ export type VariantRequest = {
   fresh?: boolean
   otherGaps?: readonly Gap[]
   reject?: (identity: string, reason: string) => void
+  inspect?: (candidate: { signature: string; family?: string; primary: number; newFamily: boolean; lastUsed: number }) => void
 }
 
 
@@ -36,6 +38,8 @@ export function generateVariant(request: VariantRequest): Program | undefined {
   const sampled = trial.candidates(request)
   const excluded = new Set([...seen, ...reservedTrialSignatures, ...(request.fresh ? request.exposed ?? [] : [])])
   const exposed = new Set(request.exposed)
+  const history = (request.exposed ?? []).map(exposureFamily)
+  const priorFamily = trial.structuralFamily(previous)
   const incidental = request.otherGaps?.filter((gap) => !target || gapKey(gap) !== gapKey(target)) ?? []
   let best: { program: Program; rank: number[] } | undefined
   for (const candidate of sampled.slice(0, 32)) {
@@ -49,6 +53,12 @@ export function generateVariant(request: VariantRequest): Program | undefined {
       continue
     }
     excluded.add(identity)
+    const family = trial.structuralFamily(candidate)
+    if (request.reason === 'initial' && trial.questionFamilies.length
+      && candidate.difficulty > previous.difficulty) {
+      request.reject?.(identity, 'entry_difficulty')
+      continue
+    }
     const config: LevelConfig = {
       ...candidate,
       variantId: `${candidate.templateId}-${ordinal}-${seed.toString(16).toUpperCase()}`,
@@ -67,8 +77,14 @@ export function generateVariant(request: VariantRequest): Program | undefined {
         request.reject?.(identity, 'unreachable_or_invalid_choices')
         continue
       }
+      const lastUsed = family ? history.lastIndexOf(family) : -1
+      const newFamily = Boolean(family && lastUsed < 0)
+      request.inspect?.({ signature: identity, family, primary, newFamily, lastUsed })
+      const novelty = request.reason === 'initial'
+        ? [Number(newFamily), -lastUsed, Number(family !== priorFamily)]
+        : [Number(family !== priorFamily), -lastUsed]
       const rank = [Number(!exposed.has(identity)), primary,
-        incidental.reduce((count, gap) => count + trial.opportunities(program, gap).length, 0)]
+        incidental.reduce((count, gap) => count + trial.opportunities(program, gap).length, 0), ...novelty]
       const firstChange = rank.findIndex((value, index) => value !== best?.rank[index])
       if (!best || firstChange >= 0 && rank[firstChange] > best.rank[firstChange]) {
         if (best) request.reject?.(trial.signature(best.program.config), 'lower_coverage')

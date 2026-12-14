@@ -1,5 +1,6 @@
 import { assessmentForms, isLegacyTopic, pilotAssessmentSignatures, productAssessmentBank, productBankVersion } from '../content/assessmentForms'
 import type { Form, ProductItem } from '../content/assessmentForms'
+import { exposureFamily } from '../engine/concepts/questionFamilies'
 import { deriveSeed, shuffled } from '../engine/rng'
 import type { Skill, Topic } from '../engine/types'
 import { gapKey, rankGaps } from './diagnose'
@@ -48,6 +49,11 @@ export function selectAssessment(topic: Topic, seed: number, evidence: readonly 
   const usedSignatures = new Set<string>()
   const usedIds = new Set<string>()
   const usedSkills = new Set<Skill>()
+  const usedFamilies = new Set<string>()
+  const priorFamilies = new Set([...exposed, ...gameplay].map(exposureFamily))
+  const prefer = (list: readonly ProductItem[]) => list.find(({ questionFamily }) => questionFamily
+    && !priorFamilies.has(questionFamily) && !usedFamilies.has(questionFamily))
+    ?? list.find(({ questionFamily }) => questionFamily && !usedFamilies.has(questionFamily)) ?? list[0]
   const pending = new Set(priorities)
   while (items.length < 3) {
     const remaining = eligible.filter(({ signature, id }) => !usedSignatures.has(signature) && !usedIds.has(id))
@@ -56,15 +62,18 @@ export function selectAssessment(topic: Topic, seed: number, evidence: readonly 
     const pool = fresh.length ? fresh : remaining
     const distinct = pool.filter(({ primary }) => !usedSkills.has(primary))
     const coverage = distinct.length ? distinct : pool
-    const matching = (list: readonly ProductItem[], gap: Gap) => list.find((item) => item.primary === gap.skill
-      && gap.mistakeTag && item.tags.includes(gap.mistakeTag)) ?? list.find(({ primary }) => primary === gap.skill)
+    const matching = (list: readonly ProductItem[], gap: Gap) => {
+      const sameSkill = list.filter(({ primary }) => primary === gap.skill)
+      return prefer(sameSkill.filter((item) => gap.mistakeTag && item.tags.includes(gap.mistakeTag))) ?? prefer(sameSkill)
+    }
     // Check the recent target first. Other priorities compete within the available diverse skills.
     const priorityPool = items.length === 0 && recent ? pool : coverage
     const target = [...pending].find((gap) => matching(gap === recent ? priorityPool : coverage, gap))
-    const unverified = coverage.find(({ primary }) => !shown.has(primary))
-    const item = (target && matching(target === recent ? priorityPool : coverage, target)) ?? unverified ?? coverage[0]
+    const unverified = prefer(coverage.filter(({ primary }) => !shown.has(primary)))
+    const item = (target && matching(target === recent ? priorityPool : coverage, target)) ?? unverified ?? prefer(coverage)
     if (target) pending.delete(target)
     usedSkills.add(item.primary)
+    if (item.questionFamily) usedFamilies.add(item.questionFamily)
     usedIds.add(item.id)
     usedSignatures.add(item.signature)
     items.push(Object.freeze({

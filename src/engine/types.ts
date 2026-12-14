@@ -7,6 +7,9 @@ export type Skill = 'L_BOUND' | 'L_STOP' | 'L_UPDATE' | 'L_ACCUM'
   | 'L_NESTED_RESET' | 'L_NESTED_ORDER' | 'L_NESTED_COUNT' | 'L_CONTROL_FLOW' | 'L_CONTROL_UPDATE'
   | 'P_ADDRESS' | 'P_DEREF' | 'P_REASSIGN' | 'P_ALIAS' | 'P_REFERENCE' | 'P_VALUE_PARAM' | 'P_REF_PARAM'
 export type TrialId = string
+export type QuestionShape = 'computed-read' | 'check-then-read' | 'reverse' | 'interior-slice'
+  | 'dependent-write' | 'swap-only' | 'read-then-copy' | 'copy-through-pointer'
+  | 'mutate-then-rebind' | 'rebind-copy' | 'reference-only' | 'parameter-swap'
 export type SourceSpan = { startByte: number; endByte: number; startLine: number; endLine: number }
 export type TrialRequest =
   | { kind: 'curated'; trialId: TrialId; seed: number }
@@ -16,6 +19,7 @@ export type TrialRequest =
 
 interface Base {
   trialId?: TrialId
+  shape?: QuestionShape
   schemaVersion: 1
   templateId: string
   variantId: string
@@ -108,17 +112,28 @@ export type ArrayState = {
   temporary?: number
   result?: number
 }
+export type Parameter = Readonly<{ kind: 'value'; value: number } | { kind: 'reference'; target: Cell }>
 export type MemoryState = {
   topic: 'memory'
   phase: 'BIND' | 'DEREFERENCE' | 'MEMORY_WRITE' | 'PARAMETER' | 'PARAMETER_RETURN' | 'DONE'
   cells: Readonly<Record<Cell, number>>
   bindings: Readonly<Partial<Record<'p' | 'q' | 'r', Cell>>>
-  local?: Readonly<{ kind: 'value'; value: number } | { kind: 'reference'; target: Cell }>
+  local?: Parameter
+  localY?: Parameter
+  temporary?: number
   result?: number
+  resultLabel?: 'copied'
 }
 export type SemanticState = LoopState | RecursiveState | ArrayState | MemoryState
 export type Prop = 'sign' | 'body' | 'exit' | 'chest' | 'update' | 'base' | 'descend' | 'return' | 'rune'
 export type Choice = { id: string; label: string; payload: string | number; prop: Prop; mistakeTag?: string }
+export type ReasoningCheck = {
+  prompt: string
+  options: readonly string[]
+  correct: number
+  corrections?: Readonly<Partial<Record<number, string>>>
+  outcomes?: readonly ('supported' | 'refuted' | 'inconclusive')[]
+}
 export type Decision = {
   id: string
   line: number
@@ -129,12 +144,8 @@ export type Decision = {
   explanation: string
   preview: string
   effect: string
-  check?: {
-    prompt: string
-    options: readonly string[]
-    correct: number
-    corrections?: Readonly<Partial<Record<number, string>>>
-  }
+  check?: ReasoningCheck
+  probes?: Readonly<Partial<Record<string, ReasoningCheck>>>
 }
 export type Step = { state: SemanticState; next: SemanticState; decision: Decision }
 export type Program = { config: LevelConfig; code: readonly string[]; steps: readonly Step[]; result: number }

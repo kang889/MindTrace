@@ -62,8 +62,10 @@ export function StateInspector({ state }: { state: SemanticState }) {
           {Object.entries(state.bindings).map(([name, cell]) => <div key={name}>
             <dt>{name}</dt><dd aria-label={`Points to address ${cell.toUpperCase()}, variable ${cell}`}>→ {cell.toUpperCase()} ({cell})</dd>
           </div>)}
-          {state.local && <div><dt>Callee x</dt><dd>{state.local.kind === 'value' ? `Local copy: ${state.local.value}` : `→ ${state.local.target.toUpperCase()} (${state.local.target})`}</dd></div>}
-          {state.result !== undefined && <div><dt>Result</dt><dd>{state.result}</dd></div>}
+          {([['x', state.local], ['y', state.localY]] as const).map(([name, parameter]) => parameter && <div key={name}><dt>Callee {name}</dt>
+            <dd>{parameter.kind === 'value' ? `Local copy: ${parameter.value}` : `→ ${parameter.target.toUpperCase()} (${parameter.target})`}</dd></div>)}
+          {state.temporary !== undefined && <div><dt>temp</dt><dd>{state.temporary}</dd></div>}
+          {state.result !== undefined && <div><dt>{state.resultLabel ?? 'Result'}</dt><dd>{state.result}</dd></div>}
         </dl>
         <p>Addresses A and B identify cells in this model.</p>
       </> : state.topic === 'arrays' ? <>

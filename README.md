@@ -24,7 +24,7 @@ Personal Quests accepts short C++ snippets or `.cpp` files. A browser-local pars
 
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Sound starts muted.
 
-Each trial starts with a discovery challenge and an adaptive practice challenge. The practice checkpoint lets you start the three-question C++ assessment or practise again with fresh traces in the same trial. Cycle records and question history are saved in this browser. The learning report can also be exported as JSON.
+Each trial starts with a discovery challenge and an adaptive practice challenge. The six Array Ruins and Memory Vault trials offer three program structures each. Returning play and replay favour a fresh structure, while practice prioritises the actual difficulty shown in Discover. The practice checkpoint lets you start a three-question C++ assessment or practise again. Array and memory assessments use separate code templates. Cycle records and question history are saved in this browser. The learning report can also be exported as JSON.
 
 ## Verification
 
@@ -52,4 +52,4 @@ The practice generator validates fresh variants against their learning target an
 
 [Discovery checkpoint](docs/screenshots/practice-loop-boundaries.png) · [Assessment on a narrow screen](docs/screenshots/transfer-narrow.png) · [Learning report](docs/screenshots/report-loops.png)
 
-[Build specification](BUILD.md) · [Design system](DESIGN.md) · [Asset manifest](docs/ASSET_MANIFEST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Milestone verification](docs/EVALUATION.md) · [Implementation references](docs/LEARNING_REFERENCES.md)
+[Question family coverage and verification](docs/EVALUATION.md#scalable-question-families-and-adaptive-learning) · [Build specification](BUILD.md) · [Design system](DESIGN.md) · [Asset manifest](docs/ASSET_MANIFEST.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Milestone verification](docs/EVALUATION.md) · [Implementation references](docs/LEARNING_REFERENCES.md)

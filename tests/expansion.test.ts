@@ -6,7 +6,7 @@ import { arrayLessons, arrayTrial } from '../src/engine/concepts/arrayTrials'
 import { buildProgram } from '../src/engine/generate'
 import { signature } from '../src/engine/signature'
 import { generateVariant, validateRoomBindings } from '../src/engine/variants'
-import { confirmation, firstError } from '../src/learning/diagnose'
+import { confirmation, confirmationCheck, firstError } from '../src/learning/diagnose'
 import { selectAssessment } from '../src/learning/assessment'
 import { explainStep } from '../src/learning/feedback'
 import { roomFor } from '../src/content/maps'
@@ -134,7 +134,8 @@ describe('E69 registered expansion integration', () => {
         const error = firstError('test', example.config.variantId, step, choice, example.code[step.decision.line - 1])
         expect(error.kind).toBe('suspected')
         expect(explainStep(example, step, choice.id).explanation).toBeTruthy()
-        const supported = confirmation(step, error, 1)!
+        const check = confirmationCheck(step, tag)
+        const supported = confirmation(step, error, check?.outcomes?.indexOf('supported') ?? 1)!
         expect(supported?.kind).toBe('supported')
         const prior = example.config
         const variant = generateVariant({ previous: prior, seed: 91, ordinal: 2, reason: 'repair', target: error, seen: [...seen, signature(example.config)], fresh: true })

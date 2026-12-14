@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Step } from '../engine/types'
+import { confirmationCheck } from '../learning/diagnose'
 import { explainStep } from '../learning/feedback'
 import type { Session } from '../session/controller'
 
@@ -16,7 +17,7 @@ export function FeedbackPanel({ session, step, onConfirm, onRetry, onGuide }: Pr
   const heading = useRef<HTMLHeadingElement>(null)
   const [revealed, setRevealed] = useState(false)
   const guided = useRef<HTMLButtonElement>(null)
-  const confirming = session.phase === 'confirm' && decision.check
+  const confirming = session.phase === 'confirm' && confirmationCheck(step, session.feedback?.evidence?.mistakeTag)
   const result = session.feedback?.confirmation
   const correction = result?.verdict === 'incorrect' ? result.correction : undefined
   const repair = confirming ? undefined : explainStep(session.program, step, session.lastAction?.choiceId)

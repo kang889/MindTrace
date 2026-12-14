@@ -1,6 +1,7 @@
 import { buildMemory } from '../memory'
-import { shuffled } from '../rng'
+import { questionFamilies } from './questionFamilies'
 import type { LevelConfig, MemoryConfig, Skill } from '../types'
+import { memoryTransfer, transferBank } from './transferFamilies'
 import { traceAssessment } from './traceAssessment'
 
 export const memoryLessons = [
@@ -18,13 +19,20 @@ export function memoryTrial(lesson: (typeof memoryLessons)[number], seed: number
     write: offset + 14, delta: 1 + offset % 3 }
 }
 
+const shapes = {
+  address: ['read-then-copy', 'copy-through-pointer'],
+  alias: ['mutate-then-rebind', 'rebind-copy'],
+  reference: ['reference-only', 'parameter-swap'],
+} as const
+
 export const memoryDefinitions = memoryLessons.map((lesson) => {
   const { family, title, description, skills } = lesson
   return {
     id: `memory.${family}`, world: 'memory' as const, title, description, skills, templates: [`P-${family.toUpperCase()}`],
-    entry: (seed: number) => memoryTrial(lesson, seed), build: buildMemory,
+    ...questionFamilies(`memory.${family}`, skills, (seed) => memoryTrial(lesson, seed), shapes[family],
+      { 'reference-only': ['P_REFERENCE'], 'parameter-swap': ['P_VALUE_PARAM', 'P_REF_PARAM'] }), build: buildMemory,
     accepts: (config: LevelConfig): config is MemoryConfig => config.topic === 'memory' && config.family === family,
-    candidates: ({ seed }: { seed: number }) => shuffled(Array.from({ length: 32 }, (_, i) => memoryTrial(lesson, i)), seed),
-    items: traceAssessment(skills, (i) => memoryTrial(lesson, i, true), buildMemory),
+    items: transferBank(`memory.${family}`, 'memory', skills, (skill, variant, alternate) => memoryTransfer(family, skill, variant, alternate)),
+    retiredItems: traceAssessment(skills, (i) => memoryTrial(lesson, i, true), buildMemory),
   }
 })

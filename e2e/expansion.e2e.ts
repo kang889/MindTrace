@@ -53,8 +53,10 @@ for (const [world, worldName, id, title, source] of cases) {
 
     const trial = getTrial(id)!
     const prior = trial.entry(0)
-    const programs = [prior, ...trial.candidates({ previous: prior, seed: 0, ordinal: 2, reason: 'parallel', seen: [] })]
-      .map((config) => trial.build(config))
+    const configs = trial.questionFamilies.length
+      ? trial.questionFamilies.flatMap(({ generate }) => Array.from({ length: 32 }, (_, seed) => generate(seed)))
+      : [prior, ...trial.candidates({ previous: prior, seed: 0, ordinal: 2, reason: 'parallel', seen: [] })]
+    const programs = configs.map((config) => trial.build(config))
     const shown = async () => {
       await expect(page.locator('.line-text').first()).toBeVisible()
       const code = (await codeText(page)).join('\n')
@@ -66,17 +68,19 @@ for (const [world, worldName, id, title, source] of cases) {
     let tag: string | undefined
     await play(page, start, async ({ decision }) => {
       const wrong = decision.options.find(({ mistakeTag }) => mistakeTag)
-      if (tag || !wrong) return
+      if (tag || !wrong?.mistakeTag) return
       tag = wrong.mistakeTag
       await action(page, wrong.label)
-      await action(page, decision.check!.options[1])
+      const check = decision.probes?.[tag] ?? decision.check!
+      if (decision.probes) await expect(page.getByRole('heading', { name: 'Check your reasoning' })).toBeVisible()
+      await action(page, check.options[check.outcomes?.indexOf('supported') ?? 1])
       await expect(page.getByRole('figure', { name: 'Correct operation preview' })).toBeVisible()
       await action(page, 'Try again')
     })
     expect(tag).toBeDefined()
     await expect(page.getByRole('region', { name: 'Your next challenge' })).toContainText('Challenge 2 will check')
     await action(page, 'Start Challenge 2')
-    const practice = await shown()
+    let practice = await shown()
     expect(practice.code).not.toEqual(start.code)
     if (id === 'arrays.traverse' || id === 'memory.reference' || id === 'loops.nested') {
       await page.screenshot({ path: info.outputPath(`${world}-desktop.png`), fullPage: true })
@@ -91,10 +95,22 @@ for (const [world, worldName, id, title, source] of cases) {
     await play(page, practice)
     await expect(page.getByText('Verified without help')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Practise again' })).toBeVisible()
+    if (id === 'arrays.index') {
+      await action(page, 'Practise again')
+      await action(page, 'Read the sign')
+      const replay = await shown()
+      expect(replay.config.shape).not.toBe(start.config.shape)
+      expect(replay.config.shape).not.toBe(practice.config.shape)
+      await play(page, replay)
+      await action(page, 'Start Challenge 2')
+      practice = await shown()
+      await play(page, practice)
+    }
     await action(page, 'Start final assessment')
     for (let i = 1; i <= 3; i++) {
       await expect(page.getByRole('heading', { name: `Final assessment ${i} of 3` })).toBeVisible()
       await expect(page.getByText('Expected answer', { exact: true })).toHaveCount(0)
+      if (trial.questionFamilies.length) await expect(page.locator('.line-text').filter({ hasText: 'void sample()' })).toBeVisible()
       const lines = (await codeText(page)).join('\n')
       const item = trial.assessment(practice.config).find(({ code }) => code.join('\n') === lines)
       expect(item, lines).toBeDefined()

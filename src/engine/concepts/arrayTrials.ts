@@ -1,6 +1,8 @@
 import { buildArray } from '../arrays'
 import { shuffled } from '../rng'
 import type { ArrayConfig, Skill } from '../types'
+import { questionFamilies } from './questionFamilies'
+import { arrayTransfer, transferBank } from './transferFamilies'
 import { traceAssessment } from './traceAssessment'
 
 export const arrayLessons = [
@@ -21,13 +23,19 @@ export function arrayTrial(lesson: (typeof arrayLessons)[number], seed: number, 
     value: (reserved ? 85 : 36) + variant, probe: [-1, size, size - 1][variant % 3] }
 }
 
+const shapes = {
+  index: ['computed-read', 'check-then-read'],
+  traverse: ['reverse', 'interior-slice'],
+  modify: ['dependent-write', 'swap-only'],
+} as const
+
 export const arrayDefinitions = arrayLessons.map((lesson) => {
   const { family, title, description, skills } = lesson
   return {
     id: `arrays.${family}`, world: 'arrays' as const, title, description, skills, templates: [`A-${family.toUpperCase()}`],
-    entry: (seed: number) => arrayTrial(lesson, seed), build: buildArray,
+    ...questionFamilies(`arrays.${family}`, skills, (seed) => arrayTrial(lesson, seed), shapes[family], { 'dependent-write': ['A_WRITE'] }), build: buildArray,
     accepts: (config: import('../types').LevelConfig): config is ArrayConfig => config.topic === 'arrays' && config.family === family,
-    candidates: ({ seed }: { seed: number }) => shuffled(Array.from({ length: 32 }, (_, i) => arrayTrial(lesson, i)), seed),
-    items: traceAssessment(skills, (i) => arrayTrial(lesson, i, true), buildArray),
+    items: transferBank(`arrays.${family}`, 'arrays', skills, (skill, variant, alternate) => arrayTransfer(family, skill, variant, alternate)),
+    retiredItems: traceAssessment(skills, (i) => arrayTrial(lesson, i, true), (config) => buildArray(config, true)),
   }
 })

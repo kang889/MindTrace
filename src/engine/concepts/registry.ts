@@ -20,6 +20,8 @@ import { integer, validateConfig } from '../validate'
 import type { VariantRequest } from '../variants'
 import { advancedCandidates, checkedLoopCandidates, forCandidates, recursionCandidates } from './candidates'
 import type { CandidateRequest } from './candidates'
+import { familyId } from './questionFamilies'
+import type { QuestionFamily } from './questionFamilies'
 import { branchCandidates, linearCandidates, tailCandidates } from './recursiveCandidates'
 
 interface TrialDefinition<C extends LevelConfig> {
@@ -35,6 +37,8 @@ interface TrialDefinition<C extends LevelConfig> {
   build: (config: C) => Program
   candidates: (request: CandidateRequest<C>) => readonly C[]
   items: readonly ProductItem[]
+  retiredItems?: readonly ProductItem[]
+  questionFamilies?: readonly QuestionFamily<C>[]
   assessment?: (config: C) => readonly ProductItem[]
   usableDiscovery?: (program: Program) => boolean
   opportunities?: typeof gapOpportunities
@@ -42,19 +46,30 @@ interface TrialDefinition<C extends LevelConfig> {
 
 function register<C extends LevelConfig>(definition: TrialDefinition<C>) {
   const { id, world, skills, items } = definition
+  const families = definition.questionFamilies ?? []
+  const reserved = [...items, ...(definition.retiredItems ?? [])]
   const knownTags = new Set(definition.misconceptionTags)
   if (knownTags.size !== definition.misconceptionTags.length || new Set(skills).size !== skills.length
     || !skills.length || [...knownTags].some((tag) => {
       const rule = misconceptionRules.get(tag)
       return !rule || !skills.includes(rule.skill)
     })
-    || items.some((item) => item.topic !== world || !skills.includes(item.primary))
+    || families.length > 0 && (!families.some(({ entry }) => entry)
+      || new Set(families.map(({ id }) => id)).size !== families.length
+      || families.some((family) => family.trialId !== id || family.purpose !== 'gameplay' || family.id !== familyId(id, family.shape)
+        || family.skills.some((skill) => !skills.includes(skill))))
+    || items.some((item) => item.topic !== world || !skills.includes(item.primary)
+      || families.length > 0 && item.tags.some((tag) => !knownTags.has(tag)))
+    || families.length > 0 && (skills.some((skill) => new Set(items.filter(({ primary }) => primary === skill)
+      .map(({ questionFamily }) => questionFamily)).size < 2)
+      || [...knownTags].some((tag) => !items.some(({ tags }) => tags.includes(tag))))
     || skills.some((skill) => items.filter(({ primary }) => primary === skill).length < 3)) {
     throw new Error(`Invalid trial definition: ${id}`)
   }
   function checked(config: LevelConfig): C {
     validateConfig(config)
     if (config.topic !== world || config.trialId !== undefined && config.trialId !== id
+      || (families.length ? !families.some(({ shape }) => shape === config.shape) : config.shape !== undefined)
       || !definition.accepts(config) || !definition.templates.includes(config.templateId) || config.targets.some((skill) => !skills.includes(skill))) {
       throw new Error(`Configuration does not match trial ${id}`)
     }
@@ -63,7 +78,9 @@ function register<C extends LevelConfig>(definition: TrialDefinition<C>) {
   return {
     id, world, title: definition.title, description: definition.description, skills,
     misconceptionTags: definition.misconceptionTags,
-    version: 1, assessmentItemIds: items.map(({ id }) => id), assessmentSignatures: items.map(({ signature }) => signature),
+    version: 1, questionFamilies: families, assessmentItemIds: reserved.map(({ id }) => id),
+    assessmentSignatures: reserved.map(({ signature }) => signature),
+    structuralFamily: (config: LevelConfig) => families.find(({ shape }) => shape === config.shape)?.id,
     validate: checked,
     entry: (seed: number) => checked({ ...definition.entry(seed), trialId: id }),
     build: (config: LevelConfig) => definition.build(checked(config)),

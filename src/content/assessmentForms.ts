@@ -81,7 +81,8 @@ export type ProductItem = AssessmentItem & {
   mistakes: Readonly<Record<number, string>>
   signature: string
   templateId: string
-  contentVersion: 2
+  contentVersion: 2 | 3
+  questionFamily?: string
   difficulty: 1
 }
 

@@ -255,3 +255,43 @@ For every trial, both precision (true positives / allocations) and recall (true 
 | recursion.linear.advanced | 1/1 | recursion.tail | 2/2 |
 
 Reproduce with `npm run test -- tests/questBenchmark.test.ts --silent=false`. The labels were set separately from matcher output without a second reviewer. This authored corpus has few positives per trial and does not estimate accuracy on general C++ submissions or learner outcomes.
+
+## Scalable question families and adaptive learning
+
+Local verification on 14 December 2026 used Node 25.2.1, Playwright Chromium and g++ 16.2.0 with C++17. GitHub Actions uses the Node version pinned in `.nvmrc`.
+
+| Trial | Gameplay structures |
+| --- | --- |
+| Array Indexing | Direct read and bounds check, computed offset read, classify an index before a separate computed read |
+| Array Traversal | Full ascending loop, signed reverse loop, interior slice |
+| Array Modification | Write then swap, dependent assignments, standalone temporary swap |
+| Addresses & Dereferencing | Bind and write then read, read then copy, write through a pointer from a second variable |
+| Pointer Reassignment & Aliasing | Copy and rebind before mutation, mutate before rebinding p, independently rebind q |
+| References & Parameter Passing | Existing reference and single-parameter contrast, dependent fixed-reference assignment, paired swaps by value and by reference |
+
+| Gate | Local result |
+| --- | --- |
+| E72 | Six catalogues with three gameplay structures each and all sixteen stable trial IDs. Tests reject a different trial’s structure, an assessment-only structure, and invalid parameters. Canonical legacy signatures and the old transfer reservations are retained. Storage checks reload original v2 items and new frozen v3 manifests. |
+| E73 | 576 generated gameplay programs checked across 18 families and seeds 0–31 for determinism, exact identity, unique options and reachable controls. Native C++17 checked 72 gameplay configurations (seeds 0, 1, 2 and 7 per family) and all 48 active transfer items. Oracles compare array visits, totals, intermediate writes, pointer bindings, reference and value parameters, caller effects and bounds classifications. Invalid indices are classified without an access. |
+| E74 | A request evaluates at most 32 candidates, sampled 11/11/10 across the three shapes. The first encounter uses the base shape. Returning entry and replay favour fresh structures and fall back to fresh exact variants of a previously used shape. Tests cover same-family fallback, exhausted history, and a stale-read target that can only be practised in one structure. The practice audit records candidate identities, family, opportunity count, novelty and rejection reasons. |
+| E75 | 48 active held-out items over 16 trial/skill pairings, with three reserved items and two structures per pairing. All 17 unique misconception tags have an active item in each applicable trial. A cycle freezes three questions and retains exposure flags, targeted assessment priorities and scoring. Legacy reservations and the pilot bank remain excluded from gameplay. Ungraded browser questions display neither their correct answer nor the explanation. |
+| E76 | A wrong outcome produced by multiple rules stays generic. Contextual probes use shuffled options with explicit support, refutation and inconclusive outcomes, and allow skipping. Tests cover each outcome and confirm that probe responses are assisted evidence. Existing Loopwood and Recursive Depths checks still use their original evidence contracts. |
+| E77 | All six targeted browser walkthroughs passed. Each covers direct entry, quest entry, contextual repair, targeted practice, independent assessment and saved report/Journal linkage. Array Indexing exercises optional replay into its third structure. References & Parameter Passing also exercises a linked stage in a four-world quest. The parameter-swap inspector was checked at 1280, 375 and 320 px without page overflow, including the two live parameters and temporary. |
+| E78 | Family and assessment coverage is recorded above. The Personal Quests matcher and its benchmark fixture are unchanged, and the existing benchmark passed in the full unit run. GitHub Actions regression, physical-device checks, and §16 learner evaluation remain pending. |
+
+The full `npm test` run passed all 289 tests across 17 files with `MINDTRACE_CXX` set to g++. `npm run lint` and `npm run build` passed. Vite reported the existing Web Tree-sitter loader and large-chunk warnings.
+
+```sh
+npm run test:e2e -- e2e/expansion.e2e.ts --grep 'Array Indexing direct|Array Traversal direct|Array Modification direct|Addresses & Dereferencing direct|Pointer Reassignment & Aliasing direct|References & Parameter Passing direct'
+```
+
+After inspecting the swap inspector, the labels were shortened and the live phase was corrected. Follow-up checks passed for the changed files and did not rerun the full unit or browser suites.
+
+```sh
+node node_modules/eslint/bin/eslint.js src/engine/memory.ts tests/questionFamiliesNative.test.ts
+npm run build
+npm test -- tests/questionFamiliesNative.test.ts tests/questionFamilies.test.ts -t 'native C\+\+17|E73 memory.reference'
+npm run test:e2e -- e2e/expansion.e2e.ts --grep 'References & Parameter Passing direct'
+```
+
+The refinement keeps the existing bounded exposure history, so an evicted exposure cannot provide evidence of prior use. The misconception rules are authored hypotheses and their validation here is technical. New structures, freshness and a correct held-out answer each describe recorded behaviour within the app. Durable learning and transfer outside these examples require learner evidence.

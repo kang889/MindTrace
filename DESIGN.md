@@ -39,9 +39,9 @@ Use Ninja Adventure art by Pixel-Boy and AAA. Every logical tile and character f
 
 Start at an unscored sign. Move one tile at a time with arrows or WASD, then use E or Space beside a named prop. On-screen direction buttons and named action buttons provide equivalent controls. Clicking a distant object gives a proximity prompt. Choice objects use equal visual emphasis. Accepted steps briefly mark the object and update the code and state together. An incorrect commit pauses the room for a short reasoning check and a concrete preview. Retry moves focus back to the room at the same step. Pause, Help and Restart use accessible dialogs. Reduced motion uses immediate grid and prop transitions.
 
-The live state shows named array indices or symbolic address cells and bindings. The nested-loop grid marks visited cells and shows both counters. Labels and the selected line identify the current operation.
+The live state shows named array indices or symbolic address cells and bindings. During the Memory Vault swap comparison, the inspector labels both callee parameters and the temporary. Those locals disappear on return. The nested-loop grid marks visited cells and shows both counters. Labels and the selected line identify the current operation.
 
-The repair panel places the reasoning verdict above the explanation. The preview pairs the operation with labelled values or frames and marks the matching room prop without advancing the trace.
+The repair panel places the reasoning verdict above the explanation. Array Ruins and Memory Vault use a separate mini-scenario to check a suspected misconception before explaining the committed step. Learners can skip the check. The preview pairs the operation with labelled values or frames and marks the matching room prop without advancing the trace.
 
 Show Discover → Practise → Assessment with a text label and underline for the current stage. Checkpoints use compact sections separated by rules, with the existing pixel-art world preview and final value alongside on wide screens. Discovery leads from strengths and difficulties to the next challenge. Practice keeps first-try and assisted counts side by side and gives assessment the primary action. Both checkpoint headings receive keyboard focus when opened.
 

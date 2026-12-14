@@ -1,5 +1,6 @@
 import { assessmentForms, isLegacyTopic, productBankVersion } from '../content/assessmentForms'
 import { isTopic, worlds } from '../content/worlds'
+import { exposureFamily } from '../engine/concepts/questionFamilies'
 import { integer, validateConfig } from '../engine/validate'
 import { defaultTrial, getTrial, trialForConfig } from '../engine/concepts/registry'
 import type { Skill, Topic } from '../engine/types'
@@ -94,7 +95,8 @@ function validReport(value: unknown): value is LearningReport {
         if (!object(item) || !short(item.id) || !trial.assessmentItemIds.includes(item.id)
           || !short(item.signature) || item.topic !== topic || !skill(item.primary)
           || (item.secondary !== undefined && !skill(item.secondary)) || !short(item.templateId)
-          || item.contentVersion !== 2 || item.difficulty !== 1 || typeof item.fresh !== 'boolean'
+          || (item.contentVersion === 3 ? !short(item.questionFamily) || !item.questionFamily.startsWith(`${trial.id}/`) || exposureFamily(item.signature) !== item.questionFamily
+            : item.contentVersion !== 2) || item.difficulty !== 1 || typeof item.fresh !== 'boolean'
           || !['recent_target', 'unresolved', 'unverified', 'coverage'].includes(String(item.reason))
           || !Array.isArray(item.code) || item.code.length > 30 || !item.code.every(short)
           || !short(item.prompt) || !short(item.explanation) || !Array.isArray(item.answers)

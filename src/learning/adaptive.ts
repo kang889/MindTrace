@@ -29,7 +29,8 @@ export type PracticePlan =
   | { kind: 'ready'; variant: VariantPlan; audit: PracticeAudit }
   | { kind: 'unavailable'; target?: Gap; seed: number; audit: PracticeAudit }
 
-type PracticeAudit = { ranked: readonly Gap[]; rejected: readonly { target?: string; signature?: string; reason: string }[] }
+type PracticeAudit = { ranked: readonly Gap[]; rejected: readonly { target?: string; signature?: string; reason: string }[]
+  candidates: readonly { target?: string; signature: string; family?: string; primary: number; newFamily: boolean; lastUsed: number }[] }
 
 export function planPractice({
   seed, rooms, evidence, exposed = [], seen = [],
@@ -46,7 +47,8 @@ export function planPractice({
   const trial = trialForConfig(previous)
   const ranked = rankGaps(previous.topic, evidence, trial.skills).filter(({ skill, mistakeTag }) => trial.skills.includes(skill)
     && (!previous.trialId || !mistakeTag || trial.misconceptionTags.includes(mistakeTag)))
-  const rejected: { target?: string; signature?: string; reason: string }[] = []
+  const rejected: PracticeAudit['rejected'][number][] = []
+  const candidates: PracticeAudit['candidates'][number][] = []
   const practiceSeed = deriveSeed(seed, 2)
   for (const target of [...ranked, undefined]) {
     const reason = target?.mistakeTag ? 'repair' : target ? 'skill_practice' : 'parallel'
@@ -54,10 +56,11 @@ export function planPractice({
     const program = generateVariant({
       previous, seed: practiceSeed, ordinal: 2, reason, target, otherGaps: ranked,
       seen: [entry.signature, ...seen], exposed, fresh: true,
+      inspect: trial.questionFamilies.length ? (candidate) => candidates.push({ target: key, ...candidate }) : undefined,
       reject: (signature, reason) => rejected.push({ target: key, signature, reason }),
     })
-    if (program) return { kind: 'ready', variant: { program, reason, target, repeated: false }, audit: { ranked, rejected } }
+    if (program) return { kind: 'ready', variant: { program, reason, target, repeated: false }, audit: { ranked, rejected, candidates } }
     rejected.push({ target: key, reason: 'no_fresh_valid_variant' })
   }
-  return { kind: 'unavailable', target: ranked[0], seed: practiceSeed, audit: { ranked, rejected } }
+  return { kind: 'unavailable', target: ranked[0], seed: practiceSeed, audit: { ranked, rejected, candidates } }
 }

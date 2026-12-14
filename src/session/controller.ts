@@ -1,4 +1,5 @@
 import { buildTrialRequest, defaultTrial, trialForConfig } from '../engine/concepts/registry'
+import { exposureFamily } from '../engine/concepts/questionFamilies'
 import { deriveSeed } from '../engine/rng'
 import { signature } from '../engine/signature'
 import type { Program, Skill, Topic, TrialId, TrialRequest } from '../engine/types'
@@ -7,7 +8,7 @@ import { planPractice } from '../learning/adaptive'
 import type { RoomSummary, VariantPlan } from '../learning/adaptive'
 import { answerEvidence, assessmentReview, selectAssessment, submitAnswer } from '../learning/assessment'
 import type { AdaptiveAssessment } from '../learning/assessment'
-import { baseEvidence, confirmation, cumulativeEvidence, evidenceKey, firstError, gapKey, gradeConfirmation, rankGaps, testsGap } from '../learning/diagnose'
+import { baseEvidence, confirmation, confirmationCheck, cumulativeEvidence, evidenceKey, firstError, gapKey, gradeConfirmation, rankGaps, testsGap } from '../learning/diagnose'
 import type { ConfirmationResult, Evidence, Gap } from '../learning/diagnose'
 import { policyVersion, reportPatterns, trackSkills } from '../learning/mastery'
 import type { PracticeStatus, LearningReport, SessionEvent } from '../learning/mastery'
@@ -97,6 +98,7 @@ function variantStarted(session: Session, elapsed = 0) {
     reason: session.variant.reason, target: session.variant.target, signature: signature(config),
     sourceEvidenceIds: session.variant.target?.sourceIds, validation: 'passed', contentVersion: 2,
     previouslyExposed: session.variant.repeated ?? false,
+    structuralFamily: trialForConfig(config).structuralFamily(config),
     includedRuns: [...session.archivedCycles.map(({ runId }) => runId), session.runId],
   })
 }
@@ -111,7 +113,12 @@ export function learnerEvidence(session: Session) {
 
 export function createSession(entry: Topic | TrialRequest, runId: string, seed = 0, options: RunOptions = {}): Session {
   const request = typeof entry === 'string' ? { kind: 'curated' as const, trialId: defaultTrial(entry).id, seed } : entry
-  return startCycle(buildTrialRequest(request), runId, request.seed, options)
+  const entryProgram = buildTrialRequest(request)
+  const trial = trialForConfig(entryProgram.config)
+  const returning = trial.questionFamilies.some(({ id }) => options.exposed?.some((identity) => exposureFamily(identity) === id))
+  const program = returning ? generateVariant({ previous: entryProgram.config, seed: request.seed, ordinal: 1,
+    reason: 'initial', seen: [], exposed: options.exposed, fresh: true }) ?? entryProgram : entryProgram
+  return startCycle(program, runId, request.seed, options)
 }
 
 function startCycle(program: Program, runId: string, seed: number, options: RunOptions, archivedCycles: readonly LearningReport[] = []): Session {
@@ -144,8 +151,8 @@ function beginTransfer(session: Session, elapsed: number, exposed: readonly stri
   return event({ ...session, assessment, next: undefined, replay: undefined, phase: 'transfer', revision: session.revision + 1 },
     assessment.items.length ? 'transfer_started' : 'transfer_unavailable', elapsed, {
       bankVersion: assessment.bankVersion, seed: assessment.seed, unassessed: assessment.unassessed,
-      items: assessment.items.map(({ id, signature, primary, tags, reason, sourceEvidenceIds, fresh }) =>
-        ({ id, signature, primary, tags, reason, sourceEvidenceIds, fresh })),
+      items: assessment.items.map(({ id, signature, questionFamily, primary, tags, reason, sourceEvidenceIds, fresh }) =>
+        ({ id, signature, questionFamily, primary, tags, reason, sourceEvidenceIds, fresh })),
     })
 }
 
@@ -197,7 +204,7 @@ function completeRoom(session: Session, elapsed: number) {
     const exposed = [...(session.options.exposed ?? []), ...rooms.map((room) => room.signature)]
     const seed = deriveSeed(session.seed, 3)
     const previous = session.rooms[0].config
-    const program = generateVariant({ previous, seed, ordinal: 1, reason: 'initial', seen: exposed, fresh: true })
+    const program = generateVariant({ previous, seed, ordinal: 1, reason: 'initial', seen: exposed, exposed, fresh: true })
     if (!program || !generateVariant({
       previous: program.config, seed: deriveSeed(seed, 2), ordinal: 2, reason: 'parallel',
       seen: [...exposed, signature(program.config)], fresh: true,
@@ -238,9 +245,10 @@ export function reduceSession(session: Session, command: Command): Session {
     case 'confirm': {
       if (session.phase !== 'confirm') return session
       const { answer } = command
-      const result = gradeConfirmation(decision, answer)
-      if (!result) return session
       const candidate = session.feedback?.evidence
+      const check = confirmationCheck(step, candidate?.mistakeTag)
+      const result = gradeConfirmation(decision, answer, check)
+      if (!result) return session
       const evidence = candidate && confirmation(step, candidate, answer)
       return presentRepair(event({
         ...session, revision: session.revision + 1,
@@ -249,6 +257,7 @@ export function reduceSession(session: Session, command: Command): Session {
       }, 'confirmation_answered', elapsed, {
         decisionId: decision.id, promptId: `${decision.id}/check`, response: answer ?? 'skipped', verdict: result.verdict,
         evidence: evidence?.kind ?? 'uncertain',
+        classification: answer === null ? 'skipped' : check?.outcomes?.[answer] ?? evidence?.kind ?? 'inconclusive',
       }), elapsed)
     }
     case 'retry':
@@ -372,7 +381,7 @@ export function reduceSession(session: Session, command: Command): Session {
         evidence: evidence ? [...session.evidence, evidence] : session.evidence,
         lastAction: { correct: false, choiceId: choice.id, message: 'Execution paused.' },
       }
-      return attempt === 1 && !assisted && decision.check ? incorrect : presentRepair(incorrect, elapsed)
+      return attempt === 1 && !assisted && confirmationCheck(step, evidence?.mistakeTag) ? incorrect : presentRepair(incorrect, elapsed)
     }
   }
 }

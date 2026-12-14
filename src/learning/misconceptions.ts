@@ -33,6 +33,8 @@ export const misconceptionNames: Record<string, string> = {
   'A_TRAVERSE.SKIP': 'Visiting each index and stopping at the array limit', 'A_VALUE.USE_INDEX': 'Using the element instead of its index',
   'A_ACCUM.REPLACE': 'Keeping the previous array total', 'A_WRITE.WRONG_CELL': 'Writing to only the selected cell',
   'A_SWAP.LOSE_VALUE': 'Keeping the saved value until the swap finishes',
+  'A_INDEX.ONE_BASED': 'Counting array indices from zero', 'A_ACCUM.ADD_INDEX': 'Adding the stored element to the total',
+  'A_WRITE.STALE_READ': 'Reading the value after the latest assignment',
   'L_BOUND.INCLUSIVE_AS_EXCLUSIVE': 'Including the value at the loop limit',
   'L_BOUND.EXCLUSIVE_AS_INCLUSIVE': 'Leaving out the value at the loop limit',
   'L_STOP.BODY_AFTER_FALSE': 'Stopping on a false condition',
@@ -82,7 +84,7 @@ function rule(tag: string, skill: Skill, targetFamily: string, context: (step: S
       .some((option) => option.id !== step.decision.expectedChoiceId && option.mistakeTag === tag)
   }
   return {
-    tag, skill, targetFamily, feedbackKey: tag, prompt: ({ decision }) => decision.check, supports, isDiscriminatingOpportunity,
+    tag, skill, targetFamily, feedbackKey: tag, prompt: ({ decision }) => decision.probes?.[tag] ?? decision.check, supports, isDiscriminatingOpportunity,
     matches: (step, choice) => choice.mistakeTag === tag && choice.id !== step.decision.expectedChoiceId
       && isDiscriminatingOpportunity(step),
   }
@@ -108,6 +110,9 @@ const rules = [
   rule('A_VALUE.USE_INDEX', 'A_VALUE', 'A-TRAVERSE', ({ state }) => state.topic === 'arrays', (answer) => answer === 1),
   rule('A_ACCUM.REPLACE', 'A_ACCUM', 'A-TRAVERSE', ({ state }) => state.topic === 'arrays', (answer) => answer === 1),
   rule('A_WRITE.WRONG_CELL', 'A_WRITE', 'A-MODIFY', ({ state }) => state.topic === 'arrays', (answer) => answer === 1),
+  rule('A_INDEX.ONE_BASED', 'A_INDEX', 'A-INDEX', ({ state }) => state.topic === 'arrays'),
+  rule('A_ACCUM.ADD_INDEX', 'A_ACCUM', 'A-TRAVERSE', ({ state }) => state.topic === 'arrays'),
+  rule('A_WRITE.STALE_READ', 'A_WRITE', 'A-MODIFY', ({ state }) => state.topic === 'arrays'),
   rule('A_SWAP.LOSE_VALUE', 'A_SWAP', 'A-MODIFY', ({ state }) => state.topic === 'arrays', (answer) => answer === 1),
   rule('L_BOUND.INCLUSIVE_AS_EXCLUSIVE', 'L_BOUND', 'L-BOUND-REPAIR', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'body'),
   rule('L_BOUND.EXCLUSIVE_AS_INCLUSIVE', 'L_BOUND', 'L-EXCLUSIVE', ({ state, decision }) => state.phase === 'CHECK' && decision.expectedChoiceId === 'exit'),

@@ -47,14 +47,21 @@ export function firstError(runId: string, variantId: string, step: Step, choice:
   }
 }
 
+export function confirmationCheck(step: Step, mistakeTag?: string) {
+  return (mistakeTag ? misconceptionRules.get(mistakeTag)?.prompt(step) : undefined) ?? step.decision.check
+}
+
 export function confirmation(step: Step, evidence: Evidence, answer: number | null): Evidence | undefined {
   const rule = evidence.mistakeTag && misconceptionRules.get(evidence.mistakeTag)
   if (!rule || answer === null || evidence.kind !== 'suspected') return
   const check = rule.prompt(step)
-  if (!check || (answer !== check.correct && !rule.supports(answer, check.options.length))) return
+  if (!check || !Number.isInteger(answer) || answer < 0 || answer >= check.options.length) return
+  const outcome = check.outcomes ? check.outcomes[answer]
+    : answer === check.correct ? 'refuted' : rule.supports(answer, check.options.length) ? 'supported' : 'inconclusive'
+  if (outcome !== 'refuted' && outcome !== 'supported') return
   return {
     ...evidence, evidenceId: `${evidence.evidenceId}/confirmation`, source: 'confirmation',
-    kind: answer === check.correct ? 'refuted' : 'supported', unassisted: false, relatedEvidenceIds: [evidence.evidenceId],
+    kind: outcome, unassisted: false, relatedEvidenceIds: [evidence.evidenceId],
   }
 }
 
@@ -64,8 +71,7 @@ export type ConfirmationResult =
 
 // Grading the check and classifying a misconception are separate. A wrong
 // response still needs a correction when it supports no specific hypothesis.
-export function gradeConfirmation(decision: Decision, answer: number | null): ConfirmationResult | undefined {
-  const check = decision.check
+export function gradeConfirmation(decision: Decision, answer: number | null, check = decision.check): ConfirmationResult | undefined {
   if (!check) return
   if (answer === null) return { verdict: 'skipped' }
   if (!Number.isInteger(answer) || answer < 0 || answer >= check.options.length) return
