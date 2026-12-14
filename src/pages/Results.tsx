@@ -5,6 +5,7 @@ import { useAudio } from '../audio/AudioProvider'
 import { completionCue } from '../audio/policy'
 import { trialPath, trialPicker } from '../app/trialPaths'
 import { CodePanel } from '../components/CodePanel'
+import { ConceptNote } from '../components/ConceptNote'
 import { Dialog } from '../components/Dialog'
 import { LearningProgress } from '../components/LearningProgress'
 import { worlds } from '../content/worlds'
@@ -127,14 +128,11 @@ export default function Results() {
     <section className="report-section" aria-labelledby="skills-heading">
       <h2 id="skills-heading">Concept results</h2>
       <ul className="report-concepts" role="list">
-        {concepts.map(({ skill, status, current, history }) => <li key={skill}>
-          <div className="concept-heading">
-            <strong>{conceptFeedback(skill).name}</strong>
-            <span data-status={status}>{conceptStatusLabels[status]}</span>
-          </div>
-          <p>{conceptFeedback(skill).definition}</p>
-          {current && status !== 'not_assessed' && <p>{current}</p>}
-          {history && <p>{history}</p>}
+        {concepts.map((concept) => <li key={concept.skill}>
+          <ConceptNote concept={concept} heading={<div className="concept-heading">
+            <strong>{conceptFeedback(concept.skill).name}</strong>
+            <span data-status={concept.status}>{conceptStatusLabels[concept.status]}</span>
+          </div>} />
         </li>)}
       </ul>
     </section>

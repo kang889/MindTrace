@@ -5,6 +5,7 @@ import { useAudio } from '../audio/AudioProvider'
 import { roomScene } from '../audio/policy'
 import { trialPath, trialPicker } from '../app/trialPaths'
 import { AudioSettings } from '../components/AudioSettings'
+import { AdventurerGuide } from '../components/AdventurerGuide'
 import { Checkpoint } from '../components/Checkpoint'
 import { CodePanel, StateInspector } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
@@ -18,6 +19,7 @@ import GameHost from '../game/GameHost'
 import type { GameControls, WorldInteraction } from '../game/bridge'
 import type { Direction } from '../game/world/grid'
 import { getStep } from '../session/controller'
+import { guideSeen, rememberGuideDismissed } from '../storage/progress'
 
 const movement: { direction: Direction; symbol: string }[] = [
   { direction: 'up', symbol: '↑' }, { direction: 'left', symbol: '←' },
@@ -37,7 +39,9 @@ export default function Play() {
   const navigate = useNavigate()
   const topic = session.program.config.topic
   const trial = trialForConfig(session.program.config)
-  const [dialog, setDialog] = useState<'pause' | 'help' | 'restart' | 'audio'>()
+  // The first-run guide is part of the paused state from the first render, so the room never accepts input behind it.
+  const [dialog, setDialog] = useState<'guide' | 'pause' | 'help' | 'restart' | 'audio' | undefined>(() =>
+    session.phase === 'orient' && !guideSeen() ? 'guide' : undefined)
   const [nearby, setNearby] = useState<RoomObject>()
   const [message, setMessage] = useState('')
   const controls = useRef<GameControls>(null)
@@ -214,19 +218,20 @@ export default function Play() {
         </div>
       </div>
       {leaveDialog}
-      {dialog && blocker.state !== 'blocked' && <Dialog title={dialog === 'pause' ? 'Game paused' : dialog === 'help' ? 'How to play' : dialog === 'audio' ? 'Audio settings' : 'Restart this challenge?'} close={() => setDialog(undefined)}>
+      {(dialog === 'guide' || dialog === 'help') && blocker.state !== 'blocked' && <AdventurerGuide
+        mode={dialog === 'guide' ? 'welcome' : 'help'} orienting={orienting}
+        close={() => {
+          if (dialog === 'guide') rememberGuideDismissed()
+          setDialog(undefined)
+        }}
+        hint={dialog === 'help' && !orienting && !feedback && !completed ? () => { setDialog(undefined); dispatch({ type: 'hint' }) } : undefined} />}
+      {dialog && dialog !== 'guide' && dialog !== 'help' && blocker.state !== 'blocked' && <Dialog title={dialog === 'pause' ? 'Game paused' : dialog === 'audio' ? 'Audio settings' : 'Restart this challenge?'} close={() => setDialog(undefined)}>
         {dialog === 'audio' && <><AudioSettings /><button type="button" className="button-primary" onClick={() => setDialog(undefined)}>Back to room</button></>}
         {dialog === 'pause' && <div className="button-row">
           <button type="button" className="button-primary" onClick={() => setDialog(undefined)}>Resume</button>
           <button type="button" onClick={() => setDialog('restart')}>Restart</button>
           <Link className="button" to="/topics">Back to worlds</Link>
         </div>}
-        {dialog === 'help' && <>
-          <p>Use arrows or WASD to move. Press E beside a marked object, or Space when the map has focus. You can also use the direction and action buttons below the map.</p>
-          <p>The highlighted C++ line and live state show which operation you’re tracing.</p>
-          <div className="button-row"><button type="button" className="button-primary" onClick={() => setDialog(undefined)}>Back to room</button>
-            {!orienting && !feedback && !completed && <button type="button" onClick={() => { setDialog(undefined); dispatch({ type: 'hint' }) }}>Show the current step with help</button>}</div>
-        </>}
         {dialog === 'restart' && <>
           <p>Start again from the entry sign and clear this run’s decisions.</p>
           <div className="button-row"><button type="button" className="button-primary" onClick={restart}>Restart challenge</button>

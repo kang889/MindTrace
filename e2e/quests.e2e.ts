@@ -1,4 +1,4 @@
-﻿import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('E43 local production worker and E44 confirmed source preview', async ({ page, baseURL }, info) => {
   const wasm: string[] = []

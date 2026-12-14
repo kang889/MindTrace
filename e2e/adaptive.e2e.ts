@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 import { assessmentSignatures, productAssessmentBank } from '../src/content/assessmentForms'
 import { loops } from '../src/content/loops'
@@ -111,7 +111,8 @@ for (const topic of ['loops', 'recursion'] as const) {
       const missed = conceptRow(page, skillNames[saved.assessment.items[0].primary])
       await expect(missed).toHaveCount(1)
       await expect(missed.getByText('Needs more practice', { exact: true })).toBeVisible()
-      await expect(missed.getByText(/Missed on the assessment/)).toBeVisible()
+      await expect(missed.getByText('You got a question about this concept wrong in the final assessment.')).toBeVisible()
+      await expect(missed.getByText(/^What to practise:/)).toBeVisible()
       await expect(conceptResults(page).getByText('Understanding demonstrated', { exact: true })).toHaveCount(3)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
       await expect(page.getByText('Expected answer').first()).toBeHidden()
@@ -172,7 +173,9 @@ test('assisted-only gameplay and a previously seen assessment leave a concept un
   expect(saved.evidence.some(({ kind }) => kind === 'transfer_pass')).toBe(false)
   const counter = conceptRow(page, 'Counter updates')
   await expect(counter.getByText('Not assessed', { exact: true })).toBeVisible()
-  await expect(counter.getByText('Some gameplay steps used help.')).toBeVisible()
+  await expect(counter.getByText('We haven’t tested this concept enough yet.')).toBeVisible()
+  await counter.getByText('How we know', { exact: true }).click()
+  await expect(counter.getByText('You used hints or guided steps during the game.')).toBeVisible()
   await expect(counter.getByText('Needs more practice')).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('report-unassessed.png'), fullPage: true })
 })
@@ -264,13 +267,19 @@ for (const scenario of targeted) {
     expect(saved.assessment && 'items' in saved.assessment && saved.assessment.items[0].tags.includes(tag)).toBe(true)
     const target = conceptRow(page, new RegExp(`^${skill}$`, 'i'))
     await expect(target).toHaveCount(1)
+    await expect(target.getByText('Understanding demonstrated', { exact: true })).toBeVisible()
+    await expect(target.getByText(/You answered (a|\d) new questions? about this concept correctly, without help\./)).toBeVisible()
+    await expect(target.getByText(/^What to practise:/)).toHaveCount(0)
+    // History is secondary evidence inside the expandable "How we know" section.
+    const history = target.locator('.concept-details')
+    await expect(history.getByText(/corrected an earlier mistake/)).toBeHidden()
+    await history.locator('summary').focus()
+    await page.keyboard.press('Enter')
     if (error) {
-      await expect(target.getByText('Understanding demonstrated', { exact: true })).toBeVisible()
-      await expect(target.getByText(/A new assessment question cleared an earlier difficulty/)).toBeVisible()
+      await expect(history.getByText(/You corrected an earlier mistake about .+ on a new assessment question\./)).toBeVisible()
       await page.screenshot({ path: info.outputPath(`report-with-assistance-${topic}.png`), fullPage: true })
     } else {
-      await expect(target.getByText('Understanding demonstrated', { exact: true })).toBeVisible()
-      await expect(target.getByText(/independently corrected an earlier mistake/)).toBeVisible()
+      await expect(history.getByText(/You corrected an earlier mistake about .+ in a new challenge without help\./)).toBeVisible()
     }
   })
 }

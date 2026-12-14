@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { assessmentForms } from '../src/content/assessmentForms'
 import { createSession, makeReport } from '../src/session/controller'
-import { clearProgress, progressKey, readProgress, rememberForm, rememberVariant, saveReport } from '../src/storage/progress'
+import { clearProgress, guideSeen, progressKey, readProgress, rememberForm, rememberGuideDismissed, rememberVariant, saveReport } from '../src/storage/progress'
 
 function memory(initial?: string) {
   let payload = initial ?? null
@@ -72,4 +72,64 @@ it('checks both assessment forms against independent arithmetic and trace expect
       expect(items.every(({ answers }) => new Set(answers).size === answers.length)).toBe(true)
     }
   }
+})
+
+it('defaults the guide preference to unseen for new, legacy and malformed saves', () => {
+  expect(guideSeen(memory())).toBe(false)
+  expect(guideSeen(memory('{"schemaVersion":1,"sound":true}'))).toBe(false)
+  for (const value of ['"yes"', '1', 'null', '{}']) {
+    expect(readProgress(memory(`{"schemaVersion":1,"tutorialSeen":${value}}`)).data.tutorialSeen).toBe(false)
+  }
+  expect(guideSeen(memory('{"schemaVersion":1,"tutorialSeen":true}'))).toBe(true)
+})
+
+it('persists guide dismissal without disturbing reports, quests, audio or exposure history', () => {
+  const report = makeReport(createSession('loops', 'kept-run'))
+  const quest = { version: 1, id: 'quest-1', title: 'Quest', language: 'cpp', fidelity: 'concept-practice', partial: false,
+    stages: [{ id: 'stage-1', trialId: 'loops.for.basic', runIds: ['kept-run'],
+      spans: [{ startByte: 0, endByte: 4, startLine: 1, endLine: 1 }] }] }
+  const storage = memory(JSON.stringify({
+    schemaVersion: 1, sound: true, audio: { music: false, effects: true, musicVolume: 0.4, effectsVolume: 0.6 },
+    reports: [report], exposed: { loops: ['sig-a'] }, assessmentExposed: { recursion: ['sig-b'] }, quests: [quest],
+  }))
+  const before = readProgress(storage).data
+  expect(before.tutorialSeen).toBe(false)
+  expect(before.quests).toHaveLength(1)
+  expect(before.reports).toHaveLength(1)
+  expect(rememberGuideDismissed(storage)).toBe(true)
+  const after = readProgress(storage).data
+  expect(after).toEqual({ ...before, tutorialSeen: true })
+  expect(guideSeen(storage)).toBe(true)
+  // Later writes from other features keep the flag.
+  rememberVariant('loops', 'sig-c', storage)
+  rememberForm('loops', 'A', storage)
+  expect(readProgress(storage).data.tutorialSeen).toBe(true)
+  expect(clearProgress(storage)).toBe(true)
+  expect(guideSeen(storage)).toBe(false)
+})
+
+it('merges guide dismissal with the latest data written by another tab', () => {
+  const storage = memory('{"schemaVersion":1}')
+  const otherTab = makeReport(createSession('recursion', 'other-tab'))
+  expect(saveReport(otherTab, storage)).toBe(true)
+  expect(rememberGuideDismissed(storage)).toBe(true)
+  expect(saveReport(makeReport(createSession('loops', 'this-tab')), storage)).toBe(true)
+  const { data } = readProgress(storage)
+  expect(data.tutorialSeen).toBe(true)
+  expect(data.reports.map(({ runId }) => runId)).toEqual(['this-tab', 'other-tab'])
+  clearProgress(storage)
+})
+
+it('remembers dismissal in memory when storage is blocked, and clearing resets it', () => {
+  const blocked = {
+    getItem: () => { throw new Error('blocked') },
+    setItem: () => { throw new Error('blocked') },
+    removeItem: () => { throw new Error('blocked') },
+  }
+  expect(guideSeen(blocked)).toBe(false)
+  expect(rememberGuideDismissed(blocked)).toBe(false)
+  expect(guideSeen(blocked)).toBe(true)
+  expect(guideSeen(memory())).toBe(true)
+  expect(clearProgress(blocked)).toBe(false)
+  expect(guideSeen(memory())).toBe(false)
 })

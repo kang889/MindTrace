@@ -24,7 +24,9 @@ This is the first source of truth for product behaviour, scope, architecture, ed
 
 ### Revision history
 
-**14 December 2026 — First-time Adventurer's Guide and readable learning reports (approved; implementation pending).** §27 responds to two early usability findings with a first-room instruction poster and clearer evidence-grounded report/journal wording. P0 before further user testing; preserve existing learning logic and add E60–E64.
+**14 December 2026 — First-time Adventurer's Guide and readable learning reports (implemented locally; follow-up usability testing pending).** §27 adds a first-room instruction poster over the live room and clearer evidence-grounded report/journal wording with reviewed "What to practise" rules. Learning engine, statuses, scoring and stored report schema are unchanged; the progress schema gains one additive boolean. E60–E63 and the automated part of E64 pass locally; the E64 learner session is not yet run. [Verification](docs/EVALUATION.md#first-time-adventurers-guide-and-readable-reports)
+
+**14 December 2026 — First-time Adventurer's Guide and readable learning reports (approved).** §27 responds to two early usability findings with a first-room instruction poster and clearer evidence-grounded report/journal wording. P0 before further user testing; preserve existing learning logic and add E60–E64.
 
 **13 December 2026 — Learning-Aware Audio implemented locally.** §26 covers the shared Howler.js manager, optional soundtracks, quiet corrective feedback, silent assessments and one-shot completion cues. [Asset provenance](docs/ASSET_MANIFEST.md#learning-aware-audio) · [Verification and pending listening checks](docs/EVALUATION.md#learning-aware-audio)
 
@@ -1634,7 +1636,7 @@ Record implementation status, actual test outcomes, licence manifest, unresolved
 
 ## 27. First-time Adventurer's Guide and readable learning reports — approved P0 usability milestone
 
-**Status:** Approved 14 December 2026; implementation and follow-up usability testing pending. Implement before the next round of user testing. An early tester reported confusion about the objective and interactions on first entry, perceived improved understanding after playing, and found the report phrase "Correct on a new assessment question" unclear. This is qualitative feedback, not measured learning improvement. Do not publish identifying details or private messages. Preserve the two worlds, eight trials, Personal Quests, Adaptive Engine V2, learning checkpoints, assessment and audio policies. No new runtime dependencies, backend, language model, worlds or curriculum expansion.
+**Status:** Approved 14 December 2026. Implemented locally on branch `feat/p0-guide-and-report-clarity` (not merged or deployed): `src/components/AdventurerGuide.tsx` (reusing `Dialog.tsx`), the guide state inside Play's existing `dialog`/paused state, additive `tutorialSeen` in `mindtrace:v1` with an in-memory fallback, reviewed practice rules in the Feedback Registry (`conceptFeedback().practice`) and a shared `ConceptNote` used by Results and the Journal. Automated gates E60–E63 and the automated part of E64 pass; physical-device checks and the E64 consenting-tester session remain pending. See [EVALUATION](docs/EVALUATION.md#first-time-adventurers-guide-and-readable-reports). Original brief: implement before the next round of user testing. An early tester reported confusion about the objective and interactions on first entry, perceived improved understanding after playing, and found the report phrase "Correct on a new assessment question" unclear. This is qualitative feedback, not measured learning improvement. Do not publish identifying details or private messages. Preserve the two worlds, eight trials, Personal Quests, Adaptive Engine V2, learning checkpoints, assessment and audio policies. No new runtime dependencies, backend, language model, worlds or curriculum expansion.
 
 ### 27.1 First-time Adventurer's Guide
 

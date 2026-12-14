@@ -13,7 +13,9 @@ export const conceptStatusLabels = {
 } as const
 
 type ConceptStatus = keyof typeof conceptStatusLabels
-type ConceptSummary = { skill: Skill; status: ConceptStatus; current?: string; history?: string }
+// current: visible plain-language result and open difficulties. practice: reviewed rule when practice is needed.
+// details: secondary evidence and history shown under "How we know".
+export type ConceptSummary = { skill: Skill; status: ConceptStatus; current: string[]; practice?: string; details: string[] }
 
 const list = new Intl.ListFormat('en', { style: 'long', type: 'conjunction' })
 
@@ -50,7 +52,7 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
     const observations = patterns.filter((pattern) => pattern.skill === skill)
     const open = observations.filter(({ status }) => status === 'open')
     const specific = open.filter(({ mistakeTag }) => mistakeTag !== undefined)
-    const names = (items: typeof observations) => list.format([...new Set(items.flatMap(({ mistakeTag }) => {
+    const names = (items: readonly { mistakeTag?: string }[]) => list.format([...new Set(items.flatMap(({ mistakeTag }) => {
       const label = mistakeTag && conceptFeedback(skill, mistakeTag).focus
       return typeof label === 'string' && label ? [label.toLowerCase()] : []
     }))])
@@ -62,22 +64,40 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
       : passed || independent ? 'understanding_demonstrated' : 'not_assessed'
     const observed = names(unresolved.filter(({ evidence }) => evidence === 'supported'))
     const possible = names(unresolved.filter(({ evidence }) => evidence === 'possible'))
-    const gap = [observed && `Still needs a check without help for ${observed}.`,
-      possible && `An earlier answer may point to difficulty with ${possible}.`,
-      !observed && !possible && unresolved.length ? 'An earlier mistake still needs a check without help.' : undefined].filter(Boolean).join(' ')
-    const result = missed ? 'Missed on the assessment.' : passed ? 'Correct on a new assessment question.'
-      : status === 'understanding_demonstrated' ? 'You showed this without help in gameplay.'
-        : status === 'not_assessed' ? 'Too little evidence from fresh steps without help.' : undefined
-    const current = [result, gap].filter(Boolean).join(' ') || undefined
+    const gaps = [observed && `You still need to practise ${observed} without hints.`,
+      possible && `An earlier answer suggests you may need more practice with ${possible}.`,
+      !observed && !possible && unresolved.length ? 'An earlier mistake on this concept hasn’t been checked again without hints yet.' : '']
+      .filter(Boolean)
 
     const repaired = names(observations.filter(({ status, verifiedBy }) => status === 'corrected' && verifiedBy !== 'transfer'))
     const assessedRepair = names(observations.filter(({ status, verifiedBy }) => status === 'corrected' && verifiedBy === 'transfer'))
+    // A repair stays history when the same mistake later reopened the gap.
+    const openTags = new Set(open.flatMap(({ mistakeTag }) => mistakeTag ? [mistakeTag] : []))
+    const relapsed = names(evidence.filter(({ kind, unassisted, mistakeTag }) => kind === 'repair_pass' && unassisted
+      && mistakeTag !== undefined && openTags.has(mistakeTag)))
+    const repairedSentence = repaired && `You corrected an earlier mistake about ${repaired} in a new challenge without help.`
+    const single = direct.length === 1
+    const wrong = direct.filter(({ correct }) => !correct).length
+    const result = missed ? single ? 'You got a question about this concept wrong in the final assessment.'
+      : `You got ${wrong === direct.length ? direct.length : `${wrong} of ${direct.length}`} questions about this concept wrong in the final assessment.`
+      : passed ? single ? 'You answered a new question about this concept correctly, without help.'
+        : `You answered ${direct.length} new questions about this concept correctly, without help.`
+        : status === 'understanding_demonstrated' ? repairedSentence || 'You used this concept correctly during the game, without hints.'
+          : status === 'not_assessed' ? 'We haven’t tested this concept enough yet.' : ''
+
     const earlierError = evidence.some(({ kind }) => kind === 'suspected' || kind === 'generic_error') || open.length > 0
-    const repairHistory = assessedRepair ? `A new assessment question cleared an earlier difficulty involving ${assessedRepair}.`
-      : repaired ? `In a fresh challenge, you independently corrected an earlier mistake involving ${repaired}.`
-      : !gap && earlierError ? 'Earlier gameplay included a mistake.' : undefined
-    const history = [repairHistory, wasAssisted && 'Some gameplay steps used help.'].filter(Boolean).join(' ') || undefined
-    return { skill, status, current, history }
+    const history = [
+      assessedRepair && `You corrected an earlier mistake about ${assessedRepair} on a new assessment question.`,
+      repairedSentence !== result && repairedSentence,
+      relapsed && `Earlier, you corrected a mistake about ${relapsed} in a new challenge without help.`,
+      passed && independent && 'You also used this concept correctly during the game, without hints.',
+    ].filter((line): line is string => typeof line === 'string' && line.length > 0)
+    const details = [...history,
+      !gaps.length && !repaired && !assessedRepair && !relapsed && earlierError ? 'You made a mistake earlier in the game.' : '',
+      wasAssisted ? 'You used hints or guided steps during the game.' : ''].filter(Boolean)
+    const rules = [...new Set(unresolved.map(({ mistakeTag }) => conceptFeedback(skill, mistakeTag).practice))]
+    const practice = status === 'needs_practice' ? rules.join(' ') || conceptFeedback(skill).practice : undefined
+    return { skill, status, current: [result, ...gaps].filter(Boolean), practice, details }
   })
 
   const demonstrated = concepts.filter(({ status }) => status === 'understanding_demonstrated').length
@@ -86,7 +106,7 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
   const overview = [
     demonstrated ? `You showed understanding of ${demonstrated} ${demonstrated === 1 ? 'concept' : 'concepts'} without help.` : '',
     gaps === 1 ? 'One concept needs more practice.' : gaps ? `${gaps} concepts need more practice.` : '',
-    unassessed === 1 ? 'One concept still needs a check.' : unassessed ? `${unassessed} concepts still need a check.` : '',
+    unassessed === 1 ? 'We haven’t tested one concept enough yet.' : unassessed ? `We haven’t tested ${unassessed} concepts enough yet.` : '',
   ].filter(Boolean).join(' ')
 
   return { review, concepts, overview }

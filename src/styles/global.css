@@ -317,6 +317,52 @@ kbd { display: inline-block; background: var(--raised); color: var(--text); bord
 .dialog h2 { margin-bottom: 10px; }
 .dialog .button-row { margin-top: 12px; }
 
+/* Adventurer's Guide: one poster over the live room. The backdrop stays light enough to show the room. */
+.guide { width: min(580px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 0; border-color: #6b6152; box-shadow: 0 0 0 3px #101821, 0 0 0 4px var(--border); }
+.guide::backdrop { background: #090e159e; }
+.guide h2 { margin-bottom: 2px; color: var(--focus); font: 400 clamp(1.2rem, 4.6vw, 1.55rem)/1.25 Silkscreen, var(--mono); }
+.guide h2:focus { outline: none; }
+.guide .guide-tagline { margin: 0 0 12px; color: var(--muted); }
+.guide .guide-goal { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--world-ground, var(--raised)); font-size: 1rem; }
+.guide-controls { display: grid; gap: 10px; margin: 0 0 14px; }
+.guide-controls > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); grid-template-areas: "label text" "keys text"; gap: 2px 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+.guide-controls dt { grid-area: label; color: var(--accent); font-weight: 750; }
+.guide-controls dd { grid-area: text; margin: 0; font-size: .875rem; line-height: 1.5; }
+.guide-controls .guide-keys { grid-area: keys; display: grid; justify-items: start; gap: 3px; }
+.guide-keys span { display: flex; gap: 3px; }
+.guide-keys kbd { box-sizing: border-box; min-width: 1.6rem; padding: 0 4px; text-align: center; }
+/* Centre W above S: one keycap width plus the 3 px gap. */
+.guide-keys span:first-child:not(:only-child) { padding-left: calc(1.6rem + 3px); }
+.guide-code { padding: 0 6px; background: #3c372c; color: var(--focus); box-shadow: inset 3px 0 var(--focus); font-size: .8125rem; white-space: nowrap; }
+.guide .guide-heading { margin: 0 0 6px; font-size: .9375rem; font-weight: 750; }
+.guide-journey { display: grid; gap: 4px; margin: 0 0 14px; padding-left: 1.4rem; font-size: .875rem; line-height: 1.5; }
+.guide-journey strong { margin-right: 4px; color: var(--accent); }
+.guide .guide-task { margin: 0 0 4px; padding: 8px 12px; border: 1px solid var(--focus); border-radius: 6px; background: #2b2827; }
+.guide-actions { position: sticky; bottom: 0; margin-inline: -20px; padding: 10px 20px 14px; background: var(--panel); border-top: 1px solid var(--border); }
+.guide-actions .button-row { margin-top: 0; }
+.guide .guide-footer { margin: 8px 0 0; color: var(--muted); font-size: .8125rem; }
+@media (max-width: 420px) {
+  .guide { padding: 14px 14px 0; }
+  .guide-actions { margin-inline: -14px; padding-inline: 14px; }
+  .guide-controls > div { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "label keys" "text text"; align-items: center; column-gap: 10px; }
+  .guide-controls .guide-keys { display: flex; align-items: center; justify-self: end; }
+  .guide-keys span:first-child:not(:only-child) { padding-left: 0; }
+  .guide-controls { gap: 8px; }
+  .guide-actions .button-primary { flex: 1; }
+}
+@media (max-height: 500px) {
+  .guide { max-height: calc(100dvh - 12px); padding-top: 12px; }
+  .guide-controls { gap: 6px; }
+}
+
+/* Shared concept notes in reports and the journal */
+:is(.report-concepts, .journal-field-notes) :is(.concept-current, .concept-practice) { color: var(--text); }
+.concept-practice strong { color: var(--caution); font-weight: 700; }
+.concept-details summary { width: fit-content; min-height: 44px; display: flex; align-items: center; color: var(--accent); cursor: pointer; font-size: .875rem; }
+.concept-details summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.concept-details ul { list-style: disc; margin: 0 0 4px; padding-left: 1.25rem; color: var(--muted); font-size: .875rem; }
+.concept-details li + li { margin-top: 3px; }
+
 .journal { max-width: 1000px; padding-block: 24px 48px; }
 .journal-header { margin-bottom: 24px; }
 .journal-header .back-link { display: inline-flex; align-items: center; min-height: 44px; }

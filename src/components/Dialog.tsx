@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
-export function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+// Input: title, close handler, optional extra class and content | Action: opens a native modal with focus restore | Output: dialog element
+export function Dialog({ title, close, children, className }: { title: string; close: () => void; children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
@@ -17,7 +18,7 @@ export function Dialog({ title, close, children }: { title: string; close: () =>
     }
   }, [])
 
-  return <dialog className="dialog panel" ref={ref} aria-labelledby="dialog-title" onCancel={(event) => {
+  return <dialog className={`dialog panel${className ? ` ${className}` : ''}`} ref={ref} aria-labelledby="dialog-title" onCancel={(event) => {
     event.preventDefault()
     close()
   }}>

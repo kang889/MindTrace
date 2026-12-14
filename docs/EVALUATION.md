@@ -178,3 +178,31 @@ Lint, strict TypeScript and the production build passed on Node 22.24.0. All **1
 | A05 | The main pilot protocol specifies both channels off and records the audio condition. There are no audio study participants or outcomes. Learning, concentration and distraction effects remain unvalidated. |
 
 [Asset provenance](ASSET_MANIFEST.md#learning-aware-audio) · [Studies and library references](LEARNING_REFERENCES.md#learning-aware-audio)
+
+## First-time Adventurer’s Guide and readable reports
+
+Implemented on branch `feat/p0-guide-and-report-clarity` (not merged, pushed or deployed). No runtime dependencies were added. The learning engine, status derivation, scoring, assessment freshness, raw events and stored report schema are unchanged. `mindtrace:v1` gains one additive boolean, `tutorialSeen`.
+
+Actual results on Node 22, Microsoft Edge/Chromium Playwright, 14 December 2026:
+
+- `npm run lint`, `npm run typecheck` and `npm run build` passed. The build keeps the existing Phaser chunk-size warning.
+- `npm test`: the full suite ran once, after the report change but before the tests were rewritten. 155 tests passed and 1 existing test was skipped. The 5 failures were the old report-wording assertions, which were then deliberately rewritten. The changed files, `learningReport` and `progress`, now pass (35 tests). They include 16 new per-trial report cases and 4 guide-preference cases. The other unit files were not rerun after that point.
+- `npm run test:e2e`: one full run of 58 cases passed 56. Two failed. The A01 audio test conflicted with the shared guide handler; that is now fixed, and A01 passed 3/3 on rerun. The other was the timing-based “room shortcuts” path test, which passed 3/3 when rerun alone. After the final edits, only the changed cases were rerun: 12 onboarding cases, 12 changed adaptive/journal/mobile-audio/worlds cases and A01. All passed. The suite was not run in full again after the last edits.
+
+| Gate | Verification |
+| --- | --- |
+| E60 | `e2e/onboarding.e2e.ts` enters a fresh browser through the menu, a direct room route and a Personal Quest stage. Each shows one guide over the mounted Phaser room, still at the unscored sign with no orientation event. Begin Adventure and Escape both persist dismissal. Restart, reload, switching worlds and another trial do not repeat it. Help reopens it. Clear local progress brings it back. Unit and browser tests cover legacy saves, a malformed flag (`"yes"`), blocked storage (in-memory dismissal for the app lifetime, play continues), another tab’s newer report surviving the dismissal write, and preservation of reports, quests, audio preferences and exposure history. |
+| E61 | With the guide open, held and pressed movement/interaction keys, real pointer clicks on the room, movement arrows, Read the sign, Help and Pause, and script-dispatched clicks on the arrow and action buttons leave the room unmoved and orienting. Only one dialog exists. Tab stays in the guide or browser chrome. Enter and Space activate Begin Adventure; focus returns to the room; a key held across dismissal does not queue movement. A room-art failure still lets the learner dismiss and use the action buttons. Help keeps the hint action only when it was already eligible, and Escape from Help leaves the step unchanged. Audio is quiet while the guide is open and the world track starts after dismissal (Edge desktop, and the WebKit iPhone 13 and Chromium Pixel 7 emulation in `audio-mobile.e2e.ts`). Layout checks at 1280×720, 375×812, 320×568, 812×375 and 568×320 assert no horizontal overflow, the poster inside the viewport, a ≥44 px Begin Adventure button in view, and the room canvas behind it. |
+| E62 | `tests/learningReport.test.ts` covers all 15 skills across the eight trials: not tested, independent gameplay, help only, generic error, possible, supported and refuted specific patterns for every registered mistake tag, repair, fresh correct/wrong single and multiple questions (“1 of 2”), repeated, incomplete and unavailable assessments, earlier repair then relapse, an assessment-verified repair, a legacy report without trial ID, evicted history and a perfect score with an unresolved specific gap. Statuses match the previous derivation; the summary does not mutate the report. Every concept and mistake tag has a reviewed practice rule distinct from its concept rule. |
+| E63 | Results and the Journal render the same `ConceptNote`. Open difficulties and the “What to practise” rule stay visible; earlier repairs, help and earlier mistakes are under a keyboard-operable “How we know” details element. No answers appear before assessment completion. Existing text assertions were updated to the new wording while keeping their status checks, and now also assert practice rules and expandable history. |
+| E64 | Automated commands and outcomes are recorded above. The consenting-tester session (time to understand the objective, first interaction, and explaining a concept result in their own words) has **not** been run. No usability or learning data exists for this milestone. |
+
+[Desktop guide](screenshots/guide-desktop.png) · [375 px guide](screenshots/guide-375.png) · [320 px guide](screenshots/guide-320.png) · [568×320 landscape guide](screenshots/guide-landscape-320.png) · [375 px report with a practice rule](screenshots/report-practice-375.png) · [375 px journal field notes](screenshots/journal-practice-375.png)
+
+Limitations:
+
+- Touch was tested only in Playwright device emulation (Chromium Pixel 7, WebKit iPhone 13). No physical phone or tablet was tested.
+- The 568×320 landscape poster scrolls internally; Begin Adventure stays pinned and visible, but most content needs scrolling.
+- Existing gameplay suites dismiss the guide through a shared Playwright locator handler (`e2e/fixtures.ts`). The guide itself is tested without that handler in `onboarding.e2e.ts` and in the two audio tests.
+- The 20–30 second reading target is a design estimate (about 140 words), not a measurement.
+- Practice rules are reviewed concept-level C++ rules. They never reconstruct a learner’s past choice.

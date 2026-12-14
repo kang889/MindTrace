@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { beginAdventure, expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
@@ -68,6 +68,13 @@ test('A01–A04 lazy audio follows menu, both worlds, focus, repair and keyboard
   }, { times: 1 })
   await page.getByRole('link', { name: 'Enter Loopwood Forest' }).click()
   await page.getByRole('link', { name: 'Start Basic For Loops' }).click()
+  // The first-run guide uses the quiet pause policy; the world track waits for Begin Adventure.
+  const guide = page.getByRole('dialog', { name: 'Adventurer’s Guide' })
+  await page.removeLocatorHandler(beginAdventure(page))
+  await expect(guide).toBeVisible()
+  await expect.poll(async () => (await probe(page)).loops).toBe(0)
+  expect(audio.some((path) => path.endsWith('/loops.mp3'))).toBe(false)
+  await guide.getByRole('button', { name: 'Begin Adventure', exact: true }).click()
   await expect.poll(async () => (await probe(page)).ramps.at(-1)).toBeCloseTo(0.1485)
   const ramps = (await probe(page)).ramps.length
   await expect(page.locator('.game-frame')).toBeFocused()

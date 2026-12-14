@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 import { assessmentForms } from '../src/content/assessmentForms'
 import { trials } from '../src/engine/concepts/registry'
@@ -128,6 +128,8 @@ test('E42 shows only the latest linked evidence and updates when another tab cle
   await expect(trialButton(page, 'Advanced Linear Recursion')).toContainText('Session incomplete')
   await expect(notes(page).getByText('Needs more practice', { exact: true })).toBeVisible()
   await expect(notes(page).getByText(/including zero in the base case/)).toBeVisible()
+  await expect(notes(page).getByText('What to practise:')).toHaveCount(1)
+  await expect(notes(page).getByText(/A condition such as n <= 1 is true for values below 1 as well, including 0\./)).toBeVisible()
   const unchecked = notes(page).getByRole('region', { name: 'Not assessed' }).getByRole('listitem')
   await expect(unchecked).toHaveCount(3)
   await page.setViewportSize({ width: 375, height: 812 })
@@ -199,8 +201,10 @@ test('E42 does not count help or familiar assessment answers as fresh understand
   await page.goto('./#/journal')
   await expect(notes(page).getByRole('region', { name: 'Not assessed' }).getByRole('listitem')).toHaveCount(4)
   await expect(notes(page).getByText('Challenges and questions you’ve seen before count as practice.')).toBeVisible()
+  await expect(notes(page).getByText('We haven’t tested this concept enough yet.')).toHaveCount(4)
+  await expect(notes(page).getByText(/^What to practise:/)).toHaveCount(0)
   await notes(page).locator('summary[aria-label="How we know about loop termination"]').click()
-  await expect(notes(page).getByText('Some gameplay steps used help.')).toBeVisible()
+  await expect(notes(page).getByText('You used hints or guided steps during the game.')).toBeVisible()
 })
 
 test('E42 labels incomplete, corrupt and evicted evidence without inferring an old result', async ({ page }) => {

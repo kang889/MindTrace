@@ -21,8 +21,64 @@ const definitions: Record<Skill, string> = {
   R_BRANCH_FRAME: 'Why two calls with the same input still run separately.',
 }
 
+// Reviewed concept-level rules for "What to practise". They describe the C++ rule, never a learner's past choice.
+const practiceRules: Record<Skill, string> = {
+  L_BOUND: 'With < or >, a counter equal to the limit fails the check. With <= or >=, it passes and the code inside runs.',
+  L_STOP: 'The loop stops at the first check that is false. After that, only the code after the loop runs.',
+  L_UPDATE: 'Read the update line exactly. It says how much i changes and whether it goes up or down.',
+  L_ACCUM: 'sum += i adds the current i to the total you already have. It never replaces the total.',
+  L_WHILE_CHECK: 'A while loop checks its condition first. If the first check is false, the code inside never runs.',
+  L_DO_FLOW: 'A do-while runs its code once before the first check, then repeats only while the condition is true.',
+  R_BASE: 'Check the base-case condition first. Return when it is true, and make the recursive call when it is false.',
+  R_CALL: 'Work out the new argument from the call line, such as n - 1, so each call moves towards the base case.',
+  R_RETURN: 'When the child call returns, combine its value with this call’s own n, exactly as the return line says.',
+  R_LIFO: 'A returned value goes to the call that made it: the most recent call that is still waiting.',
+  R_TAIL_ARGS: 'In the call line, work out both new arguments: n - 1 and the new running total, acc + n.',
+  R_TAIL_RETURN: 'When the return line is only the recursive call, pass the child’s value back unchanged.',
+  R_BRANCH_ORDER: 'Finish the call on line 3 and save its value in a before line 4 starts the call for b.',
+  R_BRANCH_RESULT: 'Each call’s value is saved in its own variable. The return line uses both a and b.',
+  R_BRANCH_FRAME: 'Every call starts its own invocation, even when an earlier call used the same input.',
+}
+
+// Reviewed rule reminders for each registered mistake pattern, keyed by misconception tag.
+const mistakePractice: Readonly<Record<string, string>> = {
+  'L_BOUND.INCLUSIVE_AS_EXCLUSIVE': 'With <= or >=, a counter equal to the limit still passes the check, so the code inside runs for that value.',
+  'L_BOUND.EXCLUSIVE_AS_INCLUSIVE': 'With < or >, a counter equal to the limit fails the check, so the loop stops before that value.',
+  'L_STOP.BODY_AFTER_FALSE': 'Once the condition is false, leave the loop. The code inside does not run again.',
+  'L_UPDATE.ASSUME_UNIT': 'Use the step written in the update, such as i += 2. The counter does not always change by 1.',
+  'L_UPDATE.UNCHANGED': 'The update line always changes i. Apply it before the next check.',
+  'L_UPDATE.WRONG_DIRECTION': 'Check the update’s direction: i++ and += move i up, while i-- and -= move it down.',
+  'L_ACCUM.OVERWRITE': 'sum += i keeps the old total and adds i to it. It does not replace sum with i.',
+  'L_WHILE.BODY_BEFORE_CHECK': 'Check a while loop’s condition before the first pass. If it starts false, skip the code inside completely.',
+  'L_WHILE.SKIP_UPDATE': 'Inside a while loop, run the update line before going back to the condition.',
+  'L_DO.SKIP_FIRST_BODY': 'A do-while always runs its code once before the first check, even when the condition starts false.',
+  'L_DO.PREMATURE_EXIT': 'After each pass, a do-while repeats while its condition is true. It does not stop after the first pass.',
+  'L_DO.CHECK_BEFORE_UPDATE': 'In a do-while, finish the update line before checking the condition at the bottom.',
+  'R_BASE.EARLY_STOP': 'Return from the base case only when its condition is true. Otherwise, continue to the recursive call.',
+  'R_BASE.MISSED': 'When the base-case condition is true, return straight away. When it is false, go on to the recursive call.',
+  'R_BASE.AS_EQUAL_ONE': 'A condition such as n <= 1 is true for values below 1 as well, including 0.',
+  'R_CALL.UNCHANGED_ARG': 'Pass the argument written in the call, such as n - 1, rather than the same n again.',
+  'R_CALL.INCREASED_ARG': 'For a call such as f(n - 1), the argument gets smaller and moves towards the base case.',
+  'R_RETURN.IGNORE_CHILD': 'Use the value the child call returned in this call’s return expression.',
+  'R_RETURN.IGNORE_LOCAL': 'Include this call’s own n in the return expression, as well as the child’s value.',
+  'R_RETURN.ADD_INSTEAD': 'Use the operator in the return line. When it says *, multiply this call’s n by the child’s value.',
+  'R_LIFO.SKIP_CALLER': 'A call returns its value to the call that made it, the one just above it on the stack.',
+  'R_TAIL_ARGS.KEEP_ACC': 'Pass acc + n as the new running total, not the old acc unchanged.',
+  'R_TAIL_ARGS.REPLACE_ACC': 'Add n to the running total with acc + n. Don’t replace the total with n.',
+  'R_TAIL_RETURN.ADD_AGAIN': 'n was already added in acc + n. When the child returns, pass its value back unchanged.',
+  'R_BRANCH_ORDER.SECOND_EARLY': 'Line 3 must finish, with its value saved in a, before line 4 starts the call for b.',
+  'R_BRANCH_ORDER.SKIP_SECOND': 'After a is saved, line 4 still makes the call for b. Return only when both values are ready.',
+  'R_BRANCH_RESULT.DROP_FIRST': 'The return line adds a + b. Use both saved values, not only b.',
+  'R_BRANCH_RESULT.OVERWRITE_FIRST': 'Saving b does not change a. Each variable keeps its own value until the return.',
+  'R_BRANCH_FRAME.REUSE_CALL': 'Each fib call runs again, even with an input seen before. The code does not save or reuse earlier results.',
+}
+
+// Input: skill and optional mistake tag | Action: looks up reviewed copy | Output: name, definition, focus and practice rule
 export function conceptFeedback(skill: Skill, mistakeTag?: string) {
-  return { name: skillNames[skill], definition: definitions[skill], focus: mistakeTag && misconceptionNames[mistakeTag] || skillNames[skill] }
+  return {
+    name: skillNames[skill], definition: definitions[skill], focus: mistakeTag && misconceptionNames[mistakeTag] || skillNames[skill],
+    practice: mistakeTag && Object.hasOwn(mistakePractice, mistakeTag) ? mistakePractice[mistakeTag] : practiceRules[skill],
+  }
 }
 
 function loopExplanation(program: Program, { state, next, decision }: Step) {

@@ -7,8 +7,10 @@ import { defaultTrial, getTrial, trials } from '../engine/concepts/registry'
 import type { Topic } from '../engine/types'
 import { conceptFeedback } from '../learning/feedback'
 import { assessmentStatus, challengeProgress, conceptStatusLabels, summarizeLearningReport } from '../learning/learningReport'
+import type { ConceptSummary } from '../learning/learningReport'
 import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import type { LearningReport } from '../learning/mastery'
+import { ConceptNote } from '../components/ConceptNote'
 import { progressKey, readProgress } from '../storage/progress'
 import { stageStatus } from '../quests/metadata'
 
@@ -23,8 +25,8 @@ function TrialNotes({ trial, report, records, reportLink }: {
 }) {
   const previous = report ? linkedPracticeCycles(report, records) : []
   const summary = report && summarizeLearningReport(report, previous)
-  const notes = summary?.concepts ?? trial.skills.map((skill) =>
-    ({ skill, status: 'not_assessed' as const, current: undefined, history: undefined }))
+  const notes: ConceptSummary[] = summary?.concepts ?? trial.skills.map((skill) =>
+    ({ skill, status: 'not_assessed', current: [], details: [] }))
   const earlierMissing = (previous[0] ?? report)?.previousRunId
   const familiar = report?.rooms.some(({ repeated }) => repeated) || summary?.review.some(({ fresh }) => !fresh)
   const action = report ? 'Revisit trial' : 'Explore trial'
@@ -51,19 +53,9 @@ function TrialNotes({ trial, report, records, reportLink }: {
         return <section key={status} className="journal-concept-group" aria-labelledby={`journal-${status}`}>
           <h4 id={`journal-${status}`} className="journal-status" data-status={status}><i aria-hidden="true" />{conceptStatusLabels[status]}</h4>
           <ul role="list">
-            {concepts.map(({ skill, current, history }) => {
-              const concept = conceptFeedback(skill)
-              return <li key={skill}>
-                <h5>{concept.name}</h5>
-                <p>{concept.definition}</p>
-                {current && status === 'needs_practice' && <p className="journal-observation">{current}</p>}
-                {(history || current && status === 'understanding_demonstrated') && <details>
-                  <summary aria-label={`How we know about ${concept.name.toLowerCase()}`}>How we know</summary>
-                  {current && status === 'understanding_demonstrated' && <p>{current}</p>}
-                  {history && <p>{history}</p>}
-                </details>}
-              </li>
-            })}
+            {concepts.map((concept) => <li key={concept.skill}>
+              <ConceptNote concept={concept} heading={<h5>{conceptFeedback(concept.skill).name}</h5>} />
+            </li>)}
           </ul>
         </section>
       })}

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 const action = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
@@ -225,7 +225,7 @@ test('pause and help block movement and restore controls when dismissed', async 
   await page.goto('./#/play/loops')
   await expect(game(page)).toBeFocused()
   const near = page.locator('.prop-label-near')
-  for (const dialog of ['Game paused', 'How to play']) {
+  for (const dialog of ['Game paused', 'Adventurer’s Guide']) {
     if (dialog === 'Game paused') await page.keyboard.press('Escape')
     else await action(page, 'Help')
     await expect(page.getByRole('dialog', { name: dialog })).toBeVisible()
