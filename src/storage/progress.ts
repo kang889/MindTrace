@@ -10,6 +10,8 @@ import type { LearningReport } from '../learning/mastery'
 import { misconceptionNames } from '../learning/misconceptions'
 import { validQuest } from '../quests/metadata'
 import type { Quest } from '../quests/metadata'
+import { cleanCustomSummary, isCustomId, validCustomSummary } from '../quests/customLearning'
+import type { CustomSummary } from '../quests/customLearning'
 import { parseAudioPreferences } from '../audio/policy'
 import type { AudioPreferences } from '../audio/policy'
 
@@ -19,6 +21,7 @@ const maxReports = 20
 type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 type Progress = {
   quests: Quest[]
+  customQuests: CustomSummary[]
   schemaVersion: 1
   sound: boolean
   audio: AudioPreferences
@@ -30,7 +33,7 @@ type Progress = {
 }
 type StorageStatus = 'ok' | 'damaged' | 'unavailable'
 const blank = (audio = parseAudioPreferences(undefined)): Progress => ({
-  schemaVersion: 1, quests: [], sound: audio.effects, audio, reports: [], seen: {}, exposed: {}, assessmentExposed: {}, tutorialSeen: false,
+  schemaVersion: 1, quests: [], customQuests: [], sound: audio.effects, audio, reports: [], seen: {}, exposed: {}, assessmentExposed: {}, tutorialSeen: false,
 })
 // Fallback when storage is blocked: the guide stays dismissed for this app lifetime only.
 let guideDismissedInMemory = false
@@ -46,6 +49,7 @@ function validReport(value: unknown): value is LearningReport {
   if (!object(value) || !((value.schemaVersion === 2 && value.contentVersion === 2 && value.policyVersion === policyVersion)
     || (value.schemaVersion === 1 && value.contentVersion === 1 && value.policyVersion === 'two-challenge-v1'))
     || !isTopic(value.topic) || !short(value.runId) || !whole(value.seed)
+    || value.customDiscoveryId !== undefined && !isCustomId(value.customDiscoveryId)
     || (value.chainId !== undefined && !short(value.chainId))
     || (value.previousRunId !== undefined && (!short(value.previousRunId) || value.previousRunId === value.runId))
     || typeof value.completed !== 'boolean' || !['pending', 'completed', 'unavailable'].includes(String(value.practice))) return false
@@ -138,6 +142,8 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
       tutorialSeen: value.tutorialSeen === true }
     if (Array.isArray(value.quests)) data.quests = value.quests.filter(validQuest)
       .filter((quest, index, quests) => quests.findIndex((other) => other.id === quest.id) === index).slice(0, 20)
+    if (Array.isArray(value.customQuests)) data.customQuests = value.customQuests.filter(validCustomSummary)
+      .filter((entry, index, entries) => entries.findIndex(({ id }) => id === entry.id) === index).slice(0, 20).map(cleanCustomSummary)
     if (Array.isArray(value.reports)) data.reports = value.reports.filter(validReport).slice(0, maxReports).map((report) => {
       const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
       return { ...report, trialId: trial.id, trialVersion: report.trialVersion ?? trial.version }
@@ -151,6 +157,7 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
       if (Array.isArray(assessmentSignatures)) data.assessmentExposed[topic] = assessmentSignatures.filter(short).slice(-100)
     }
     const damaged = value.reports !== undefined && (!Array.isArray(value.reports) || value.reports.some((report) => !validReport(report)))
+      || value.customQuests !== undefined && (!Array.isArray(value.customQuests) || value.customQuests.some((entry) => !validCustomSummary(entry)))
       || value.quests !== undefined && (!Array.isArray(value.quests) || value.quests.some((quest) => !validQuest(quest)))
     return { data, status: damaged ? 'damaged' : 'ok' }
   } catch { return { data: blank(), status: 'damaged' } }
@@ -183,6 +190,17 @@ export function saveReport(report: LearningReport, storage?: StorageLike) {
 export function saveQuest(quest: Quest) {
   if (!validQuest(quest)) return false
   return update((data) => { data.quests = [quest, ...data.quests.filter((entry) => entry.id !== quest.id)].slice(0, 20) })
+}
+
+export function saveCustomSummary(summary: CustomSummary) {
+  if (!validCustomSummary(summary)) return false
+  return update((data) => {
+    data.customQuests = [cleanCustomSummary(summary), ...data.customQuests.filter(({ id }) => id !== summary.id)].slice(0, 20)
+  })
+}
+
+export function deleteCustomSummary(id: string) {
+  return update((data) => { data.customQuests = data.customQuests.filter((entry) => entry.id !== id) })
 }
 
 export function deleteQuest(id: string) {

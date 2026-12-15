@@ -369,20 +369,48 @@ npm run test:e2e -- e2e/journal.e2e.ts e2e/positioning.e2e.ts --grep 'E42 explor
 The built homepage also passed the DejaVu Sans layout probe at 1440 × 900, 375 × 812, 320 × 640 and 812 × 375. At 320 px, document width was 320 px with Audio settings closed and open. Desktop and forced-font 320 px screenshot inspection confirmed the three stage labels fit and the mobile descriptions wrap within their columns. This local probe used the Ubuntu font in Windows Chromium. Full GitHub Actions regression remains pending under §28.8.
 
 
-## Personal Quests V3 / Custom Quest Engine — planned verification
+## Personal Quests V3 / Custom Quest Engine
 
-**Status (15 December 2026): approved design only; no V3 backend, trace, gameplay, learner or CI results yet.** Existing V2 and prior technical results above are unchanged. Follow [BUILD.md §31](../BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment) and §28.8; continue §16 learner evaluation independently.
+Local verification on Windows used Node 25.2.1, Playwright 1.57.0 Chromium and MSYS2 GCC 16.2.0 in C++17 mode. The project still pins Node 22.24.0 for CI. The release gate is full GitHub Actions regression under [BUILD.md §28.8](../BUILD.md#288-acceptance-gates-and-efficient-verification). Physical-device testing and learner evaluation remain pending.
 
-| Gate | Planned evidence | Status |
-| --- | --- | --- |
-| E84 | Candidate JSCPP or bounded interpreter comparison with trusted native C++17 checkpoints, version/licence, worker feasibility, actual backend choice | Pending |
-| E85 | Exact Slice A mixed traces; invalid syntax/types/order, overflow, division by zero, bad index, unsupported source, timeout/limits/cancel and no transmission | Pending |
-| E86 | Reusable map reachability, source/state/decision parity, retry without state mutation, commit guards, keyboard/touch and screenshots | Pending |
-| E87 | Slice B calls/recursion/value/reference and pointer aliasing/lifetime correctness and rejection cases | Pending |
-| E88 | Distinct supported errors lead to relevant fresh practice; independent reserved assessment, honest unavailable cases, reports/Journal provenance | Pending |
-| E89 | V2 fallback, all 16 curated routes, production root/subpath, local consent/recovery, legacy reports, deletion/export/clear, mobile/audio/accessibility | Pending |
-| E90 | Actual fixture counts/failures, timings, bundle impact, supported subset, test commands, full CI, limitations and release decision | Pending |
+### Backend decision
 
-Initial trusted oracle example: int a[3]={2,5,8}; int sum=0; for(int i=0;i<3;i++){if(a[i]>4){sum+=a[i];}}. Expected final sum=13; independently verify every relevant branch, index, counter and accumulation checkpoint before accepting exact trace. Include contrasting inputs, false branch, zero iterations, distinct frame identities and alias changes as supported. Native compiler runs only trusted repository fixtures, never uploaded student source.
+The optional feasibility probe ran JSCPP 2.0.9 (MIT) against five fixed native C++17 programs. Four matched the native return value. The mixed array/loop debugger showed the accumulator changes 0 → 5 → 13. The pointer fixture produced the expected writes, and the short-circuit and recursive return values matched. JSCPP rejected a valid `int&` parameter that returned 14 natively. Its debugger reported line positions in the preprocessed source and flattened visible variables across recursive frames. When a callee reached its local declaration, the listing could still display the caller’s local under the same name. This interface did not supply the source and alias guarantees required for exact play. [JSCPP upstream](https://github.com/felixhao28/JSCPP) · [MIT licence](https://github.com/felixhao28/JSCPP/blob/master/LICENSE)
 
-Use relevant targeted unit/native and Playwright tests only locally. No full local E2E suite, repeated unchanged passing tests, weakened assertions or fabricated results. Full unit suite once only if shared changes warrant; lint/build at coherent checkpoints; full regression through GitHub Actions. Record actual commands, versions, denominators, failures, exclusions, screenshots, performance, physical-device status and learner limitations. No efficacy claim or winning-odds estimate; stable V2 release if V3 is not verified.
+Direct browser bundling exposed Node `util` and `stream` dependencies. Browserify made the test worker load in Chromium at approximately 517 KB minified (109 KB gzip), with 54 ms measured worker startup and execution for the four-iteration sample. The debugger completed 17 steps with `maxTimeout: 0`, and Chromium terminated a nonterminating debugger fixture without a response. The debugger ignored its own timeout setting. The host could terminate the worker. The JSCPP package SHA-256 was `fa83b3ef9eefb1ee496eb06a70bbb96012d9004bf4529313001fd2ab07d629f6`. JSCPP and Browserify were installed in a temporary feasibility directory only.
+
+The selected backend uses the existing tree-sitter-cpp 0.23.4 grammar and web-tree-sitter 0.27.2 worker, a typed lowering pass and MindTrace’s bounded interpreter. The final Pages worker bundle measured 116.21 KB (27.2 KB gzip). In one local Chromium smoke per base path, the mixed snippet became playable after 148 ms at `/` and 121 ms at `/MindTrace/`. These are individual preview timings, including automated click and rendering overhead.
+
+To reproduce the optional JSCPP probe, create a scratch directory and run the following with its path in place of `<scratch>`. Set `MINDTRACE_CXX` to an available C++17 compiler if `g++` is not on PATH. Only fixed fixtures reach the native compiler.
+
+```sh
+npm install --prefix <scratch> --no-save --no-package-lock --ignore-scripts JSCPP@2.0.9 browserify@17.0.1
+node tests/fixtures/jscpp-feasibility.mjs <scratch>
+```
+
+### Acceptance checks
+
+| Gate | Local results |
+| --- | --- |
+| E84 / E85 / E87 | One trusted native executable covered three scenarios with 21 ordered checkpoints: mixed loops, branch and array writes; recursive reference calls, return frames and pointer rebind/alias writes; and a combined program with a value parameter, reference write, array update and dereference in one run. The browser interpreter matched the checkpoints and checked additional branches, scope and alias identities. Rejection tests covered undefined and unsupported operations, loop/depth/slot limits, and invalid syntax. |
+| E85 / E89 | Chromium checked paste/file parity, exact rejection with V2 suggestions, immediate cancellation, parser-startup timeout with stalled WASM, missing WASM recovery, re-import on reload, and request/storage/export inspection for source leakage. The parser and exact-execution stages have separate host deadlines. The forced wall-clock timeout case stalled parser startup. |
+| E86 | The room tests checked every station’s unique bindings and reachable interaction positions. The unit reducer rejected a stale revision. Chromium exercised room keyboard controls and emulated touch, verified that a wrong choice preserved live state, and checked for horizontal overflow at 1440 × 900, 375 × 812, 320 × 640 and 812 × 375. [Desktop gameplay](screenshots/custom-quest-desktop.png) · [Mobile gameplay](screenshots/custom-quest-mobile.png) |
+| E88 | In the same submitted program, an index error selected Array Indexing and a loop termination error selected Basic For Loops. Both selected authored variants passed the practice and independent-manifest unit checks. Chromium finished the loop path through three unseen assessment items and the linked report. Independent selection excludes seen and reserved pilot signatures and checks normalized source and operation overlap. The overlap check is conservative and does not establish equivalence for arbitrary C++. |
+| E89 | Local root and Pages previews loaded both parser WASM assets and the room texture from the matching origin and base. Browser tests checked source-free persistence, export and summary deletion, and Journal access to the retained authored report. Three existing V2 cases passed, and E42/E79 covered all 16 curated trials and homepage navigation. |
+| E90 | Targeted verification and production builds passed locally. Full GitHub Actions, physical-device checks and evaluation with learners remain pending. |
+
+The final custom unit file passed **18 tests**. The directly affected adaptive, assessment and progress files passed **50 tests** in the integration run. The earlier interpreter/recognition checkpoint passed **66 tests** across the custom and V2 parser files. Both V3 Playwright cases passed in the final two-case room run. The focused recovery case passed again after adding the Journal link for an authored report whose discovery summary was deleted. The targeted V2 cases passed in the initial combined run, which exposed issues in the new V3 cases. The two E42/E79 navigation cases passed. Lint and type-checking passed. The production build retained the existing Web Tree-sitter evaluation and large-chunk warnings.
+
+```sh
+npm run lint
+npm run build
+npm test -- tests/customQuest.test.ts
+npm test -- tests/customQuest.test.ts tests/quests.test.ts
+npm test -- tests/customQuest.test.ts tests/adaptive.test.ts tests/assessmentV2.test.ts tests/progress.test.ts
+npm run test:e2e -- e2e/customQuest.e2e.ts
+npm run test:e2e -- e2e/customQuest.e2e.ts --grep 'E85 E86'
+npm run test:e2e -- e2e/customQuest.e2e.ts e2e/quests.e2e.ts --grep 'E85 E86|E85 E87|E43 local production|E43 errors|E45 two-world'
+npm run test:e2e -- e2e/journal.e2e.ts e2e/positioning.e2e.ts --grep 'E42 explores all sixteen|E79 opens every registered'
+```
+
+The supported grammar and limits are documented in [Personal Quests](PERSONAL_QUESTS.md#personal-quests-v3). Discovery choices inform practice. New, unassisted assessment answers provide separate evidence. Learner outcome evaluation is pending.

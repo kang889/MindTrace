@@ -22,7 +22,7 @@ Open the URL printed by Vite, normally `http://localhost:5173/MindTrace/`. Choos
 
 Personal Quests accepts short C++ snippets or `.cpp` files. A browser-local parser suggests practice stages for supported syntax, and you choose which stages to save. The stages use authored examples. See [supported forms and limits](docs/PERSONAL_QUESTS.md).
 
-**Planned (not yet implemented):** Personal Quests V3 will investigate bounded exact-source adventures using one reusable RPG map, followed by evidence-linked practice and independent assessment. Existing concept practice remains the fallback. See the [gated specification](BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment). No general C++ execution or Python support is claimed.
+**Play your code** offers exact play for supported C++ in one RPG room. The browser validates and traces the submitted program, then uses observed decisions to select fresh authored practice and a separate assessment when available. **Practise concepts** remains the fallback. Your source and trace stay in the tab. Saved progress contains a source-free summary. [Supported syntax and limits](docs/PERSONAL_QUESTS.md#personal-quests-v3) · [Local verification](docs/EVALUATION.md#personal-quests-v3--custom-quest-engine)
 
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Music and sound effects default to on for fresh browsers and can be controlled separately. Saved settings take precedence. Independent assessment is silent.
 

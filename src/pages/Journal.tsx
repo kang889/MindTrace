@@ -68,6 +68,13 @@ export default function Journal() {
   const [selection, select] = useSearchParams()
   const { state } = useLocation()
   const [{ data, status }, setProgress] = useState(readProgress)
+  const orphanedCustomReports = data.reports.flatMap((report, index) => {
+    const id = report.customDiscoveryId
+    const trial = getTrial(report.trialId)
+    if (!id || !trial || data.customQuests.some((entry) => entry.id === id)
+      || data.reports.slice(0, index).some((record) => record.customDiscoveryId === id)) return []
+    return [{ id, trial }]
+  })
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 700px)').matches)
   const heading = useRef<HTMLHeadingElement>(null)
   const reportLink = useRef<HTMLAnchorElement>(null)
@@ -122,6 +129,16 @@ export default function Journal() {
       <p>See what you did in your latest saved session for each trial, including any extra practice. This browser may not have older reports.</p>
     </header>
     <section className="report-section"><h2>Personal Quests</h2>
+      {orphanedCustomReports.length > 0 && <ul aria-label="Custom Quest practice reports">
+        {orphanedCustomReports.map(({ id, trial }) => <li key={id}>
+          <Link to={trialPath('results', trial.world, trial.id, undefined, id)}>Practice report · {trial.title}</Link>
+        </li>)}
+      </ul>}
+      {data.customQuests.length > 0 && <ul aria-label="Custom Quest discoveries">
+        {data.customQuests.map((entry, i) => <li key={entry.id}>
+          <Link to={'/quests?custom=' + entry.id}>Custom Quest discovery {data.customQuests.length - i}</Link> · Exact-source discovery
+        </li>)}
+      </ul>}
       <ul>{data.quests.map((quest) => <li key={quest.id}><Link to={`/quests?quest=${quest.id}`}>{quest.title}</Link> · {quest.stages.filter((stage) => stageStatus(stage, data.reports) === 'Complete').length} of {quest.stages.length} trials complete</li>)}</ul>
       <Link className="button button-quiet" to="/quests">Open quest book / Create a quest</Link></section>
     {status !== 'ok' && <p className="topic-notice" role="status">{status === 'unavailable'

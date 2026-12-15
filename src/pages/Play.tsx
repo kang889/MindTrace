@@ -80,9 +80,9 @@ export default function Play() {
 
   useEffect(() => {
     if (session.phase === 'transfer' || session.phase === 'results') {
-      void navigate(trialPath(session.phase, topic, trial.id, quest), { replace: true })
+      void navigate(trialPath(session.phase, topic, trial.id, quest, session.custom?.discoveryId), { replace: true })
     }
-  }, [session.phase, navigate, topic, trial.id, quest])
+  }, [session.phase, session.custom?.discoveryId, navigate, topic, trial.id, quest])
 
   useEffect(() => {
     document.title = `${world.name} · MindTrace`
@@ -162,13 +162,13 @@ export default function Play() {
           <button type="button" onClick={() => setDialog('pause')}>Pause</button>
         </div>
       </header>
-      <LearningProgress stage={session.rooms.length ? 'Practise' : 'Discover'} />
+      <LearningProgress stage={session.custom || session.rooms.length ? 'Practise' : 'Discover'} />
       <section className="objective" aria-labelledby="objective-title">
         <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} width={32} height={32} alt="" />
         <div><h2 id="objective-title">{objective}</h2>{orienting && <p>{trial.description}</p>}</div>
         <p className="objective-progress">
           <span>{orienting ? 'Orientation' : `Step ${session.index + 1} of ${session.program.steps.length}`}</span>
-          {!orienting && <span className="challenge-count">Challenge {session.rooms.length + 1} of 2</span>}
+          {!orienting && <span className="challenge-count">Challenge {session.custom ? 2 : session.rooms.length + 1} of 2</span>}
         </p>
       </section>
       <div className="play-grid">

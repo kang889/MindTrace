@@ -105,7 +105,7 @@ export function describeDiscovery(session: Session) {
 }
 
 export function describePractice(session: Session) {
-  const practice = session.rooms[1]
+  const practice = session.rooms[session.custom ? 0 : 1]
   const target = practice.target
   const commits = session.history.filter(({ variantId, meaningful }) => meaningful && variantId === practice.config.variantId)
   const opportunities = practice.opportunities ?? []

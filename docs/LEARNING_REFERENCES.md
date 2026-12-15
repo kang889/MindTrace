@@ -106,17 +106,17 @@ These sources informed the §27 design. No code, styles or packages were copied 
 - For the Personal Quests panel, Primer informed the clear visual priority between actions, USWDS card guidance informed the grouping of related copy and a single link, and GOV.UK informed keeping the existing outlined action secondary to Start learning. The panel is a standalone section with MindTrace’s existing tokens and chest sprite. [Primer React](https://github.com/primer/react) · [USWDS Card](https://designsystem.digital.gov/components/card/) · [GOV.UK Button](https://design-system.service.gov.uk/components/button/)
 
 
-## Custom Quest Engine / Personal Quests V3 — proposed references
+## Custom Quest Engine / Personal Quests V3
 
-Status: approved design, feasibility and implementation pending. The following are candidate/reference uses, not evidence that any dependency has been integrated or that learner outcomes improve. See [BUILD.md §31](../BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment).
+The Custom Quest Engine uses the previously pinned Tree-sitter stack and the existing Phaser room infrastructure. The references document engineering and teaching choices. [BUILD.md §31](../BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment)
 
-| Source | Proposed use and boundary |
+| Source | Use and boundary |
 | --- | --- |
-| [JSCPP](https://github.com/felixhao28/JSCPP) | Candidate browser C++ interpreter with debugger/variable inspection. Verify pinned code/licence, actual stepping semantics, state and source mapping against independent native C++17 fixtures, worker cancellation and dependency impact. Debugger timeout is not a safety guarantee. Reject if inaccurate or unsafe. |
-| [Tree-sitter](https://github.com/tree-sitter/tree-sitter), [pinned C++ grammar](https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4), [Web binding](https://github.com/tree-sitter/tree-sitter/tree/master/lib/binding_web) | Reuse the existing parser and typed node/field inspection. A bounded typed AST interpreter is the fallback candidate; parsing does not itself prove semantic correctness. |
+| [JSCPP](https://github.com/felixhao28/JSCPP) | MIT-licensed version 2.0.9 was investigated and rejected. It matched four trusted program return values but rejected an `int&` parameter, exposed a caller local in its flat debugger variable view and required Node compatibility shims for browser bundling. [Feasibility results](EVALUATION.md#personal-quests-v3--custom-quest-engine) |
+| [Tree-sitter](https://github.com/tree-sitter/tree-sitter), [pinned C++ grammar](https://github.com/tree-sitter/tree-sitter-cpp/tree/v0.23.4), [Web binding](https://github.com/tree-sitter/tree-sitter/tree/master/lib/binding_web) | Reuses the C++ grammar and web-tree-sitter 0.27.2. A typed lowering pass restricts executable syntax, and MindTrace’s interpreter checks values, lifetimes and resource bounds. Independent C++17 fixtures verify checkpoints. |
 | [Phaser 3.90 Tilemap API](https://phaser.io/oss/docs/api-documentation/3.90.0/class/tilemaps-tilemap), [Tiled](https://github.com/mapeditor/tiled) | Reusable map/object and collision design; extend the actual RoomSpec/RoomBridge and existing Phaser implementation. Tiled is reference/design-time only, no new runtime dependency required. |
 | [Python Tutor C/C++ visualizer](https://pythontutor.com/articles/c-cpp-visualizer.html), [C++ backend](https://github.com/JuezUN/opt-cpp-backend) | Reference for source-linked state, stack and memory visualisation. Do not adopt server/Valgrind infrastructure for static deployment. |
 | [PRIMM](https://computingeducationresearch.org/projects/primm/), [OpenDSA JSAV exercises](https://opendsa.readthedocs.io/en/latest/JSAVExercise.html) | Predict/investigate code, separate model state from learner decisions; feedback, reviewed misconception evidence and independent practice remain MindTrace-specific. |
 | [MDN Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) | Existing cancellable worker approach with host-enforced resource limits; not a standalone security sandbox. |
 
-Record actual versions/commits, licence verification, what was reused or rejected, reproducible feasibility results and reasons in this section after implementation. Update third-party notices only when actual code/assets/dependencies are adopted. No invented benchmarks, research outcomes or compatibility.
+Runtime dependencies and asset licences were unchanged. Learner evaluation is pending.

@@ -1,4 +1,4 @@
-﻿# Personal Quests V2
+﻿# Personal Quests
 
 The creator lives at #/quests and the journal lists saved quests. Input is transient C++ text. The worker validates 2 KiB UTF-8, 2,000 syntax nodes and depth 64, with a 2-second main-thread deadline and termination on cancellation/unmount. Each request owns a worker and releases its parser/tree. Worker failure is confined to the creator.
 
@@ -26,19 +26,37 @@ Limits include conservative syntax recognition, finite authored examples/assessm
 See [E65–E71 results](EVALUATION.md#four-world-expansion-and-personal-quests-v2) and [pinned provenance](LEARNING_REFERENCES.md#personal-quests-parser-references).
 
 
-## Personal Quests V3 — approved extension (not implemented)
+## Personal Quests V3
 
-See [BUILD.md §31](../BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment) for the canonical requirements. V2 above remains the current implemented behaviour and reliable fallback.
+[BUILD.md §31](../BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment) defines the supported exact-source adventure. Personal Quests still offers V2 concept practice.
 
 | Mode | Behaviour |
 | --- | --- |
 | Practise concepts (V2) | Match source patterns to existing separate registered trials. |
-| Play your code (V3, pending) | Validate and interpret a bounded executable C++ fragment, then generate one continuous interactive adventure preserving actual source, values, order and combined behaviour. |
+| Play your code (V3) | Validate and interpret a bounded executable C++ fragment, then generate one continuous interactive adventure preserving actual source, values, order and combined behaviour. |
 
-The exact option requires a verified whole supported fragment and deterministic entry/inputs. Do not invent call arguments or silently remove unsupported statements. Candidate JSCPP must pass native-oracle feasibility and safety checks; otherwise use a bounded typed AST interpreter if it passes the same checks. Tree-sitter syntax recognition alone cannot establish correctness. No native execution of student code, LLM, server or external source transmission.
+The local worker validates the whole submission and builds a bounded trace before offering exact play. A statement fragment runs in one implicit local scope. A complete program starts at `int main()` with no arguments. Declare helper functions before their first use, apart from a function’s own recursive calls. Submissions with only a helper definition can use concept practice. [Backend evaluation](EVALUATION.md#personal-quests-v3--custom-quest-engine)
 
-Planned Slice A: bounded signed integer operations, assignments, blocks, comparisons, if/else, for/while, fixed integer arrays, indexed read/write and their combinations. Planned Slice B: supported free-function calls/returns, bounded recursion, simple value/reference parameters, live local integer pointer bindings, copying/rebinding and dereference/write. Publish only verified forms. Dynamic allocation, general pointer arithmetic, unsupported types, STL, classes/templates, I/O and arbitrary C++ remain out of scope. Reject invalid or undefined operations, ambiguous order, unknown inputs and exceeded limits; show a reason and offer V2 without claiming exactness.
+**Supported forms**
 
-Retain existing input/AST/deadline restrictions; proposed V3 execution limits are in §31.3. The reusable RPG map consumes validated source-linked state transitions, not arbitrary source. A wrong answer cannot change the canonical state. Exact Discover is followed by eligible fresh existing practice and independent assessment where reviewed opportunities exist, with transparent coverage and unavailable cases.
+- Slice A supports 32-bit signed local integers, ordinary decimal literals in range, assignments and compound arithmetic assignments, standalone increments and decrements, pure arithmetic and comparisons, short-circuit `&&` and `||`, blocks, `if/else`, bounded `for` and `while`, and local `int a[N]` with literal length 1–5. Arrays can use a brace initializer with zero fill for omitted elements or be written before their first read.
+- Slice B supports direct calls to defined `int` helpers as standalone statements or whole initializers, assignment values or return expressions. Recursive helpers can store a child result in an integer before combining it. Parameters can be `int` or `int&`. Local `int*` pointers can take the address of a live local integer, copy or rebind that address, and read or write through it. Names in different invocations have distinct cell IDs.
+- The interpreter rejects unsupported forms anywhere in the submission and stops on undefined or out-of-bounds execution. Examples include preprocessor directives, I/O, STL, arbitrary calls, global data in a program with `main`, array decay, pointer arithmetic, casts, null dereference, uninitialised reads, dangling access and signed overflow. Use a statement for each mutation, and save a call result to a local before using it as part of a larger expression. The display presents independent pure operands in source order.
 
-Keep imported source transient by default. Any persisted source or source-derived trace requires explicit local-saving consent; without consent, reload may require re-import. Version and validate metadata, preserve old quests/reports and existing delete/clear/export behaviour. Record actual grammar, supported examples, limitations and tested recovery here after implementation; no new supported claims yet.
+The limit is 2 KiB of source, 2,000 AST nodes and syntax depth 64. Parsing and execution each have a 2-second deadline. Exact tracing allows 1,000 primitive operations, 100 transitions, five iterations per loop invocation, five call frames including entry, 16 live object slots including array elements, and at most 20 decisions. Remaining transitions are shown without scoring. Exceeding an execution bound makes exact play unavailable and keeps any applicable V2 suggestions.
+
+The room shows the current source line, live state and a matching station. Wrong choices leave the state unchanged. The discovery summary can suggest fresh authored practice where it observed a reviewed skill. A three-question independent assessment uses the existing trial bank and excludes seen and overlapping examples. If a suitable practice or three eligible questions are unavailable, the UI says so.
+
+The app keeps imported source and its trace in tab memory. There is no source-save option. Reloading or leaving the live run requires re-import. The browser saves only a bounded discovery summary, observed skill names and links to authored practice and assessment reports. Delete the summary from Personal Quests or clear all local progress from the report. Exporting a linked report includes the authored evidence and its discovery ID. Local storage and exports omit submitted source, file names, live values and traces.
+
+Try this combined fragment:
+
+~~~cpp
+int a[3] = {2, 5, 8};
+int total = 0;
+for (int i = 0; i < 3; ++i) {
+    if (a[i] > 4) total += a[i];
+}
+~~~
+
+The trace finishes with `total = 13`.

@@ -198,6 +198,14 @@ code { font-family: var(--mono); }
 .game-frame { position: relative; isolation: isolate; box-sizing: content-box; }
 .game-frame:focus-visible { outline-offset: -3px; z-index: 2; }
 .game-frame .phaser-mount, .game-frame canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; image-rendering: pixelated; }
+.custom-quest .game-slot { grid-template-columns: minmax(0, 1fr); }
+.custom-quest .game-frame { max-width: 100%; height: auto !important; aspect-ratio: 5 / 3; }
+.custom-source-range, .custom-variables { overflow-wrap: anywhere; }
+.custom-quest .frames li { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.custom-quest .frame-active { border-color: var(--accent); }
+.custom-variables { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; }
+.custom-quest .frames li code { overflow-wrap: anywhere; }
+.custom-variables div:nth-child(odd) { border-left: 0; }
 .prop-label {
   z-index: 1; pointer-events: none; position: absolute; transform: translate(-50%, -100%);
   background: #151c25; color: var(--text); border: 1px solid #958f8b;
@@ -497,7 +505,7 @@ button.journal-trial {
 }
 @media (max-width: 1099px) {
   .play-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "map" "trace" "action"; }
-  .play-orient .play-grid, .play-feedback .play-grid { grid-template-areas: "map" "action" "trace"; }
+  .play-orient .play-grid, .play-feedback .play-grid, .custom-quest .play-grid { grid-template-areas: "map" "action" "trace"; }
   .trace { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {

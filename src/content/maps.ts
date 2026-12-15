@@ -1,6 +1,7 @@
 import type { Choice, Prop, Topic } from '../engine/types'
 import { key, point } from '../game/world/grid'
 import type { Point } from '../game/world/grid'
+import type { Station } from '../quests/customTrace'
 
 export type RoomObject = Point & { id: string; label: string; prop: Prop }
 export type RoomSpec = { spawn: Point; blocked: ReadonlySet<string>; objects: readonly RoomObject[] }
@@ -88,4 +89,22 @@ export function roomFor(topic: Topic, options?: readonly Choice[]): RoomSpec {
     ? options.map((choice, index) => ({ ...choicePosition(topic, choice, index), id: choice.id, prop: choice.prop, label: choice.label }))
     : [{ ...anchors[topic].sign, id: 'orient', prop: 'sign' as const, label: 'Read the sign' }]
   return { spawn: point(3, 9), blocked: boundaries[topic], objects }
+}
+
+const customStations = {
+  update: { prop: 'update', anchors: [point(6, 8), point(9, 8), point(12, 8)] },
+  gate: { prop: 'body', anchors: [point(7, 6), point(10, 6), point(13, 6)] },
+  array: { prop: 'chest', anchors: anchors.arrays.choices },
+  stack: { prop: 'return', anchors: [point(7, 7), point(10, 7), point(13, 7)] },
+  memory: { prop: 'rune', anchors: [point(8, 9), point(11, 9), point(14, 9)] },
+} as const
+
+export function customQuestRoom(station?: Station, options: readonly { id: string; label: string }[] = []): RoomSpec {
+  const placement = station && customStations[station]
+  return {
+    spawn: point(6, 9), blocked: boundaries.memory,
+    objects: placement ? (options.length ? options : [{ id: 'continue', label: 'Continue' }]).map((choice, index) => ({
+      ...placement.anchors[index], id: choice.id, label: choice.label, prop: placement.prop,
+    })) : [{ ...anchors.memory.sign, id: 'orient', label: 'Read the sign', prop: 'sign' }],
+  }
 }

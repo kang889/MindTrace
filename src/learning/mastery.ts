@@ -66,6 +66,7 @@ export type LearningReport = {
   runId: string
   trialId?: TrialId
   trialVersion?: number
+  customDiscoveryId?: string
   chainId?: string
   previousRunId?: string
   topic: Topic
@@ -96,7 +97,7 @@ export type SessionEvent = {
 }
 
 export function latestTrialReport(records: readonly LearningReport[], topic: Topic, trialId: TrialId) {
-  return records.find((record) => record.topic === topic && (record.trialId ?? defaultTrial(topic).id) === trialId)
+  return records.find((record) => !record.customDiscoveryId && record.topic === topic && (record.trialId ?? defaultTrial(topic).id) === trialId)
 }
 
 export function linkedPracticeCycles(report: LearningReport, records: readonly LearningReport[]) {

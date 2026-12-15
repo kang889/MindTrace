@@ -105,10 +105,10 @@ function PracticeSummary({ session, startAssessment, practiseAgain }: Pick<Props
       {untested.length > 0 && <p><strong>This challenge didn’t test</strong> · {list.format(untested.map((name) => name.toLowerCase()))}</p>}
     </section>
     <section aria-labelledby="compare-heading">
-      <h2 id="compare-heading">How you did in both challenges</h2>
+      <h2 id="compare-heading">{session.custom ? 'How you did in practice' : 'How you did in both challenges'}</h2>
       <dl className="checkpoint-comparison">
         {session.rooms.map((room, index) => <div key={room.signature}>
-          <dt>Challenge {index + 1}</dt>
+          <dt>Challenge {session.custom ? 2 : index + 1}</dt>
           <dd>{room.independentAttempts ? <><strong>{room.independentCorrect} / {room.independentAttempts}</strong> correct on the first try without help</>
             : 'No first tries without help'}</dd>
           <dd>{room.assistedSteps} {room.assistedSteps === 1 ? 'step' : 'steps'} completed with help</dd>
@@ -119,7 +119,7 @@ function PracticeSummary({ session, startAssessment, practiseAgain }: Pick<Props
       <button type="button" className="button-primary" onClick={startAssessment}>Start final assessment</button>
       {session.replay && <button type="button" onClick={practiseAgain}>Practise again</button>}
     </div>
-    <p className="checkpoint-note">{session.replay ? 'Practise again starts a fresh Challenge 1 in this world.'
+    <p className="checkpoint-note">{session.replay ? session.custom ? 'Practise again opens a fresh authored challenge.' : 'Practise again starts a fresh Challenge 1 in this world.'
       : 'There are no fresh traces available for another cycle. The assessment is ready.'}</p>
   </div>
 }

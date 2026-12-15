@@ -52,6 +52,7 @@ export default function Results() {
   const navigate = useNavigate()
   const [search] = useSearchParams()
   const fromJournal = search.get('from') === 'journal'
+  const customId = search.get('custom')
   const journalPath = `/journal?world=${topic}&trial=${trial.id}`
   const journalState = fromJournal ? { focusReport: true } : undefined
   const [confirmClear, setConfirmClear] = useState(false)
@@ -60,7 +61,8 @@ export default function Results() {
   const heading = useRef<HTMLHeadingElement>(null)
   const report = session.phase === 'results' ? makeReport(session) : quest
     ? saved.data.reports.find((entry) => quest.stage.runIds.includes(entry.runId) && entry.trialId === trial.id && (!search.get('run') || entry.runId === search.get('run')))
-    : latestTrialReport(saved.data.reports, topic, trial.id)
+    : customId ? saved.data.reports.find((entry) => entry.customDiscoveryId === customId && entry.trialId === trial.id)
+      : latestTrialReport(saved.data.reports, topic, trial.id)
   useEffect(() => { heading.current?.focus() }, [])
   useEffect(() => {
     if (!completionCue(session, false)) return
@@ -76,7 +78,7 @@ export default function Results() {
     manager.cue(`completed:${session.runId}`, questComplete ? 'quest' : 'trial')
   }, [manager, quest, session])
   if (session.phase === 'transfer') return <Navigate to={trialPath('transfer', topic, trial.id, quest)} replace />
-  if (!report) return <Navigate to={trialPicker(topic)} replace state={{ noReport: true }} />
+  if (!report) return <Navigate to={customId ? '/quests?custom=' + customId : trialPicker(topic)} replace state={{ noReport: true }} />
 
   const records = [...session.archivedCycles, ...saved.data.reports]
   const previous = linkedPracticeCycles(report, records)
@@ -98,9 +100,10 @@ export default function Results() {
       <Link className="back-link" to={fromJournal ? journalPath : '/topics'} state={journalState}>
         <span aria-hidden="true">←</span> {fromJournal ? 'Back to My Learning' : 'Worlds'}
       </Link>
-      <LearningProgress stage={report.assessment ? 'Assessment' : report.rooms.length === 2 ? 'Practise' : 'Discover'} />
+      <LearningProgress stage={report.assessment ? 'Assessment' : report.customDiscoveryId || report.rooms.length === 2 ? 'Practise' : 'Discover'} />
       <h1 ref={heading} tabIndex={-1}>Learning report</h1>
       <p>{worlds[topic].name} · {trial.title}</p>
+      {report.customDiscoveryId && <p>Authored practice after <Link to={'/quests?custom=' + report.customDiscoveryId}>Custom Quest discovery</Link>. Discovery choices are recorded separately.</p>}
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save the report. You can export it now.</p>}
     <section className="report-section report-leading" aria-labelledby="skills-heading">
@@ -147,7 +150,7 @@ export default function Results() {
       {report.rooms.length === 0 && <p>No completed challenges to show yet.</p>}
       {report.rooms.length > 0 && <ul className="report-rooms">
         {report.rooms.map((room, index) => <li key={room.signature}>
-          <strong>Challenge {index + 1}</strong>
+          <strong>{report.customDiscoveryId ? 'Authored practice' : `Challenge ${index + 1}`}</strong>
           <p>{room.independentAttempts ? `${room.independentCorrect} / ${room.independentAttempts} correct on the first try without help` : 'No first attempts without help'}</p>
           {room.assistedSteps > 0 && <p>{room.assistedSteps} {room.assistedSteps === 1 ? 'step' : 'steps'} completed with help</p>}
           {room.repeated && <p>You’ve played this challenge before.</p>}

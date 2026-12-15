@@ -25,7 +25,8 @@ export function assessmentStatus({ assessment, completed }: LearningReport) {
   return completed ? 'Assessment complete' : 'Assessment incomplete'
 }
 
-export function challengeProgress({ rooms }: LearningReport) {
+export function challengeProgress({ rooms, customDiscoveryId }: LearningReport) {
+  if (customDiscoveryId) return rooms.length ? 'Authored practice complete' : 'Authored practice incomplete'
   return `${rooms.length} of 2 challenges complete`
 }
 

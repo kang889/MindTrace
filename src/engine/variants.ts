@@ -9,6 +9,7 @@ import { validTraceChoices } from './validate'
 
 export type VariantReason = 'initial' | 'repair' | 'parallel' | 'skill_practice'
 export type VariantRequest = {
+  allow?: (program: Program) => boolean
   previous: LevelConfig
   seed: number
   ordinal: number
@@ -68,6 +69,7 @@ export function generateVariant(request: VariantRequest): Program | undefined {
     }
     try {
       const program = trial.build(config)
+      if (request.allow && !request.allow(program)) continue
       const primary = target ? trial.opportunities(program, target).length : 0
       if (target && !primary || request.reason === 'initial' && trial.usableDiscovery && !trial.usableDiscovery(program)) {
         request.reject?.(identity, 'no_discriminating_opportunity')

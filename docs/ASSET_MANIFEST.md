@@ -15,6 +15,8 @@ Paths in the second column are relative to the root of the Ninja Adventure archi
 | `arrays/preview.png`, `memory/preview.png` | Corresponding local room PNG, `common/hero.png` frame 0, and `common/props.png` frame 3 (Array Ruins) or 8 (Memory Vault), zero-based | 320×192 previews composed at the live room's spawn and three interaction anchors. |
 | `common/silkscreen.ttf` | Silkscreen Regular, Google Fonts distribution | Unmodified OFL font for the wordmark. |
 
+The Personal Quests Trace chamber reuses `memory/room.png` and the existing hero and prop atlas. Its separate spawn and station anchors are defined in `src/content/maps.ts`. It uses frames 0, 1, 3, 4, 7 and 8 of `common/props.png`. No new source artwork is included.
+
 ## Sanctuary room source tiles
 
 All sheets below are within `Backgrounds/Tilesets/` in the [CC0 Ninja Adventure asset pack](https://pixel-boy.itch.io/ninja-adventure-asset-pack) by Pixel-Boy and AAA. Coordinates are zero-based (column, row) on the 16×16 sprite grid. Ranges include their end tiles. The downloaded asset archive has SHA-256 `ef3c0abcac9f3e124476a8d5ab0a525d69e59f6d2fdef5c621e8260f5c62d1eb`.

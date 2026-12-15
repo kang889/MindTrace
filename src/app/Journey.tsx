@@ -4,11 +4,13 @@ import { isTopic } from '../content/worlds'
 import { signature } from '../engine/signature'
 import type { Topic, TrialId } from '../engine/types'
 import { defaultTrial, getTrial } from '../engine/concepts/registry'
-import { createSession, makeReport, reduceSession } from '../session/controller'
+import { createCustomPracticeSession, createSession, makeReport, reduceSession } from '../session/controller'
 import type { Command, Session } from '../session/controller'
 import { linkQuestRun, readProgress, rememberAssessmentItem, rememberVariant, saveReport } from '../storage/progress'
 import type { Quest, QuestStage } from '../quests/metadata'
 import { trialPicker } from './trialPaths'
+import { isCustomId, pendingCustomPractice, prepareCustomPractice } from '../quests/customLearning'
+import type { CustomPractice } from '../quests/customLearning'
 
 type Run = {
   quest?: { entry: Quest; stage: QuestStage }
@@ -35,7 +37,7 @@ function newRunId(seed: number) {
   return globalThis.crypto?.randomUUID?.() ?? `run-${seed}-${performance.now()}`
 }
 
-function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
+function ActiveJourney({ topic, trialId, custom }: { topic: Topic; trialId: TrialId; custom?: CustomPractice }) {
   const { pathname, search } = useLocation()
   const [quest] = useState(() => {
     const params = new URLSearchParams(search)
@@ -45,11 +47,21 @@ function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
   })
   const [session, dispatch] = useReducer(reduceSession, topic, (value) => {
     const { runId, seed, options } = runParameters(value)
+    if (custom) return createCustomPracticeSession(custom, runId, options)
     return createSession(quest ? { kind: 'question-derived', trialId, seed, sourceRef: quest.entry.id,
       questId: quest.entry.id, stageId: quest.stage.id, sourceSpans: quest.stage.spans, fidelity: 'concept-practice' }
       : { kind: 'curated', trialId, seed }, runId, 0, options)
   })
   const [storageFailed, setStorageFailed] = useState(false)
+  const release = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    window.clearTimeout(release.current)
+    return () => {
+      release.current = window.setTimeout(() => {
+        if (custom && pendingCustomPractice(custom.discoveryId, trialId) === custom) prepareCustomPractice()
+      }, 0)
+    }
+  }, [custom, trialId])
   const start = useRef(performance.now())
   const exposedSignature = signature(session.program.config)
   const previousCycle = session.archivedCycles.at(-1)
@@ -101,6 +113,7 @@ function ActiveJourney({ topic, trialId }: { topic: Topic; trialId: TrialId }) {
   return <Context.Provider value={{ quest, session, dispatch: send, abandon, restart, practiseAgain, storageFailed, recordAssessmentExposure }}>
     {quest && <aside className="content-width quest-context"><Link className="button button-quiet" to={`/quests?quest=${quest.entry.id}`}>{quest.entry.title} · Return to quest</Link>
       <p>Trial {quest.entry.stages.findIndex((stage) => stage.id === quest.stage.id) + 1} of {quest.entry.stages.length}. Practise the concepts in your code. The game uses a different example.</p></aside>}
+    {custom && <aside className="content-width quest-context"><Link to={'/quests?custom=' + custom.discoveryId}>Custom Quest discovery</Link><p>This authored challenge practises a concept from your run.</p></aside>}
     <Outlet /></Context.Provider>
 }
 
@@ -112,12 +125,17 @@ export function useJourney() {
 
 export default function Journey() {
   const { topic, trialId } = useParams()
-  const { search } = useLocation()
+  const { search, pathname } = useLocation()
   if (!isTopic(topic)) return <Navigate to="/topics" replace state={{ unavailable: true }} />
   const trial = trialId === undefined ? defaultTrial(topic) : getTrial(trialId)
   const params = new URLSearchParams(search)
   if (params.has('quest') && !readProgress().data.quests.some((quest) => quest.id === params.get('quest')
     && quest.stages.some((stage) => stage.id === params.get('stage') && stage.trialId === trial?.id))) return <Navigate to="/quests" replace />
-  return trial?.world === topic ? <ActiveJourney key={`${trial.id}:${params.get('quest') ?? ''}:${params.get('stage') ?? ''}`} topic={topic} trialId={trial.id} />
+  const customId = params.get('custom')
+  const custom = customId && trial ? pendingCustomPractice(customId, trial.id) : undefined
+  if (customId && (!isCustomId(customId) || params.has('quest'))) return <Navigate to="/quests" replace />
+  if (customId && !custom && !pathname.startsWith('/results/')) return <Navigate to={'/quests?custom=' + customId} replace />
+  return trial?.world === topic ? <ActiveJourney key={[trial.id, params.get('quest'), params.get('stage'), customId].join(':')}
+    topic={topic} trialId={trial.id} custom={custom || undefined} />
     : <Navigate to={trialPicker(topic)} replace state={{ unavailable: true }} />
 }
