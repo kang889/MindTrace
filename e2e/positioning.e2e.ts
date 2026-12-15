@@ -11,19 +11,46 @@ test('E79 opens every registered trial from concept-first navigation and keeps t
   const chooser = page.getByRole('region', { name: 'Choose a concept to practise' })
   await expect(page.getByText('Adaptive C++ learning adventure', { exact: true })).toBeVisible()
   await expect(page.getByText('Play the logic. Understand the code.', { exact: true })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'How MindTrace works' }).getByRole('listitem')).toHaveText([
+  const cycle = page.getByRole('region', { name: 'How MindTrace works' })
+  await expect(cycle.getByRole('listitem')).toHaveText([
     /^Discover/, /^Practise/, /^Assessment/,
   ])
+  await expect(cycle.locator('p')).toHaveText(['Find learning gaps', 'Adaptive challenges', 'Solve unseen code'])
+  await expect(cycle.locator('.topics-stage-arrow[aria-hidden="true"]')).toHaveCount(2)
+  await expect(cycle.locator('[aria-current]')).toHaveCount(0)
   await expect(chooser.getByText(`${trials.length} trials`, { exact: true })).toBeVisible()
+  await expect(page.getByText(/Learner evaluation is pending/)).toBeHidden()
+  await expect(page.getByText('Music', { exact: true })).toBeHidden()
 
-  for (const [name, width, height] of [['desktop', 1280, 820], ['375', 375, 812], ['320', 320, 640], ['landscape', 812, 375]] as const) {
+  for (const [name, width, height] of [['desktop', 1440, 900], ['375', 375, 812], ['320', 320, 640], ['landscape', 812, 375]] as const) {
     await page.setViewportSize({ width, height })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await expect(start).toBeInViewport()
     expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    if (name === 'desktop') {
+      const cycleHeight = (await cycle.boundingBox())!.height
+      expect(cycleHeight).toBeGreaterThanOrEqual(100)
+      expect(cycleHeight).toBeLessThanOrEqual(120)
+      await expect(chooser.getByRole('link').first()).toBeInViewport({ ratio: .5 })
+      const gold = await start.evaluate((button) => getComputedStyle(button).backgroundColor)
+      await expect(cycle.getByText('Practise', { exact: true })).toHaveCSS('color', gold)
+    }
     await page.screenshot({ path: info.outputPath(`positioning-home-${name}.png`), fullPage: true })
+    if (width === 320) {
+      const settings = page.getByText('Audio settings', { exact: true })
+      await settings.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('checkbox', { name: 'Music', exact: true })).toBeChecked()
+      await expect(page.getByRole('checkbox', { name: 'Sound effects', exact: true })).toBeChecked()
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('checkbox', { name: 'Music', exact: true })).toBeHidden()
+    }
   }
-  await page.setViewportSize({ width: 1280, height: 820 })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const quest = page.getByRole('region', { name: 'Personal Quests' })
+  const chooserBox = (await chooser.boundingBox())!
+  expect((await quest.boundingBox())!.y).toBeGreaterThanOrEqual(chooserBox.y + chooserBox.height)
   const contrast = await start.evaluate((button) => {
     const style = getComputedStyle(button)
     const luminance = (colour: string) => colour.match(/\d+/g)!.slice(0, 3).map(Number).map((value) => {
@@ -47,6 +74,8 @@ test('E79 opens every registered trial from concept-first navigation and keeps t
     await expect(link).toHaveAttribute('href', '#' + trialPicker(world.topic))
     await expect(link.getByRole('heading', { name: world.concept })).toBeVisible()
     await expect(link).toContainText(`${world.name} · ${trialList.length} trials`)
+    await expect(link).toHaveAccessibleDescription(`${trialList.length} trials`)
+    await expect(link.getByText(world.description, { exact: true })).toHaveCount(0)
     await link.click()
     await expect(page.getByRole('heading', { name: world.concept, level: 1 })).toBeFocused()
     await expect(page.getByText(world.description, { exact: true })).toBeVisible()
@@ -80,6 +109,7 @@ test('E81 opens the real quest and Journal routes and discloses technical eviden
   await page.keyboard.press('Enter')
   await expect(page.getByText(/Learner evaluation is pending/)).toBeVisible()
   await expect(page.getByText(/without running it/)).toBeVisible()
+  await expect(page.getByText(/similar challenge.*fresh practice is unavailable/)).toBeVisible()
   const repository = 'https://github.com/kang889/MindTrace'
   await expect(page.getByRole('link', { name: 'Source repository' })).toHaveAttribute('href', repository)
   for (const [label, title] of [['Technical evaluation', '# Milestone 2 verification'], ['Learning references', '# Adaptive learning implementation references'], ['Asset credits', '# Asset manifest']]) {

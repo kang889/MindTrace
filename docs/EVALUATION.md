@@ -321,3 +321,24 @@ npm run test:e2e -- e2e/positioning.e2e.ts e2e/audio.e2e.ts e2e/audio-mobile.e2e
 ```
 
 All 41 selected Playwright tests passed. The full browser regression remains assigned to GitHub Actions. The educational claims remain limited to the product’s intended learning approach and demonstrated software behaviour.
+
+### Compact homepage refinement
+
+On 15 December 2026, the compact §30.2 homepage was compared with the home page at `0047b64`. Both were rendered in Chromium with fresh browser state, 100% zoom, and Audio settings and About closed. Visible words were counted with the English `Intl.Segmenter` word-like segments of rendered `main.topics.innerText`. This includes link labels and credits and excludes the closed disclosures and non-word symbols.
+
+| Viewport in CSS px | Visible words before → after | Learning cycle height before → after | World grid top before → after |
+| --- | ---: | ---: | ---: |
+| 1440×900 | 212 → 92 | 121 → 106 px | 607 → 452 px |
+| 375×812 | 212 → 92 | 305 → 144 px | 969 → 538 px |
+| 320×640 | 212 → 92 | 353 → 144 px | 1092 → 565 px |
+| 812×375 landscape | 212 → 92 | 145 → 106 px | 655 → 422 px |
+
+Visible copy decreased by **56.6%**. This exceeds the proposed 40–50% reduction because the trial picker carries the objectives and the cards use a shared arrow instead of repeating the action label. The 106 px desktop cycle meets the approximate 100–120 px target. World navigation starts about 155 px earlier at 1440×900, where both rows begin within the initial viewport. The short landscape view still requires scrolling to reach the grid, and Start learning moves focus there directly. Both portrait widths show the first concept within their initial viewport.
+
+Inspected the final production screenshots at all four viewport sizes. None had horizontal page overflow. E79 checked the 44 px primary action, visible keyboard focus, button text contrast, the ordered explanation, all 16 playable routes and the independent audio controls at 320 px. E81 checked keyboard disclosure, the linked documents and the Personal Quest and Journal routes. Desktop audio and Pixel 7 Chromium and iPhone 13 WebKit emulation checks passed. The production measurements match the development preview measurements.
+
+`npm run lint`, `npm run build` and all 11 selected Playwright cases passed. The existing Web Tree-sitter and large-chunk build warnings remain. Full CI regression, physical-device testing and real-learner and formative usability checks remain pending.
+
+```sh
+npm run test:e2e -- e2e/positioning.e2e.ts e2e/audio.e2e.ts e2e/audio-mobile.e2e.ts e2e/worlds.e2e.ts --grep 'E79|E81|E82|A01|A03|M01|M02|world selection renders'
+```
