@@ -172,7 +172,7 @@ test('E42 shows only the latest linked evidence and updates when another tab cle
   await expect(page.getByText('No completed challenges to show yet.')).toBeVisible()
   await page.screenshot({ path: info.outputPath('report-not-started-375.png'), fullPage: true })
   const reportConcepts = page.getByRole('region', { name: 'Concept results' })
-  await expect(reportConcepts.getByText('Not assessed', { exact: true })).toHaveCount(3)
+  await expect(reportConcepts.getByRole('region', { name: 'Not assessed (3)' }).getByRole('listitem')).toHaveCount(3)
   await expect(reportConcepts.getByText('We haven’t tested this concept enough yet.')).toHaveCount(3)
   await expect(reportConcepts.locator('.concept-definition')).toHaveCount(4)
   await page.getByRole('link', { name: 'Back to My Learning', exact: true }).click()

@@ -50,16 +50,31 @@ export function Checkpoint({ session, startPractice, startAssessment, practiseAg
 }
 
 function DiscoverySummary({ session, startPractice, startAssessment }: Pick<Props, 'session' | 'startPractice' | 'startAssessment'>) {
-  const { strengths, notes, unchecked, observedDifficulty, next } = describeDiscovery(session)
+  const { strengths, notes, unchecked, next } = describeDiscovery(session)
   return <div className="checkpoint-notes">
+    <div className="checkpoint-handoff panel">
+      <section aria-labelledby="observation-heading">
+        <h2 id="observation-heading">What you struggled with</h2>
+        <p className="checkpoint-outcome">{next.observation}</p>
+      </section>
+      <section aria-labelledby="next-challenge-heading">
+        <h2 id="next-challenge-heading">Your next challenge</h2>
+        <p className="checkpoint-outcome">{next.action}</p>
+        {next.reason && <p>{next.reason}</p>}
+      </section>
+      <div className="button-row checkpoint-actions">
+        {session.next ? <button type="button" className="button-primary" onClick={startPractice}>
+          {next.personalised ? 'Start personalised practice' : 'Start Challenge 2'}</button>
+          : <button type="button" className="button-primary" onClick={startAssessment}>Start final assessment</button>}
+      </div>
+    </div>
     <section aria-labelledby="strengths-heading">
       <h2 id="strengths-heading">What you did well</h2>
       <p>{strengths.length ? `You answered steps on ${list.format(strengths.map((skill) => conceptFeedback(skill).name.toLowerCase()))} correctly without help.`
         : 'There’s too little evidence to say what you can do without help yet.'}</p>
     </section>
-    <section aria-labelledby="difficulties-heading">
+    {(notes.length > 0 || unchecked.length > 0) && <section aria-labelledby="difficulties-heading">
       <h2 id="difficulties-heading">Mistakes, help and gaps</h2>
-      {!observedDifficulty && <p>You completed this challenge without a recorded mistake or hint.</p>}
       {notes.length > 0 && <ul className="checkpoint-observations" role="list">{notes.map(({ skill, status, hypotheses, example, solved }) => {
         const { name, definition } = conceptFeedback(skill)
         return <li key={skill}>
@@ -73,16 +88,7 @@ function DiscoverySummary({ session, startPractice, startAssessment }: Pick<Prop
       {unchecked.length > 0 && <p className="checkpoint-note">
         <strong>Not yet checked without help</strong> · {list.format(unchecked.map((skill) => conceptFeedback(skill).name.toLowerCase()))}
       </p>}
-    </section>
-    <section aria-labelledby="next-challenge-heading">
-      <h2 id="next-challenge-heading">Your next challenge</h2>
-      <p><strong>{next.action}</strong></p>
-      {next.reason && <p>{next.reason}</p>}
-    </section>
-    <div className="button-row checkpoint-actions">
-      {session.next ? <button type="button" className="button-primary" onClick={startPractice}>Start Challenge 2</button>
-        : <button type="button" className="button-primary" onClick={startAssessment}>Start final assessment</button>}
-    </div>
+    </section>}
   </div>
 }
 

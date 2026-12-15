@@ -103,6 +103,22 @@ export default function Results() {
       <p>{worlds[topic].name} · {trial.title}</p>
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save the report. You can export it now.</p>}
+    <section className="report-section report-leading" aria-labelledby="skills-heading">
+      <h2 id="skills-heading">Concept results</h2>
+      {Object.entries(conceptStatusLabels).map(([status, label]) => {
+        const group = concepts.filter((concept) => concept.status === status)
+        if (!group.length) return null
+        const id = `report-${status}`
+        return <section className="report-concept-group" key={status} aria-labelledby={id}>
+          <h3 id={id} data-status={status}>{label} ({group.length})</h3>
+          <ul className="report-concepts" role="list">
+            {group.map((concept) => <li key={concept.skill}>
+              <ConceptNote concept={concept} heading={<h4>{conceptFeedback(concept.skill).name}</h4>} />
+            </li>)}
+          </ul>
+        </section>
+      })}
+    </section>
     <section className="report-section report-summary" aria-labelledby="summary-heading">
       <h2 id="summary-heading">Session summary</h2>
       <p><strong>{challengeProgress(report)}.</strong> {overview}</p>
@@ -125,17 +141,6 @@ export default function Results() {
       <Link className="button button-primary" to={journalPath} state={journalState}>My Learning</Link>
       <Link className="button" to={trialPath('play', topic, trial.id, quest)} onClick={restart}>Play again</Link>
     </nav>
-    <section className="report-section" aria-labelledby="skills-heading">
-      <h2 id="skills-heading">Concept results</h2>
-      <ul className="report-concepts" role="list">
-        {concepts.map((concept) => <li key={concept.skill}>
-          <ConceptNote concept={concept} heading={<div className="concept-heading">
-            <strong>{conceptFeedback(concept.skill).name}</strong>
-            <span data-status={concept.status}>{conceptStatusLabels[concept.status]}</span>
-          </div>} />
-        </li>)}
-      </ul>
-    </section>
     <details className="report-section report-disclosure">
       <summary><h2>Gameplay details</h2></summary>
       {report.practice === 'unavailable' && <p>No new practice challenge was available.</p>}

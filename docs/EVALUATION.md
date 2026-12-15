@@ -295,3 +295,29 @@ npm run test:e2e -- e2e/expansion.e2e.ts --grep 'References & Parameter Passing 
 ```
 
 The refinement keeps the existing bounded exposure history, so an evicted exposure cannot provide evidence of prior use. The misconception rules are authored hypotheses and their validation here is technical. New structures, freshness and a correct held-out answer each describe recorded behaviour within the app. Durable learning and transfer outside these examples require learner evidence.
+
+## Educational positioning and judge-ready UX
+
+Local verification on 15 December 2026 used Node 25.2.1 and Playwright Chromium, plus emulated Pixel 7 Chromium and iPhone 13 WebKit audio checks.
+
+| Gate | Local results |
+| --- | --- |
+| E79 | The homepage explains the learning cycle and derives the four concept counts and overall count from the registry. The keyboard Start learning action focuses the chooser, and Tab reaches its first concept link. The walkthrough opened all 16 trial routes and checked the concept-first picker headings. Reviewed the homepage at 1280×820, 375×812, 320×640 and 812×375, with no page overflow. The 320 px Arrays picker also passed its width check. |
+| E80 | Discovery presents the recorded observation and reason for the actual next challenge before the action. Tests cover supported and possible difficulties, a general mistake, help-only, parallel and familiar practice, and exhaustion. The report groups the original status results and keeps practice recommendations and expandable evidence. Browser tests checked fresh and repeated assessment evidence, answer review, export and clear, replay, saved reports, and Journal and quest linkage. |
+| E81 | Keyboard activation opens About. Browser requests returned the bundled evaluation, references and asset manifest. The public source repository was confirmed on GitHub. About describes the technical checks and states learner evaluation is pending. |
+| E82 | Preference tests cover fresh defaults, modern boolean precedence, valid legacy values, malformed or absent values and zero volumes. Browser cases verified persistence during reload and reset on clear, preserving reports and quests while changing audio settings. A01–A05 checks covered gesture unlock, one track, quiet feedback and pause, assessment silence, and one committed or completion cue where eligible. Mobile checks used emulation. |
+| E83 | The separate five-visitor formative check (purpose, learning approach and where to start) remains pending. The ten-second and four-of-five targets are evaluation criteria. The §16 learner pilot, physical-device audio listening and GitHub Actions regression also remain pending. |
+
+Contrasts checked on the changed surfaces include 11.43:1 for the primary button text, 16.25:1 for page body text, 9.55:1 for supporting text and 8.10–8.91:1 for concept headings on their world surfaces. These checks cover selected colour pairs. Playwright captured the homepage, trial picker, Discovery and report examples under `test-results`.
+
+Lint and the production build passed. Vite emitted its existing Web Tree-sitter loader and large-chunk warnings. The first focused unit run passed 78 of 79 tests and identified that unavailable practice keeps its evidence audit in a nested field. Reading that field corrected the explanation; the feedback rerun passed all 21 tests. Together the affected unit files account for 79 passing tests.
+
+```sh
+npm run test -- tests/audio.test.ts tests/progress.test.ts tests/feedback.test.ts tests/learningReport.test.ts
+npm run test -- tests/feedback.test.ts
+npm run lint
+npm run build
+npm run test:e2e -- e2e/positioning.e2e.ts e2e/audio.e2e.ts e2e/audio-mobile.e2e.ts e2e/adaptive.e2e.ts e2e/journal.e2e.ts e2e/trials.e2e.ts e2e/expansion.e2e.ts e2e/quests.e2e.ts e2e/worlds.e2e.ts e2e/onboarding.e2e.ts --grep 'E79|E81|E82|A01|A03|M01|M02|E19 / E11|assisted-only|E20 / E22|E25–E30|optional .* replays|E42 shows only|E34 shows|E36–E40|E51–E53|E67–E70|E45 two-world|world selection renders|Loopwood plays|Escape dismisses the guide'
+```
+
+All 41 selected Playwright tests passed. The full browser regression remains assigned to GitHub Actions. The educational claims remain limited to the product’s intended learning approach and demonstrated software behaviour.

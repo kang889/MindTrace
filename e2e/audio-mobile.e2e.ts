@@ -95,7 +95,7 @@ async function open(browserType: BrowserType, target: typeof targets[number], ba
   // Measure the tap target in a throwaway page; user activation is per document, so the tested page stays unactivated.
   const scratch = await context.newPage()
   await scratch.goto('./')
-  const box = (await scratch.getByRole('heading', { name: 'Choose a world' }).boundingBox())!
+  const box = (await scratch.getByRole('heading', { name: 'MindTrace', exact: true }).boundingBox())!
   await scratch.close()
   const page = await context.newPage()
   let audible = 0
@@ -211,12 +211,15 @@ for (const target of targets) {
         await startMenu(session)
         await page.getByText('Audio settings', { exact: true }).tap()
         await expect(music).toBeChecked()
-        await effects.tap()
         await expect(effects).toBeChecked()
+        await effects.tap()
+        await expect(effects).not.toBeChecked()
 
         await startMenu(session, () => page.reload())
         await page.getByText('Audio settings', { exact: true }).tap()
         await expect(music).toBeChecked()
+        await expect(effects).not.toBeChecked()
+        await effects.tap()
         await expect(effects).toBeChecked()
         await music.tap()
         await expect(music).not.toBeChecked()
@@ -224,7 +227,7 @@ for (const target of targets) {
 
         requests.length = 0
         await page.reload()
-        await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Choose a concept to practise' })).toBeVisible()
         await page.getByText('Audio settings', { exact: true }).tap()
         await expect(music).not.toBeChecked()
         await expect(effects).toBeChecked()

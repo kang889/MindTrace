@@ -36,7 +36,7 @@ async function enter(page: Page, name: string) {
 
 test('world selection renders the two licensed room previews', async ({ page }, info) => {
   await page.goto('./')
-  await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose a concept to practise' })).toBeVisible()
   await expect.poll(() => page.locator('.world-art').evaluateAll((art) => art.every((item) =>
     item instanceof HTMLImageElement && item.complete && item.naturalWidth === 320))).toBe(true)
   await page.screenshot({ path: info.outputPath('worlds.png'), fullPage: true })
@@ -89,7 +89,7 @@ test('Loopwood plays through a boundary repair and finishes with sum 6', async (
   await page.keyboard.press('e')
   await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeFocused()
   await expect(page.locator('canvas')).toHaveCount(0)
-  await action(page, 'Start Challenge 2')
+  await page.getByRole('button', { name: /^Start (personalised practice|Challenge 2)$/ }).click()
   await expect(game(page)).toBeFocused()
   await approachNorthGate(page, 'Run body', 10)
   expect(errors).toEqual([])

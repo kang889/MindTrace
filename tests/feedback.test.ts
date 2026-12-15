@@ -94,9 +94,13 @@ it('E55–E56 distinguishes observed errors, incorrect reasoning and refuted exp
     example: expect.stringContaining('you chose “Exit loop”. The code needed “Run body”.'),
   })
   expect(discovery.next.reason).toContain('You made a mistake in Challenge 1')
+  expect(discovery.next).toMatchObject({ observation: 'Mistake to review · Loop boundaries', personalised: true })
   const supported = mistake(start(), tag, 1)
   expect(supported.feedback?.confirmation?.verdict).toBe('incorrect')
   expect(supported.evidence.at(-1)?.kind).toBe('supported')
+  expect(describeDiscovery(finish(reduceSession(supported, { type: 'retry' }))).next).toMatchObject({
+    observation: expect.stringMatching(/^Difficulty shown in your reasoning/), personalised: true,
+  })
   expect(gradeConfirmation(getStep(supported).decision, 1)).toMatchObject({ selected: 'False', expected: 'True' })
   expect(commit(supported)).toBe(supported)
   const uncertain = mistake(start('recursion.basic'), 'R_RETURN.IGNORE_CHILD', 2)
@@ -109,18 +113,26 @@ it('E56 distinguishes a single suspected mistake, repeated contexts, help-only p
   const tag = 'R_TAIL_ARGS.KEEP_ACC'
   const single = mistake(start('recursion.tail'), tag, null)
   const first = reduceSession(single, { type: 'retry' })
-  expect(describeDiscovery(finish(first)).next.reason).toContain('You made a mistake in Challenge 1')
+  const singleResult = describeDiscovery(finish(first)).next
+  expect(singleResult.reason).toContain('You made a mistake in Challenge 1')
+  expect(singleResult.observation).toMatch(/^Possible difficulty/)
+  const checkpoint = finish(first)
+  expect(describeDiscovery({ ...checkpoint, next: { ...checkpoint.next!, repeated: true } }).next).toMatchObject({
+    action: expect.stringContaining('a familiar example'), personalised: false,
+  })
   const repeated = mistake(commit(first), tag, null)
   expect(describeDiscovery(finish(reduceSession(repeated, { type: 'retry' }))).next.reason).toContain('a similar mistake in different steps')
   let help = start()
   while (getStep(help).decision.skill !== 'L_ACCUM') help = commit(help)
   help = finish(reduceSession(reduceSession(help, { type: 'hint' }), { type: 'retry' }))
   const advised = describeDiscovery(help)
-  expect(advised.next.reason).toBe('You used help with this in Challenge 1.')
+  expect(advised.next).toMatchObject({ observation: 'Used help · Accumulation',
+    reason: 'You used help with this in Challenge 1.', personalised: true })
   expect(advised.notes.find(({ skill }) => skill === 'L_ACCUM')).toMatchObject({ status: 'Used help', example: undefined })
   const clean = describeDiscovery(finish(start()))
   expect(clean.observedDifficulty).toBe(false)
-  expect(clean.next.reason).toBe('The review found no specific difficulty to target.')
+  expect(clean.next).toMatchObject({ reason: 'The review found no specific difficulty to target.',
+    action: expect.stringContaining('Parallel practice'), observation: 'No mistake or use of help was recorded in this challenge.', personalised: false })
 })
 
 it('E56 explains ties, earlier evidence, rejected higher priorities and exhausted generation', () => {
@@ -145,7 +157,8 @@ it('E56 explains ties, earlier evidence, rejected higher priorities and exhauste
   const candidates = trial.candidates({ previous, seed: deriveSeed(1, 2), ordinal: 2, reason: 'parallel', seen: [], fresh: true })
   const exhaust = withBaseError(start(id, 1, [], [...exposedBase, ...candidates.map(signature)]))
   expect(exhaust.practice).toBe('unavailable')
-  expect(describeDiscovery(exhaust).next.action).toContain('still take the final assessment')
+  expect(describeDiscovery(exhaust).next).toMatchObject({ action: expect.stringContaining('still take the final assessment'),
+    observation: expect.stringMatching(/^Difficulty shown in your reasoning/), personalised: false })
 })
 
 it('E57 distinguishes verification, remaining difficulty, help, untested and familiar practice', () => {

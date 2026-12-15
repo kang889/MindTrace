@@ -12,34 +12,43 @@ type RankedGap = ReturnType<typeof inspectEvidence>['gaps'][number]
 
 function recordedPlan(session: Session) {
   const event = session.events.find(({ kind }) => kind === 'practice_planned' || kind === 'practice_unavailable')
-  const ranked: readonly RankedGap[] = Array.isArray(event?.payload.ranked) ? event.payload.ranked : []
-  const rejected: readonly { target?: string; reason: string }[] = Array.isArray(event?.payload.rejected) ? event.payload.rejected : []
+  const audit = event?.kind === 'practice_unavailable'
+    ? event.payload.audit as { ranked?: unknown; rejected?: unknown } | undefined : event?.payload
+  const ranked: readonly RankedGap[] = Array.isArray(audit?.ranked) ? audit.ranked : []
+  const rejected: readonly { target?: string; reason: string }[] = Array.isArray(audit?.rejected) ? audit.rejected : []
   return { ranked, rejected }
 }
 
-function nextChallenge(session: Session, evidence: readonly Evidence[]) {
+function nextChallenge(session: Session, evidence: readonly Evidence[], observedDifficulty: boolean) {
   const { next } = session
-  if (!next) return { action: 'A fresh practice challenge is unavailable. You can still take the final assessment.' }
   const { ranked, rejected } = recordedPlan(session)
   const rejectedTarget = (gap: Gap) => rejected.some(({ target, reason }) => target === gapKey(gap) && reason === 'no_fresh_valid_variant')
+  const observed = next?.target ?? ranked.find(rejectedTarget) ?? (!next ? ranked[0] : undefined)
+  const source = evidence.filter(({ evidenceId }) => observed?.sourceIds?.includes(evidenceId))
+  const failures = source.filter(error)
+  const contexts = new Set(failures.filter(({ unassisted }) => unassisted).map(({ contextKey }) => contextKey))
+  const supported = source.some(({ kind }) => kind === 'supported')
+  const observation = !observed ? observedDifficulty ? 'A mistake or use of help was recorded, but the review found no specific difficulty.'
+    : 'No mistake or use of help was recorded in this challenge.'
+    : `${supported ? 'Difficulty shown in your reasoning' : observed.mistakeTag ? contexts.size > 1 ? 'Difficulty seen in several steps' : 'Possible difficulty'
+      : failures.length ? 'Mistake to review' : source.some(({ kind }) => kind === 'assisted_pass') ? 'Used help' : 'Area to check'} · ${label(observed)}`
+  if (!next) return { observation, personalised: false, action: 'A fresh practice challenge is unavailable. You can still take the final assessment.' }
   const example = next.repeated ? 'a familiar example' : 'a fresh example'
   if (!next.target) {
     const unavailable = ranked.find(rejectedTarget)
     return {
-      action: `You’ll use the same rules with ${example} to see how they apply to different values.`,
+      observation, personalised: false,
+      action: `Parallel practice gives you ${example} that uses the same rules.`,
       reason: unavailable ? `A fresh challenge for ${label(unavailable).toLowerCase()} was unavailable.`
         : 'The review found no specific difficulty to target.',
     }
   }
   const selected = next.target
   const index = ranked.findIndex((gap) => gapKey(gap) === gapKey(selected))
-  const source = evidence.filter(({ evidenceId }) => selected.sourceIds?.includes(evidenceId))
-  const failures = source.filter(error)
-  const contexts = new Set(failures.filter(({ unassisted }) => unassisted).map(({ contextKey }) => contextKey))
   const previousOnly = source.length > 0 && source.every(({ runId }) => runId !== session.runId)
   const place = previousOnly ? 'in earlier practice' : source.some(({ runId }) => runId !== session.runId)
     ? 'across your practice cycles' : 'in Challenge 1'
-  const reason = source.some(({ kind }) => kind === 'supported')
+  const reason = supported
     ? `Your reasoning answer showed this difficulty ${place}.`
     : contexts.size > 1 ? `You made a similar mistake in different steps ${place}.`
       : failures.length ? `You made a mistake ${place}. The next challenge checks whether you can apply this rule on your own.`
@@ -50,6 +59,7 @@ function nextChallenge(session: Session, evidence: readonly Evidence[]) {
     && candidate.contexts.length === current.contexts.length)
   const focus = selected.mistakeTag?.startsWith('L_BOUND.') ? 'what happens right at the loop limit' : label(selected).toLowerCase()
   return {
+    observation, personalised: !next.repeated && next.reason !== 'parallel',
     action: `Challenge 2 will check ${focus} with ${example}.`,
     reason: [reason, skipped ? `A fresh example for ${label(skipped).toLowerCase()}, considered first, was unavailable.`
       : tied ? 'Several difficulties had similar evidence. The challenge starts with this one.' : undefined].filter(Boolean).join(' ') || undefined,
@@ -90,8 +100,8 @@ export function describeDiscovery(session: Session) {
     }]
   })
   const unchecked = skills.filter((skill) => !strengths.includes(skill) && !notes.some((note) => note.skill === skill))
-  return { strengths, notes, unchecked, observedDifficulty: commits.some(({ correct, assisted }) => !correct || assisted),
-    next: nextChallenge(session, cumulative) }
+  const observedDifficulty = commits.some(({ correct, assisted }) => !correct || assisted)
+  return { strengths, notes, unchecked, observedDifficulty, next: nextChallenge(session, cumulative, observedDifficulty) }
 }
 
 export function describePractice(session: Session) {

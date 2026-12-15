@@ -112,7 +112,7 @@ test('E60 Escape dismisses the guide, a direct route and Personal Quest show it 
   await page.getByText('Progress tools', { exact: true }).click()
   await page.getByRole('button', { name: 'Clear local progress' }).click()
   await page.getByRole('button', { name: 'Clear saved data' }).click()
-  await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose a concept to practise' })).toBeVisible()
   await page.goto('./#/play/loops')
   await expect(guide(page)).toBeVisible()
 })

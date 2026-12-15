@@ -14,7 +14,9 @@ export default function Trials() {
   return <main className={`study trial-picker content-width theme-${topic}`}>
     <header className="study-header">
       <Link className="back-link" to="/topics"><span aria-hidden="true">←</span> Worlds</Link>
-      <h1 ref={heading} tabIndex={-1}>{world.name}</h1>
+      <h1 ref={heading} tabIndex={-1}>{world.concept}</h1>
+      <p>{world.name}</p>
+      <p className="trial-objective">{world.description}</p>
     </header>
     {location.state?.unavailable && <p className="topic-notice" role="status">That trial is unavailable. Choose a trial below.</p>}
     {location.state?.noReport && <p className="topic-notice" role="status">This trial has no saved report yet.</p>}

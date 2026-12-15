@@ -29,7 +29,9 @@ type Progress = {
   tutorialSeen: boolean
 }
 type StorageStatus = 'ok' | 'damaged' | 'unavailable'
-const blank = (): Progress => ({ schemaVersion: 1, quests: [], sound: false, audio: parseAudioPreferences(undefined), reports: [], seen: {}, exposed: {}, assessmentExposed: {}, tutorialSeen: false })
+const blank = (audio = parseAudioPreferences(undefined)): Progress => ({
+  schemaVersion: 1, quests: [], sound: audio.effects, audio, reports: [], seen: {}, exposed: {}, assessmentExposed: {}, tutorialSeen: false,
+})
 // Fallback when storage is blocked: the guide stays dismissed for this app lifetime only.
 let guideDismissedInMemory = false
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -132,7 +134,7 @@ export function readProgress(storage?: StorageLike): { data: Progress; status: S
     if (raw.length > maxSize) return { data: blank(), status: 'damaged' }
     const value: unknown = JSON.parse(raw)
     if (!object(value) || value.schemaVersion !== 1) return { data: blank(), status: 'damaged' }
-    const data: Progress = { ...blank(), sound: value.sound === true, audio: parseAudioPreferences(value.audio, value.sound === true),
+    const data: Progress = { ...blank(parseAudioPreferences(value.audio, value.sound)),
       tutorialSeen: value.tutorialSeen === true }
     if (Array.isArray(value.quests)) data.quests = value.quests.filter(validQuest)
       .filter((quest, index, quests) => quests.findIndex((other) => other.id === quest.id) === index).slice(0, 20)

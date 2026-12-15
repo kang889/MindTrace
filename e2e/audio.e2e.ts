@@ -1,5 +1,7 @@
 import { beginAdventure, expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
+import { createSession, makeReport } from '../src/session/controller'
+import { progressKey } from '../src/storage/progress'
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } })
 
@@ -45,13 +47,15 @@ test('A01–A04 lazy audio follows menu, both worlds, focus, repair and keyboard
   const music = page.getByRole('checkbox', { name: 'Music', exact: true })
   const effects = page.getByRole('checkbox', { name: 'Sound effects', exact: true })
   await expect(music).toBeChecked()
-  await expect(effects).not.toBeChecked()
+  await expect(effects).toBeChecked()
+  await effects.uncheck()
+  await expect(music).toBeChecked()
   await page.getByRole('slider', { name: 'Music volume' }).press('ArrowLeft')
   await expect.poll(async () => (await probe(page)).ramps.at(-1)).toBeCloseTo(0.297)
   await effects.check()
   await page.getByRole('slider', { name: 'Sound effects volume' }).press('ArrowLeft')
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Choose a concept to practise' })).toBeVisible()
   await expect.poll(async () => (await probe(page)).ramps.at(-1)).toBeCloseTo(0.297)
   await page.getByText('Audio settings', { exact: true }).click()
   await expect(music).toBeChecked()
@@ -141,6 +145,40 @@ test('A03 legacy sound preferences migrate and unavailable audio leaves keyboard
   await page.keyboard.press('Space')
   await expect(page.getByText('Challenge 1 of 2')).toBeVisible()
   expect(failures).toEqual([])
+})
+
+test('E82 keeps a modern mute and zero volumes through reload, then resets to both on when cleared', async ({ page }) => {
+  const report = makeReport(createSession('loops', 'saved-audio-run'))
+  const quest = { version: 1, id: 'audio-quest', title: 'Audio quest', language: 'cpp', fidelity: 'concept-practice', partial: false,
+    stages: [{ id: 'audio-stage', trialId: 'loops.for.basic', runIds: [report.runId],
+      spans: [{ startByte: 0, endByte: 4, startLine: 1, endLine: 1 }] }] }
+  await page.goto('./')
+  await page.evaluate(({ key, report, quest }) => localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, sound: true,
+    reports: [report], quests: [quest], audio: { music: false, effects: false, musicVolume: 0, effectsVolume: 0 } })),
+  { key: progressKey, report, quest })
+  await page.reload()
+  const audioSettings = page.getByText('Audio settings', { exact: true })
+  const music = page.getByRole('checkbox', { name: 'Music', exact: true })
+  const effects = page.getByRole('checkbox', { name: 'Sound effects', exact: true })
+  await audioSettings.click()
+  await expect(music).not.toBeChecked()
+  await expect(effects).not.toBeChecked()
+  await expect(page.getByRole('slider', { name: 'Music volume', exact: true })).toHaveValue('0')
+  await expect(page.getByRole('slider', { name: 'Sound effects volume', exact: true })).toHaveValue('0')
+  await music.check()
+  await expect(effects).not.toBeChecked()
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), progressKey)).toMatchObject({
+    sound: false, audio: { music: true, effects: false, musicVolume: 0, effectsVolume: 0 },
+    reports: [{ runId: report.runId }], quests: [{ id: quest.id }],
+  })
+  await page.goto('./#/results/loops')
+  await page.getByText('Progress tools', { exact: true }).click()
+  await page.getByRole('button', { name: 'Clear local progress' }).click()
+  await page.getByRole('button', { name: 'Clear saved data' }).click()
+  await audioSettings.click()
+  await expect(music).toBeChecked()
+  await expect(effects).toBeChecked()
+  await expect(page.getByRole('slider', { name: 'Sound effects volume', exact: true })).toHaveValue('100')
 })
 
 test('A03 autoplay blocked before a gesture resumes on the first click and saved mute survives reload', async ({ page }) => {

@@ -32,6 +32,23 @@ it('migrates sound-only saves and preserves preferences while bounding local his
   expect(readProgress(storage).data.reports).toHaveLength(0)
 })
 
+it('E82 keeps the stored effects mirror consistent and restores both defaults on clear', () => {
+  const report = makeReport(createSession('loops', 'kept-audio-progress'))
+  const quest = { version: 1, id: 'audio-quest', title: 'Quest', language: 'cpp', fidelity: 'concept-practice', partial: false,
+    stages: [{ id: 'stage-audio', trialId: 'loops.for.basic', runIds: [report.runId],
+      spans: [{ startByte: 0, endByte: 4, startLine: 1, endLine: 1 }] }] }
+  const storage = memory(JSON.stringify({ schemaVersion: 1, sound: true, reports: [report], quests: [quest],
+    audio: { music: false, effects: false, musicVolume: 0, effectsVolume: 0 } }))
+  expect(rememberVariant('loops', 'signature', storage)).toBe(true)
+  expect(JSON.parse(storage.getItem(progressKey)!)).toMatchObject({ sound: false,
+    audio: { music: false, effects: false, musicVolume: 0, effectsVolume: 0 },
+    reports: [{ runId: report.runId }], quests: [{ id: quest.id }] })
+  expect(readProgress(memory('{"schemaVersion":1}')).data).toMatchObject({ sound: true, audio: { music: true, effects: true } })
+  expect(readProgress(memory('{"schemaVersion":1,"sound":false}')).data).toMatchObject({ sound: false, audio: { effects: false } })
+  expect(clearProgress(storage)).toBe(true)
+  expect(readProgress(storage).data).toMatchObject({ sound: true, audio: { music: true, effects: true }, quests: [], reports: [] })
+})
+
 it('ignores corrupted data and keeps the report usable after a quota exception', () => {
   expect(readProgress(memory('{bad json')).status).toBe('damaged')
   expect(readProgress(memory('{"schemaVersion":5}')).status).toBe('damaged')

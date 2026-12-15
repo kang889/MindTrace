@@ -1,0 +1,92 @@
+import { expect, test } from './fixtures'
+import { trialPath, trialPicker } from '../src/app/trialPaths'
+import { worlds } from '../src/content/worlds'
+import { trials } from '../src/engine/concepts/registry'
+
+test('E79 opens every registered trial from concept-first navigation and keeps the homepage readable', async ({ page }, info) => {
+  test.setTimeout(60_000)
+  await page.goto('./')
+  const start = page.getByRole('button', { name: 'Start learning', exact: true })
+  const heading = page.getByRole('heading', { name: 'Choose a concept to practise' })
+  const chooser = page.getByRole('region', { name: 'Choose a concept to practise' })
+  await expect(page.getByText('Adaptive C++ learning adventure', { exact: true })).toBeVisible()
+  await expect(page.getByText('Play the logic. Understand the code.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'How MindTrace works' }).getByRole('listitem')).toHaveText([
+    /^Discover/, /^Practise/, /^Assessment/,
+  ])
+  await expect(chooser.getByText(`${trials.length} trials`, { exact: true })).toBeVisible()
+
+  for (const [name, width, height] of [['desktop', 1280, 820], ['375', 375, 812], ['320', 320, 640], ['landscape', 812, 375]] as const) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await expect(start).toBeInViewport()
+    expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    await page.screenshot({ path: info.outputPath(`positioning-home-${name}.png`), fullPage: true })
+  }
+  await page.setViewportSize({ width: 1280, height: 820 })
+  const contrast = await start.evaluate((button) => {
+    const style = getComputedStyle(button)
+    const luminance = (colour: string) => colour.match(/\d+/g)!.slice(0, 3).map(Number).map((value) => {
+      const channel = value / 255
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    }).reduce((sum, value, i) => sum + value * [0.2126, 0.7152, 0.0722][i], 0)
+    const values = [luminance(style.color), luminance(style.backgroundColor)].sort((a, b) => b - a)
+    return (values[0] + 0.05) / (values[1] + 0.05)
+  })
+  expect(contrast).toBeGreaterThanOrEqual(4.5)
+  await start.focus()
+  await page.keyboard.press('Enter')
+  await expect(heading).toBeFocused()
+  await expect(heading).toHaveCSS('outline-style', 'solid')
+  await page.keyboard.press('Tab')
+  await expect(chooser.getByRole('link').first()).toBeFocused()
+
+  for (const world of Object.values(worlds)) {
+    const trialList = trials.filter((trial) => trial.world === world.topic)
+    const link = chooser.getByRole('link', { name: `${world.concept} · Enter ${world.name}`, exact: true })
+    await expect(link).toHaveAttribute('href', '#' + trialPicker(world.topic))
+    await expect(link.getByRole('heading', { name: world.concept })).toBeVisible()
+    await expect(link).toContainText(`${world.name} · ${trialList.length} trials`)
+    await link.click()
+    await expect(page.getByRole('heading', { name: world.concept, level: 1 })).toBeFocused()
+    await expect(page.getByText(world.description, { exact: true })).toBeVisible()
+    if (world.topic === 'arrays') {
+      await page.setViewportSize({ width: 320, height: 640 })
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+      await page.screenshot({ path: info.outputPath('positioning-trials-320.png'), fullPage: true })
+      await page.setViewportSize({ width: 1280, height: 820 })
+    }
+    for (const trial of trialList) {
+      const entry = page.getByRole('link', { name: `Start ${trial.title}`, exact: true })
+      await expect(entry).toHaveAttribute('href', '#' + trialPath('play', world.topic, trial.id))
+      await entry.click()
+      await expect(page.getByRole('button', { name: 'Read the sign', exact: true })).toBeVisible()
+      await page.getByRole('link', { name: 'Trials', exact: true }).click()
+    }
+    await page.getByRole('link', { name: 'Worlds', exact: true }).click()
+  }
+})
+
+test('E81 opens the real quest and Journal routes and discloses technical evidence and credits', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'Create a quest', exact: true }).click()
+  await expect(page.getByLabel('C++ code')).toBeVisible()
+  await page.goBack()
+  await page.getByRole('link', { name: /My Learning/ }).click()
+  await expect(page.getByRole('heading', { name: 'Adventurer’s Journal', exact: true })).toBeVisible()
+  await page.goBack()
+  const about = page.getByText('About MindTrace', { exact: true })
+  await about.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByText(/Learner evaluation is pending/)).toBeVisible()
+  await expect(page.getByText(/without running it/)).toBeVisible()
+  const repository = 'https://github.com/kang889/MindTrace'
+  await expect(page.getByRole('link', { name: 'Source repository' })).toHaveAttribute('href', repository)
+  for (const [label, title] of [['Technical evaluation', '# Milestone 2 verification'], ['Learning references', '# Adaptive learning implementation references'], ['Asset credits', '# Asset manifest']]) {
+    const href = await page.getByRole('link', { name: label, exact: true }).getAttribute('href')
+    const document = await page.request.get(new URL(href!, page.url()).href)
+    expect(document.ok()).toBe(true)
+    expect(await document.text()).toContain(title)
+  }
+  await expect(page.getByRole('link', { name: 'Art by Pixel-Boy & AAA' })).toBeVisible()
+})

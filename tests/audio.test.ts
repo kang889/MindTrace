@@ -50,11 +50,17 @@ let audio: AudioManager
 beforeEach(() => { clips.length = 0; audio = new AudioManager(); vi.useFakeTimers() })
 afterEach(() => { audio.dispose(); vi.useRealTimers(); Reflect.deleteProperty(Howler, 'ctx') })
 
-test('music defaults on, saved mute persists, and legacy sound controls effects', () => {
-  expect(parseAudioPreferences(undefined, true)).toEqual({ music: true, effects: true, musicVolume: 1, effectsVolume: 1 })
-  expect(parseAudioPreferences({ music: false }).music).toBe(false)
-  expect(parseAudioPreferences({ music: 'yes', effectsVolume: -42, musicVolume: 0 })).toEqual({
-    music: false, effects: false, musicVolume: 0, effectsVolume: 1,
+test('E82 music and effects default on, modern preferences take precedence, and valid legacy sound survives', () => {
+  expect(parseAudioPreferences(undefined)).toEqual(enabled)
+  expect(parseAudioPreferences(undefined, false).effects).toBe(false)
+  expect(parseAudioPreferences({ effects: 'yes' }, true).effects).toBe(true)
+  expect(parseAudioPreferences({ effects: 'yes' }, false).effects).toBe(false)
+  expect(parseAudioPreferences({ effects: true }, false).effects).toBe(true)
+  expect(parseAudioPreferences({ music: false, effects: false, effectsVolume: 0, musicVolume: 0 }, true)).toEqual({
+    music: false, effects: false, musicVolume: 0, effectsVolume: 0,
+  })
+  expect(parseAudioPreferences({ music: 'yes', effectsVolume: -42, musicVolume: 0 }, 'false')).toEqual({
+    music: true, effects: true, musicVolume: 0, effectsVolume: 1,
   })
   expect(musicTarget(routeScene('/journal'), enabled)).toEqual({ track: 'menu', gain: 0.30 })
   for (const world of ['loops', 'recursion'] as const) {

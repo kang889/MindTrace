@@ -79,7 +79,7 @@ for (const [world, worldName, id, title, source] of cases) {
     })
     expect(tag).toBeDefined()
     await expect(page.getByRole('region', { name: 'Your next challenge' })).toContainText('Challenge 2 will check')
-    await action(page, 'Start Challenge 2')
+    await action(page, 'Start personalised practice')
     let practice = await shown()
     expect(practice.code).not.toEqual(start.code)
     if (id === 'arrays.traverse' || id === 'memory.reference' || id === 'loops.nested') {
@@ -102,7 +102,7 @@ for (const [world, worldName, id, title, source] of cases) {
       expect(replay.config.shape).not.toBe(start.config.shape)
       expect(replay.config.shape).not.toBe(practice.config.shape)
       await play(page, replay)
-      await action(page, 'Start Challenge 2')
+      await page.getByRole('button', { name: /^Start (personalised practice|Challenge 2)$/ }).click()
       practice = await shown()
       await play(page, practice)
     }

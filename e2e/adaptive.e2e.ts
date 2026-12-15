@@ -68,6 +68,7 @@ async function completeTransfer(page: Page, topic: LegacyTopic, failFirst = fals
 }
 
 const conceptResults = (page: Page) => page.getByRole('region', { name: 'Concept results' })
+const reportGroup = (page: Page, status: string) => conceptResults(page).getByRole('region', { name: new RegExp(`^${status} \\(`) })
 const conceptRow = (page: Page, name: string | RegExp) => conceptResults(page).getByRole('listitem')
   .filter({ has: page.getByText(name, { exact: true }) })
 
@@ -83,8 +84,8 @@ for (const topic of ['loops', 'recursion'] as const) {
     await playTrace(page, entry)
     await expect(page.getByRole('heading', { name: 'Discovery checkpoint' })).toBeFocused()
     await expect(page.locator('[aria-current="step"] > span:last-child')).toHaveText('Discover')
-    await expect(page.getByText(/same rules with a fresh example/)).toBeVisible()
-    await expect(page.getByText(/without a recorded mistake or hint/)).toBeVisible()
+    await expect(page.getByText(/Parallel practice gives you a fresh example that uses the same rules/)).toBeVisible()
+    await expect(page.getByText(/No mistake or use of help was recorded/)).toBeVisible()
     await action(page, 'Start Challenge 2')
     await expect(page.getByText('Challenge 2 of 2')).toBeVisible()
     const practice = await readPractice(page, topic)
@@ -111,10 +112,10 @@ for (const topic of ['loops', 'recursion'] as const) {
       if (!saved.assessment || !('items' in saved.assessment)) throw new Error('Missing manifest')
       const missed = conceptRow(page, skillNames[saved.assessment.items[0].primary])
       await expect(missed).toHaveCount(1)
-      await expect(missed.getByText('Needs more practice', { exact: true })).toBeVisible()
+      await expect(reportGroup(page, 'Needs more practice').getByRole('heading', { name: skillNames[saved.assessment.items[0].primary] })).toBeVisible()
       await expect(missed.getByText('You got a question about this concept wrong in the final assessment.')).toBeVisible()
       await expect(missed.getByText(/^What to practise:/)).toBeVisible()
-      await expect(conceptResults(page).getByText('Understanding demonstrated', { exact: true })).toHaveCount(3)
+      await expect(reportGroup(page, 'Understanding demonstrated').getByRole('listitem')).toHaveCount(3)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
       await expect(page.getByText('Expected answer').first()).toBeHidden()
       const review = page.locator('.report-disclosure > summary').filter({ hasText: 'Detailed answer review' })
@@ -125,7 +126,7 @@ for (const topic of ['loops', 'recursion'] as const) {
       await page.keyboard.press('Enter')
       await expect(page.locator('.report-review details').first().getByText('Expected answer')).toBeVisible()
     } else {
-      await expect(conceptResults(page).getByText('Understanding demonstrated', { exact: true })).toHaveCount(4)
+      await expect(reportGroup(page, 'Understanding demonstrated').getByRole('listitem')).toHaveCount(4)
     }
     await page.screenshot({ path: info.outputPath(`report-${topic}.png`), fullPage: true })
     if (topic === 'loops') {
@@ -142,7 +143,7 @@ for (const topic of ['loops', 'recursion'] as const) {
       await action(page, 'Clear local progress')
       await expect(page.getByRole('dialog', { name: 'Clear local progress?' })).toBeVisible()
       await action(page, 'Clear saved data')
-      await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Choose a concept to practise' })).toBeVisible()
       expect(await page.evaluate(() => localStorage.getItem('mindtrace:v1'))).toBeNull()
     }
   })
@@ -162,7 +163,7 @@ test('assisted-only gameplay and a previously seen assessment leave a concept un
     await action(page, 'Return to the room')
   }
   await playTrace(page, entryFor('loops'), useHelpOnUpdates)
-  await action(page, 'Start Challenge 2')
+  await action(page, 'Start personalised practice')
   await playTrace(page, await readPractice(page, 'loops'), useHelpOnUpdates)
   await action(page, 'Start final assessment')
   await expect(page.getByText('This question is familiar and counts as practice.')).toBeVisible()
@@ -173,11 +174,11 @@ test('assisted-only gameplay and a previously seen assessment leave a concept un
   expect(saved.assessment && 'items' in saved.assessment && saved.assessment.items.every(({ fresh }) => !fresh)).toBe(true)
   expect(saved.evidence.some(({ kind }) => kind === 'transfer_pass')).toBe(false)
   const counter = conceptRow(page, 'Counter updates')
-  await expect(counter.getByText('Not assessed', { exact: true })).toBeVisible()
+  await expect(reportGroup(page, 'Not assessed').getByRole('heading', { name: 'Counter updates' })).toBeVisible()
   await expect(counter.getByText('We haven’t tested this concept enough yet.')).toBeVisible()
   await counter.getByText('How we know', { exact: true }).click()
   await expect(counter.getByText('You used hints or guided steps during the game.')).toBeVisible()
-  await expect(counter.getByText('Needs more practice')).toHaveCount(0)
+  await expect(reportGroup(page, 'Needs more practice').getByRole('heading', { name: 'Counter updates' })).toHaveCount(0)
   await page.screenshot({ path: info.outputPath('report-unassessed.png'), fullPage: true })
 })
 
@@ -227,7 +228,7 @@ for (const scenario of targeted) {
       await page.setViewportSize({ width: 1280, height: 720 })
     }
     await page.screenshot({ path: info.outputPath(`practice-${skill.replaceAll(' ', '-')}.png`), fullPage: true })
-    await action(page, 'Start Challenge 2')
+    await action(page, 'Start personalised practice')
     const practice = await readPractice(page, topic)
     let interrupted = false
     await playTrace(page, practice, async (step) => {
@@ -268,7 +269,7 @@ for (const scenario of targeted) {
     expect(saved.assessment && 'items' in saved.assessment && saved.assessment.items[0].tags.includes(tag)).toBe(true)
     const target = conceptRow(page, new RegExp(`^${skill}$`, 'i'))
     await expect(target).toHaveCount(1)
-    await expect(target.getByText('Understanding demonstrated', { exact: true })).toBeVisible()
+    await expect(reportGroup(page, 'Understanding demonstrated').getByRole('heading', { name: new RegExp(`^${skill}$`, 'i') })).toBeVisible()
     await expect(target.getByText(/You answered (a|\d) new questions? about this concept correctly, without help\./)).toBeVisible()
     await expect(target.getByText(/^What to practise:/)).toHaveCount(0)
     // History is secondary evidence inside the expandable "How we know" section.
@@ -303,7 +304,7 @@ for (const topic of ['loops', 'recursion'] as const) {
     })
     expect(mistakes.size).toBe(2)
     await expect(page.getByRole('region', { name: 'Mistakes, help and gaps' }).getByRole('listitem')).toHaveCount(2)
-    await action(page, 'Start Challenge 2')
+    await action(page, 'Start personalised practice')
     await playTrace(page, await readPractice(page, topic))
     await expect(page.getByText('Verified without help')).toBeVisible()
     await expect(page.getByText('Still needs a check')).toHaveCount(0)
@@ -314,7 +315,7 @@ for (const topic of ['loops', 'recursion'] as const) {
     await expect.poll(() => page.evaluate((world) => JSON.parse(localStorage.getItem('mindtrace:v1') ?? '{}').assessmentExposed?.[world]?.length, topic)).toBe(1)
     await page.getByRole('link', { name: 'Worlds' }).click()
     await action(page, 'Leave assessment')
-    await expect(page.getByRole('heading', { name: 'Choose a world' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Choose a concept to practise' })).toBeVisible()
     const stored: { reports: LearningReport[]; assessmentExposed: Record<Topic, string[]> } = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('mindtrace:v1')!))
     const [saved] = stored.reports
@@ -355,7 +356,7 @@ for (const topic of ['loops', 'recursion'] as const) {
         await action(page, 'Try again')
       })
       expect(missed).toBe(Boolean(target))
-      await action(page, 'Start Challenge 2')
+      await page.getByRole('button', { name: /^Start (personalised practice|Challenge 2)$/ }).click()
       const practice = await readPractice(page, topic)
       signatures.add(signature(practice.config))
       let neededHelp = false

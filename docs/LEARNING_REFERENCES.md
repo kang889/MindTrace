@@ -93,3 +93,11 @@ These sources informed the §27 design. No code, styles or packages were copied 
 - CTAT’s example-tracing tutorial informed modelling distinct incorrect paths. MindTrace maps each contextual response explicitly to evidence that supports, refutes, or leaves the original hypothesis unresolved. [CTAT](https://github.com/CMUCTAT/CTAT) · [Example-tracing tutorial](https://cdn.ctat.cs.cmu.edu/CMUCTAT/CTAT/docs/tutorial-example-tracing.html)
 - fast-check’s seeded configuration informed reproducible invariant sweeps. The checks use the existing RNG, Vitest and trusted native C++17 oracle. [fast-check](https://github.com/dubzzz/fast-check) · [Seeded configuration](https://fast-check.dev/docs/configuration/)
 - The cited projects supplied design patterns. The implementation adds no third-party code or package. Test outcomes establish behaviour on reviewed fixtures. Learner outcomes require the separate §16 pilot.
+
+## Educational positioning and judge-ready UX
+
+- CodeCombat is a precedent for a game that teaches programming. MindTrace’s own art and interactions frame a C++ trace and a separate assessment. [CodeCombat](https://github.com/codecombat/codecombat)
+- Exercism’s topic navigation informed leading with programming concepts. Python Tutor informed keeping execution and the live state visible while learning. [Exercism C++ track](https://exercism.org/tracks/cpp/concepts) · [Python Tutor](https://pythontutor.com/)
+- Nielsen Norman Group informed stating the product’s purpose early and providing a clear action to reach its core content. [Homepage design principles](https://www.nngroup.com/articles/homepage-design-principles/)
+- W3C WAI guidance informed descriptive headings and links, visible keyboard focus, accessible audio controls, and contrast checks for changed surfaces. [Designing for accessibility](https://www.w3.org/WAI/tips/designing/) · [Writing for accessibility](https://www.w3.org/WAI/tips/writing/) · [WCAG 2.1](https://www.w3.org/TR/WCAG21/)
+- These are design precedents. The automated checks and pending formative and learner evaluations are recorded separately. [Evaluation](EVALUATION.md#educational-positioning-and-judge-ready-ux)

@@ -12,12 +12,12 @@ export type Track = 'menu' | (typeof worlds)[Topic]['music']
 export type Cue = 'interact' | 'correct' | 'corrective' | 'trial' | 'quest'
 export type AudioScene = { kind: 'play'; world: Topic } | { kind: 'menu' | 'feedback' | 'quiet' | 'assessment' | 'results' }
 
-export function parseAudioPreferences(value: unknown, legacySound = false): AudioPreferences {
+export function parseAudioPreferences(value: unknown, legacySound?: unknown): AudioPreferences {
   const stored = value && typeof value === 'object' ? value as Partial<AudioPreferences> : {}
   const volume = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1 ? value : 1
   return {
-    music: stored.music === undefined || stored.music === true,
-    effects: typeof stored.effects === 'boolean' ? stored.effects : legacySound,
+    music: typeof stored.music === 'boolean' ? stored.music : true,
+    effects: typeof stored.effects === 'boolean' ? stored.effects : typeof legacySound === 'boolean' ? legacySound : true,
     musicVolume: volume(stored.musicVolume),
     effectsVolume: volume(stored.effectsVolume),
   }
