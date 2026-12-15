@@ -367,3 +367,22 @@ npm run test:e2e -- e2e/journal.e2e.ts e2e/positioning.e2e.ts --grep 'E42 explor
 ```
 
 The built homepage also passed the DejaVu Sans layout probe at 1440 × 900, 375 × 812, 320 × 640 and 812 × 375. At 320 px, document width was 320 px with Audio settings closed and open. Desktop and forced-font 320 px screenshot inspection confirmed the three stage labels fit and the mobile descriptions wrap within their columns. This local probe used the Ubuntu font in Windows Chromium. Full GitHub Actions regression remains pending under §28.8.
+
+
+## Personal Quests V3 / Custom Quest Engine — planned verification
+
+**Status (15 December 2026): approved design only; no V3 backend, trace, gameplay, learner or CI results yet.** Existing V2 and prior technical results above are unchanged. Follow [BUILD.md §31](../BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment) and §28.8; continue §16 learner evaluation independently.
+
+| Gate | Planned evidence | Status |
+| --- | --- | --- |
+| E84 | Candidate JSCPP or bounded interpreter comparison with trusted native C++17 checkpoints, version/licence, worker feasibility, actual backend choice | Pending |
+| E85 | Exact Slice A mixed traces; invalid syntax/types/order, overflow, division by zero, bad index, unsupported source, timeout/limits/cancel and no transmission | Pending |
+| E86 | Reusable map reachability, source/state/decision parity, retry without state mutation, commit guards, keyboard/touch and screenshots | Pending |
+| E87 | Slice B calls/recursion/value/reference and pointer aliasing/lifetime correctness and rejection cases | Pending |
+| E88 | Distinct supported errors lead to relevant fresh practice; independent reserved assessment, honest unavailable cases, reports/Journal provenance | Pending |
+| E89 | V2 fallback, all 16 curated routes, production root/subpath, local consent/recovery, legacy reports, deletion/export/clear, mobile/audio/accessibility | Pending |
+| E90 | Actual fixture counts/failures, timings, bundle impact, supported subset, test commands, full CI, limitations and release decision | Pending |
+
+Initial trusted oracle example: int a[3]={2,5,8}; int sum=0; for(int i=0;i<3;i++){if(a[i]>4){sum+=a[i];}}. Expected final sum=13; independently verify every relevant branch, index, counter and accumulation checkpoint before accepting exact trace. Include contrasting inputs, false branch, zero iterations, distinct frame identities and alias changes as supported. Native compiler runs only trusted repository fixtures, never uploaded student source.
+
+Use relevant targeted unit/native and Playwright tests only locally. No full local E2E suite, repeated unchanged passing tests, weakened assertions or fabricated results. Full unit suite once only if shared changes warrant; lint/build at coherent checkpoints; full regression through GitHub Actions. Record actual commands, versions, denominators, failures, exclusions, screenshots, performance, physical-device status and learner limitations. No efficacy claim or winning-odds estimate; stable V2 release if V3 is not verified.
