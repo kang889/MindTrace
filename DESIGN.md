@@ -58,3 +58,20 @@ The first time a browser enters any room, one modal poster opens over the mounte
 My Learning opens the Adventurer’s Journal from world selection and reports. The world tabs use the corresponding world colours and support arrow-key navigation. Each page pairs the original room art and trial index with one set of field notes. On narrow screens, field notes open beneath the selected trial. The three concept statuses pair text with distinct pixel shapes.
 
 Music and Sound effects are separate default-on preferences for a fresh browser. Saved mutes and zero volumes are retained. The audio manager waits for a trusted gesture when needed and keeps independent assessment silent.
+
+
+## Custom Quest map — Personal Quests V3 (approved design; implementation pending)
+
+Normative scope: [BUILD.md §31](BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment). One reusable 20×12-tile / 320×192 RPG room for supported exact-source challenges, not a generated map per submission or a fifth curated world. Reuse existing theme tokens, 16px pixel assets, hero, RoomScene/GameHost, movement, proximity, accessible controls and audio policy. Use a neutral existing-theme background and compact, reachable anchors with a reviewed collision mask. Activate relevant stations only; preserve clear paths and avoid repeated long walks.
+
+| Operation | Reusable interaction |
+| --- | --- |
+| Assignment, arithmetic, counter update | Chest / update stone |
+| Loop condition, if/else | Gate with actual branch choices |
+| Array access or write | Indexed chest / rune |
+| Function call, recursion, return | Stack station using portal/base/return props |
+| Address, binding, dereference or reference write | Memory station using labelled cells / runes |
+
+Keep the original source panel and a shared mixed-state inspector (variables, arrays, active stack frames and symbolic bindings when applicable). The active line, before-state, labels and choices must refer to the same verified operation. Never reveal the correct answer through colour, fixed placement or premature animation; correct commit advances, incorrect commit keeps state and offers explanation/retry. Use short explicit Continue for non-graded transitions. Reuse existing revision guards, pause, guide, keyboard and touch; no duplicate semantic logic in Phaser. On small screens preserve code readability, current operation, reachable actions and state, with no horizontal page overflow.
+
+In Personal Quests preview distinguish **Play your code** (validated exact trace) and **Practise concepts** (existing authored trials). Show a short supported-scope or unavailable reason, source/entry assumptions and an explicit start action; no silent fallback. If saving source or derived trace is offered, explain local persistence and require affirmative consent; otherwise offer re-import recovery. Keep Discover → Practise → Assessment and evidence-linked reports; clearly label exact discovery vs fresh authored practice and what was not assessed. Homepage, existing worlds and all 16 curated trials retain their design. Verify desktop/mobile screenshots and physical interaction before marking this design implemented.
