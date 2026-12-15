@@ -22,6 +22,8 @@ Open the URL printed by Vite, normally `http://localhost:5173/MindTrace/`. Choos
 
 Personal Quests accepts short C++ snippets or `.cpp` files. A browser-local parser suggests practice stages for supported syntax, and you choose which stages to save. The stages use authored examples. See [supported forms and limits](docs/PERSONAL_QUESTS.md).
 
+**Planned (not yet implemented):** Personal Quests V3 will investigate bounded exact-source adventures using one reusable RPG map, followed by evidence-linked practice and independent assessment. Existing concept practice remains the fallback. See the [gated specification](BUILD.md#31-personal-quests-v3--custom-quest-engine-approved-normative-amendment). No general C++ execution or Python support is claimed.
+
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Music and sound effects default to on for fresh browsers and can be controlled separately. Saved settings take precedence. Independent assessment is silent.
 
 Each trial starts with a discovery challenge and an adaptive practice challenge. The six Array Ruins and Memory Vault trials offer three program structures each. Returning play and replay favour a fresh structure, while practice prioritises the actual difficulty shown in Discover. The practice checkpoint lets you start a three-question C++ assessment or practise again. Array and memory assessments use separate code templates. Cycle records and question history are saved in this browser. The learning report can also be exported as JSON.
