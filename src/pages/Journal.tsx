@@ -12,7 +12,8 @@ import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import type { LearningReport } from '../learning/mastery'
 import { ConceptNote } from '../components/ConceptNote'
 import { progressKey, readProgress } from '../storage/progress'
-import { stageStatus } from '../quests/metadata'
+import QuestHistory from '../components/QuestHistory'
+import { questHistory } from '../quests/history'
 
 const chapters = Object.values(worlds)
 const statusOrder = ['needs_practice', 'understanding_demonstrated', 'not_assessed'] as const
@@ -68,13 +69,12 @@ export default function Journal() {
   const [selection, select] = useSearchParams()
   const { state } = useLocation()
   const [{ data, status }, setProgress] = useState(readProgress)
-  const orphanedCustomReports = data.reports.flatMap((report, index) => {
-    const id = report.customDiscoveryId
-    const trial = getTrial(report.trialId)
-    if (!id || !trial || data.customQuests.some((entry) => entry.id === id)
-      || data.reports.slice(0, index).some((record) => record.customDiscoveryId === id)) return []
-    return [{ id, trial }]
-  })
+  const questsView = selection.get('view') === 'quests'
+  const worldQuery = new URLSearchParams(selection)
+  worldQuery.delete('view')
+  const questsQuery = new URLSearchParams(worldQuery)
+  questsQuery.set('view', 'quests')
+  const savedWorldReport = data.reports.find((record) => !record.customDiscoveryId)
   const [compact, setCompact] = useState(() => window.matchMedia('(max-width: 700px)').matches)
   const heading = useRef<HTMLHeadingElement>(null)
   const reportLink = useRef<HTMLAnchorElement>(null)
@@ -96,11 +96,11 @@ export default function Journal() {
   }, [])
 
   const requestedWorld = selection.get('world') ?? undefined
-  const topic = isTopic(requestedWorld) ? requestedWorld : data.reports[0]?.topic ?? 'loops'
+  const topic = isTopic(requestedWorld) ? requestedWorld : savedWorldReport?.topic ?? 'loops'
   const world = worlds[topic]
   const entries = trials.filter((trial) => trial.world === topic)
   const requestedTrial = getTrial(selection.get('trial') ?? undefined)
-  const latest = getTrial(data.reports.find((report) => report.topic === topic)?.trialId)
+  const latest = getTrial(data.reports.find((report) => !report.customDiscoveryId && report.topic === topic)?.trialId)
   const trial = requestedTrial?.world === topic ? requestedTrial : latest ?? defaultTrial(topic)
   const report = latestTrialReport(data.reports, topic, trial.id)
   const detail = <TrialNotes key={trial.id} trial={trial} report={report} records={data.reports} reportLink={reportLink} />
@@ -126,23 +126,15 @@ export default function Journal() {
         <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} alt="" width={48} height={48} />
         <h1 ref={heading} tabIndex={-1}>Adventurer’s Journal</h1>
       </div>
-      <p>See what you did in your latest saved session for each trial, including any extra practice. This browser may not have older reports.</p>
+      <p>{questsView ? 'Follow your discoveries, practice and independent results.' : 'Revisit your trial notes and latest learning results.'}</p>
     </header>
-    <section className="report-section"><h2>Personal Quests</h2>
-      {orphanedCustomReports.length > 0 && <ul aria-label="Custom Quest practice reports">
-        {orphanedCustomReports.map(({ id, trial }) => <li key={id}>
-          <Link to={trialPath('results', trial.world, trial.id, undefined, id)}>Practice report · {trial.title}</Link>
-        </li>)}
-      </ul>}
-      {data.customQuests.length > 0 && <ul aria-label="Custom Quest discoveries">
-        {data.customQuests.map((entry, i) => <li key={entry.id}>
-          <Link to={'/quests?custom=' + entry.id}>Custom Quest discovery {data.customQuests.length - i}</Link> · Exact-source discovery
-        </li>)}
-      </ul>}
-      <ul>{data.quests.map((quest) => <li key={quest.id}><Link to={`/quests?quest=${quest.id}`}>{quest.title}</Link> · {quest.stages.filter((stage) => stageStatus(stage, data.reports) === 'Complete').length} of {quest.stages.length} trials complete</li>)}</ul>
-      <Link className="button button-quiet" to="/quests">Open quest book / Create a quest</Link></section>
+    <nav className="journal-views" aria-label="Journal views">
+      <Link className="button button-quiet" aria-current={!questsView ? 'page' : undefined} to={'/journal' + (worldQuery.size ? '?' + worldQuery : '')}>World Progress</Link>
+      <Link className="button button-quiet" aria-current={questsView ? 'page' : undefined} to={'/journal?' + questsQuery}>Personal Quests</Link>
+    </nav>
     {status !== 'ok' && <p className="topic-notice" role="status">{status === 'unavailable'
       ? 'Saved progress is unavailable in this browser.' : 'Some saved progress could not be read.'}</p>}
+    {questsView ? <QuestHistory history={questHistory(data)} /> : <>
     <div className="journal-tabs" role="tablist" aria-label="Worlds">
       {chapters.map(({ topic: chapter, name }, index) => <button type="button" role="tab" key={chapter}
         className={`theme-${chapter}`} id={`journal-tab-${chapter}`} aria-controls={`journal-world-${chapter}`}
@@ -174,5 +166,6 @@ export default function Journal() {
         {!compact && detail}
       </>}
     </section>)}
+    </>}
   </main>
 }

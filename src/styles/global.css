@@ -549,6 +549,57 @@ button.journal-trial {
 }
 .quest-book textarea { display: block; width: 100%; box-sizing: border-box; padding: 16px; margin: 8px 0 16px; background: #101821; color: #f1f5f2; border: 1px solid #40505d; font: 14px/1.6 ui-monospace, Consolas, monospace; }
 .quest-book h1 { font-family: Silkscreen, monospace; }
+.quest-creator, .quest-examples { margin-block: 18px; }
+.quest-creator { padding: clamp(12px, 3vw, 20px); border-color: color-mix(in srgb, var(--focus) 36%, var(--border)); }
+.quest-creator header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.quest-sprite { flex: none; width: 24px; height: 24px; image-rendering: pixelated;
+  background: url('/assets/common/props.png') calc(-24px * var(--quest-sprite-frame, 3)) 0 / 216px 24px no-repeat; }
+.quest-meta { color: var(--muted); font-size: .9rem; }
+.quest-creator > label { font-weight: 650; }
+.quest-editor-actions { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; margin-bottom: 10px; }
+.quest-file { max-width: 100%; }
+.quest-file input { display: block; max-width: 100%; }
+.quest-file input::file-selector-button { min-height: 44px; margin-inline-end: 8px; padding-inline: 10px;
+  border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--text); cursor: pointer; }
+.quest-creator details, .quest-example-code { margin-top: 6px; }
+.quest-message:not(:empty) { margin-top: 10px; color: var(--focus); }
+.quest-examples ul, .quest-options { list-style: none; margin: 0; padding: 0; }
+.quest-examples li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center;
+  gap: 6px 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.quest-example-title h3, .quest-history h3 { font-size: 1rem; font-weight: 700; }
+.quest-example-code[open] { grid-column: 2 / -1; }
+.quest-example-code summary { min-height: 44px; align-content: center; cursor: pointer; }
+.quest-book .quest-example-code pre { max-width: 100%; overflow: auto; }
+.quest-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.quest-modes .report-section { min-width: 0; }
+.quest-options li { border-top: 1px solid var(--border); padding: 6px 0; }
+.quest-options label { display: block; padding: 5px 0; }
+.quest-modes button, .quest-recent > a { margin-top: 6px; }
+.quest-recent-list { padding-inline-start: 20px; }
+.journal-views { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px 16px; }
+.journal-views [aria-current] { border-color: var(--focus); color: var(--focus); }
+.quest-history-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
+.quest-history-header h2 { font-size: 1.125rem; font-weight: 700; }
+.quest-history, .quest-evidence { list-style: none; padding: 0; margin: 0; }
+.quest-history > li, .quest-evidence > li { border-top: 1px solid var(--border); padding-block: 10px; }
+.quest-history h3 { margin-bottom: 2px; }
+.quest-history details, .quest-final-state { margin-top: 8px; }
+.quest-history summary, .quest-final-state summary { padding-block: 7px; cursor: pointer; }
+.quest-progress { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-block: 8px; }
+.quest-progress div { border-left: 2px solid var(--border); padding-inline-start: 8px; }
+.quest-progress dt { font-weight: 700; }
+.quest-progress dd { margin: 0; color: var(--muted); }
+.quest-handoff { padding: 14px; }
+.quest-handoff section + section { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px; }
+.quest-handoff h2 { font-size: 1.125rem; font-weight: 700; margin-bottom: 4px; }
+.quest-handoff .button { margin-top: 8px; }
+.quest-final-state .panel { margin-top: 6px; }
+@media (max-width: 600px) {
+  .quest-modes { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .quest-examples li { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .quest-example-code { grid-column: 2 / -1; margin-top: 0; }
+}
+
 .quest-book pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .quest-file { display: block; margin-bottom: 24px; }
 .quest-stages { padding-left: 24px; }

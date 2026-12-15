@@ -18,6 +18,8 @@ import type { LearningReport } from '../learning/mastery'
 import { latestTrialReport, linkedPracticeCycles } from '../learning/mastery'
 import { makeReport } from '../session/controller'
 import { stageStatus } from '../quests/metadata'
+import { exactProgress } from '../quests/history'
+import { QuestEvidence, QuestStages } from '../components/QuestHistory'
 import { clearProgress, readProgress } from '../storage/progress'
 
 function exportReport(report: LearningReport, records: readonly LearningReport[]) {
@@ -61,7 +63,8 @@ export default function Results() {
   const heading = useRef<HTMLHeadingElement>(null)
   const report = session.phase === 'results' ? makeReport(session) : quest
     ? saved.data.reports.find((entry) => quest.stage.runIds.includes(entry.runId) && entry.trialId === trial.id && (!search.get('run') || entry.runId === search.get('run')))
-    : customId ? saved.data.reports.find((entry) => entry.customDiscoveryId === customId && entry.trialId === trial.id)
+    : customId ? saved.data.reports.find((entry) => entry.customDiscoveryId === customId && entry.trialId === trial.id
+      && (!search.has('run') || entry.runId === search.get('run')))
       : latestTrialReport(saved.data.reports, topic, trial.id)
   useEffect(() => { heading.current?.focus() }, [])
   useEffect(() => {
@@ -89,6 +92,7 @@ export default function Results() {
   const answersSubmitted = report.assessment?.answers.length ?? 0
   const unavailable = assessment === 'Assessment unavailable'
   const allRepeated = review.length > 0 && !newQuestions
+  const discovery = saved.data.customQuests.find(({ id }) => id === report.customDiscoveryId)
   const nextQuestStage = quest?.entry.stages[quest.entry.stages.findIndex((stage) => stage.id === quest.stage.id) + 1]
 
   return <main className={`study study-results content-width theme-${topic}`}>
@@ -106,6 +110,12 @@ export default function Results() {
       {report.customDiscoveryId && <p>Authored practice after <Link to={'/quests?custom=' + report.customDiscoveryId}>Custom Quest discovery</Link>. Discovery choices are recorded separately.</p>}
     </header>
     {storageFailed && <p className="topic-notice" role="status">This browser could not save the report. You can export it now.</p>}
+    {report.customDiscoveryId && <section className="report-section" aria-labelledby="quest-evidence-heading">
+      <h2 id="quest-evidence-heading">Personal Quest progress</h2>
+      <QuestStages progress={exactProgress(discovery, report)} />
+      <details><summary>Discovery and practice evidence</summary><QuestEvidence summary={discovery} report={report} /></details>
+      <Link to="/journal?view=quests">Personal Quests in the Journal →</Link>
+    </section>}
     <section className="report-section report-leading" aria-labelledby="skills-heading">
       <h2 id="skills-heading">Concept results</h2>
       {Object.entries(conceptStatusLabels).map(([status, label]) => {

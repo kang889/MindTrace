@@ -1,6 +1,8 @@
 import type { Node } from 'web-tree-sitter'
 import { customLimits, isInt } from './customTrace'
 import type { SourceSpan } from './customTrace'
+import { QuestError } from './questProblem'
+import type { QuestProblem } from './questProblem'
 
 type Kind = 'int' | 'array' | 'pointer' | 'reference'
 type Binary = '+' | '-' | '*' | '/' | '%' | '<' | '<=' | '>' | '>=' | '==' | '!=' | '&&' | '||'
@@ -33,8 +35,11 @@ const binary = new Set<string>(['+', '-', '*', '/', '%', '<', '<=', '>', '>=', '
 const assignment = new Set<string>(['=', '+=', '-=', '*=', '/=', '%='])
 const named = (node: Node) => node.namedChildren.filter((child) => child.type !== 'comment')
 const span = (node: Node): SourceSpan => ({ start: node.startIndex, end: node.endIndex, line: node.startPosition.row + 1 })
-function unsupported(node: Node, reason = 'This C++ form is outside the exact-play subset'): never {
-  throw new Error(reason + ' (line ' + (node.startPosition.row + 1) + ').')
+function unsupported(node: Node, reason = 'This C++ form is outside the exact-play subset', code: QuestProblem['code'] = 'unsupported'): never {
+  if (code === 'unsupported' && node.type.startsWith('preproc_')) {
+    throw new QuestError({ code: 'include', detail: 'This directive needs the C++ preprocessor, which is outside exact play', line: node.startPosition.row + 1 })
+  }
+  throw new QuestError({ code, detail: reason, line: node.startPosition.row + 1 })
 }
 function field(node: Node, name: string) {
   return node.childForFieldName(name) ?? unsupported(node)
@@ -90,7 +95,7 @@ export function lowerCustomSource(root: Node): CustomProgram {
   }
   function insert(binding: Binding, node: Node) {
     const local = scopes.at(-1)!
-    if (local.has(binding.name)) unsupported(node, 'Duplicate name in the same scope')
+    if (local.has(binding.name)) unsupported(node, 'Duplicate name in the same scope', 'invalid')
     local.set(binding.name, binding)
   }
   function variable(node: Node): Variable {
@@ -99,7 +104,7 @@ export function lowerCustomSource(root: Node): CustomProgram {
       const binding = scopes[i].get(key)
       if (binding) return { kind: 'var', binding, span: span(node) }
     }
-    return unsupported(node, 'Name is outside its supported local scope: ' + key)
+    return unsupported(node, 'A variable is outside its declared local scope', 'invalid')
   }
   function integer(node: Node, allowCall = false) {
     const value = expression(node, allowCall)
@@ -148,14 +153,25 @@ export function lowerCustomSource(root: Node): CustomProgram {
       case 'binary_expression': {
         const op = field(node, 'operator').text
         if (!binary.has(op)) unsupported(node, 'Unsupported or ambiguous binary operation')
-        return { kind: 'binary', op: op as Binary, left: integer(field(node, 'left')), right: integer(field(node, 'right')), span: at }
+        const left = expression(field(node, 'left'))
+        const right = expression(field(node, 'right'))
+        if (valueKind(left) !== 'int' || valueKind(right) !== 'int') {
+          if ((op === '+' || op === '-') && (valueKind(left) === 'pointer' || valueKind(right) === 'pointer')) {
+            unsupported(node, 'Exact play cannot add or subtract an offset from a pointer', 'pointer_arithmetic')
+          }
+          unsupported(node, 'This operation requires integer operands')
+        }
+        return { kind: 'binary', op: op as Binary, left, right, span: at }
       }
       case 'call_expression': {
         const callee = name(field(node, 'function'))
         const signature = signatures.get(callee)
-        if (!allowCall || !signature || !visibleFunctions.has(callee) || callee === 'main') unsupported(node, 'Use a defined direct call as a whole statement, initializer, assignment value or return')
+        if (!signature || !visibleFunctions.has(callee) || callee === 'main') {
+          unsupported(node, 'Use a defined direct call to a supported helper', 'direct_call')
+        }
+        if (!allowCall) unsupported(node, 'A call is only supported as a whole statement, initializer, assignment value or return', 'nested_call')
         const args = named(field(node, 'arguments'))
-        if (args.length !== signature.parameters.length) unsupported(node, 'Call arguments do not match the function')
+        if (args.length !== signature.parameters.length) unsupported(node, 'Call arguments do not match the function', 'invalid')
         return { kind: 'call', name: callee, args: args.map((arg, i) =>
           signature.parameters[i].kind === 'reference' ? reference(arg) : integer(arg)), span: at }
       }
@@ -197,7 +213,8 @@ export function lowerCustomSource(root: Node): CustomProgram {
       const target = expression(field(node, 'left'))
       if (!isPlace(target) || valueKind(target) === 'array') unsupported(node, 'Assign to a single writable object')
       const value = expression(field(node, 'right'), true)
-      if (valueKind(value) !== valueKind(target) || valueKind(target) === 'pointer' && op !== '=') unsupported(node, 'Assignment types do not match')
+      if (valueKind(target) === 'pointer' && op !== '=') unsupported(node, 'Assignment types do not match the supported pointer rebind', 'pointer_arithmetic')
+      if (valueKind(value) !== valueKind(target)) unsupported(node, 'Assignment types do not match', 'invalid')
       return { kind: 'assign', target, op: op as Assignment, value, span: at }
     }
     if (node.type === 'call_expression') return { kind: 'expression', value: integer(node, true), span: at }
@@ -221,7 +238,7 @@ export function lowerCustomSource(root: Node): CustomProgram {
       case 'expression_statement':
         return named(node).length === 0 ? { kind: 'empty', span: at } : action(only(node))
       case 'return_statement':
-        if (!returning) unsupported(node, 'A fragment cannot return a value without an explicit int main')
+        if (!returning) unsupported(node, 'A fragment cannot return a value without an explicit int main', 'entry')
         return { kind: 'return', value: integer(only(node), true), span: at }
       case 'if_statement': {
         if (node.children.some((child) => child.type === 'constexpr' || child.type === 'consteval')) unsupported(node)
@@ -269,6 +286,7 @@ export function lowerCustomSource(root: Node): CustomProgram {
     const parameters = named(field(declaration, 'parameters')).map((param) => {
       if (param.type !== 'parameter_declaration') unsupported(param)
       intType(param)
+      if (param.childForFieldName('declarator')?.type === 'pointer_declarator') unsupported(param, 'Exact play supports int* locals and int or int& parameters', 'pointer_parameter')
       childrenAllowed(param, ['primitive_type', 'identifier', 'reference_declarator'])
       const binding = bind(field(param, 'declarator'))
       if (binding.kind !== 'int' && binding.kind !== 'reference') unsupported(param, 'Use int or int& parameters')
@@ -278,7 +296,7 @@ export function lowerCustomSource(root: Node): CustomProgram {
     if (body.type !== 'compound_statement') unsupported(body)
     signatures.set(functionName, { name: functionName, parameters, body, at: span(declaration) })
   }
-  if (!signatures.has('main') || signatures.get('main')!.parameters.length) unsupported(root, 'Provide an explicit int main() with no arguments')
+  if (!signatures.has('main') || signatures.get('main')!.parameters.length) unsupported(root, 'Provide an explicit int main() with no arguments', 'entry')
   returning = true
   const functions: CustomProgram['functions'] = new Map()
   for (const { name: functionName, parameters, body, at } of signatures.values()) {

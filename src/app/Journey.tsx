@@ -82,7 +82,8 @@ function ActiveJourney({ topic, trialId, custom }: { topic: Topic; trialId: Tria
     dispatch({ type: 'assessment-item-displayed', itemId, elapsed: performance.now() - start.current })
   }, [topic])
   useEffect(() => {
-    if ((session.phase === 'results' || session.phase === 'complete' && session.practice === 'completed')
+    if ((session.phase === 'results' || session.phase === 'complete' && session.practice === 'completed'
+      || session.custom && (session.phase === 'orient' || session.phase === 'transfer'))
       && !saveReport(makeReport(session))) setStorageFailed(true)
   }, [session])
 

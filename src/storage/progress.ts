@@ -184,6 +184,8 @@ function update(change: (data: Progress) => void, storage?: StorageLike) {
 export function saveReport(report: LearningReport, storage?: StorageLike) {
   return update((data) => {
     data.reports = [report, ...data.reports.filter(({ runId }) => runId !== report.runId)].slice(0, maxReports)
+    if (report.customDiscoveryId) data.customQuests = data.customQuests.map((entry) => entry.version === 2
+      && entry.id === report.customDiscoveryId && entry.practice?.trialId === report.trialId ? { ...entry, practiceAttempted: true } : entry)
   }, storage)
 }
 

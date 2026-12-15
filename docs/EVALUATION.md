@@ -415,21 +415,51 @@ npm run test:e2e -- e2e/journal.e2e.ts e2e/positioning.e2e.ts --grep 'E42 explor
 
 The supported grammar and limits are documented in [Personal Quests](PERSONAL_QUESTS.md#personal-quests-v3). Discovery choices inform practice. New, unassisted assessment answers provide separate evidence. Learner outcome evaluation is pending.
 
+## Personal Quests V3.1
 
-## Personal Quests V3.1 — planned learning-experience verification
+Local verification on 15 December 2026 used Windows, Node 25.2.1, Playwright 1.57 Chromium and MSYS2 GCC 16.2 in C++17 mode. GitHub Actions still pins the repository’s Node version. The runtime uses the existing Tree-sitter and Phaser dependencies.
 
-**Status (15 December 2026): approved design; implementation and verification pending.** Earlier V3 results remain as recorded. See [BUILD.md §32](../BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment) and §28.8.
+| Gate | Local evidence |
+| --- | --- |
+| E91 | The creator leads with the editor and analysis action, with example play and history below. Chromium checked keyboard activation of View code, declined and accepted draft replacement, and preserved a draft across all three one-click runs. Creator and Journal widths held at 1440 × 900, 375 × 812, 320 × 640 and 812 × 375. |
+| E92 | A trusted C++17 executable supplied 12 ordered checkpoints across the three approved sources. The Hidden Treasure finished with total 13, The Recursive Dungeon returned 6, and The Memory Puzzle returned 14. Tests verified fresh practice and three eligible independent items for each example across six seeds with empty exposure history. The browser loaded the examples through the existing worker and room. |
+| E93 | Chromium verified exact and concept-practice history, a completed assessment score, linked reports, retained authored reports after summary deletion, unavailable storage, evicted records, clearing and all 16 World Progress trial entries. Unit checks covered legacy summaries and the difference between planned, incomplete, unavailable and completed stages. The network, browser storage and exported report checks excluded the submitted source. |
+| E94 | A recorded decision to continue after a false loop condition explained selection of the Basic For Loops practice. The same mixed-source unit fixture selected Array Indexing for an index error and Basic For Loops for a termination error. Gameplay and assistance do not confer independent-assessment credit. |
+| E95 | The browser distinguished an unsupported pointer parameter, an invalid array read, an execution limit and a syntax error. Unit tests also checked pointer arithmetic, nested calls and missing entry points with the original line. V2 suggestions, verified examples and worker cancellation remain available. |
+| E96 | The six previous observation mappings were audited. One additional mapping uses the stored value from a fixed-array read with a literal index. When the value differs from the index, choosing the index can trigger the existing `A_VALUE.USE_INDEX` reasoning check, Array Traversal practice and an eligible held-out item. Tests separate correct, suspected, confirmed, ambiguous and assisted responses. Equal value/index reads remain ungraded, and unsupported concepts receive no new map. |
+| E97 | Desktop and mobile screenshots were captured and inspected. Lint and the production build passed. Full CI, physical-device review and formative evaluation are pending. Formative sessions completed locally: 0. |
 
-| Gate | Planned evidence | Status |
+A local Chromium run with a fresh context per example measured 417 ms for The Hidden Treasure, 362 ms for The Recursive Dungeon and 271 ms for The Memory Puzzle from Play to a visible room canvas. These are single production-preview measurements on one machine.
+
+The recursion feasibility check exposed overblocking when an authored practice and transfer item shared a recurrence but used different inputs and base cases. Exact-source overlap, registered practice identities and reserved pilot exclusions remain in force. The authored recursion comparison uses the complete code and substantive checkpoint differences around the common recurrence. The array overlap comparison keeps initializer values together with the length. These checks cover the supported and reviewed examples and are not a general program-equivalence test.
+
+### Rendered layouts
+
+| Screen | Desktop | Mobile |
 | --- | --- | --- |
-| E91 | Purpose-first creator, exact/V2 distinction, draft preservation, upload/cancel, actionable states, keyboard and responsive screenshots | Pending |
-| E92 | Three example quests through the real exact worker, independent trusted native checkpoints, one-click launch, view/edit/cancel, fresh practice and assessment eligibility | Pending |
-| E93 | Dedicated quest Journal view, old world/trial links, exact and V2 progress, incomplete/unavailable/legacy/orphaned history, source-free storage and no duplicate credit | Pending |
-| E94 | Real distinct mistakes produce relevant explanations and different targeted practice; generic/assisted/parallel/unavailable cases; correct independent evidence and linked reports | Pending |
-| E95 (P1) | Accurate first reliable rejection reason/line, valid fallback, unsupported vs invalid vs limits, unchanged safety envelope | Pending |
-| E96 (P1) | Reviewed diagnostic mapping audit, discriminating distractors, ambiguity/assistance handling, fresh compatible practice and independent items for every added mapping | Pending |
-| E97 | Actual test commands, screenshots, example latency, learner usability evidence/limitations, full CI and release decision | Pending |
+| Creator | [1440 px](screenshots/quest-v31-creator-desktop.png) | [375 px](screenshots/quest-v31-creator-mobile.png) |
+| Discovery checkpoint | [1440 px](screenshots/quest-v31-discovery-desktop.png) | [375 px](screenshots/quest-v31-discovery-mobile.png) |
+| Personal Quests Journal | [1440 px](screenshots/quest-v31-journal-desktop.png) | [375 px](screenshots/quest-v31-journal-mobile.png) |
 
-Formative usability: aim for five consented target learners if feasible, record actual N. Ask them to start an example or import code, distinguish exact play from concept practice, complete discovery, explain why practice was chosen and locate their linked result in the Journal. Record task attempts/completions, time, assistance, errors/confusion and device, including failures. No simulated responses or claimed efficacy. Keep the §16 independent learner pilot and its reserved items separate; formative observations are not causal learning-gain evidence.
+The Journal and discovery scores in the screenshots came from the automated walkthrough.
 
-Follow §28.8: relevant targeted unit/native/Playwright tests locally, full unit suite once only if shared changes warrant, lint/build at coherent checkpoints, no full local E2E or weakened assertions. Full GitHub Actions regression before deployment. Record actual results, pending physical-device/learner checks and stable release fallback; preserve previous test results and all 16 trials.
+### Targeted commands
+
+The first focused unit run passed 128 of 129 tests. The array transfer case exposed overblocking from comparing array length without its initializer values. After correcting that and checking more seeds, all 27 tests in the changed Custom Quest file passed. The three unchanged parser, progress and report files passed 102 tests in the first run. Both targeted browser runs passed, covering 12 distinct cases across the two runs. The final build retained the existing Web Tree-sitter evaluation and chunk-size warnings.
+
+```sh
+npm run lint
+npm run build
+npm test -- tests/customQuest.test.ts tests/quests.test.ts tests/progress.test.ts tests/learningReport.test.ts
+npm test -- tests/customQuest.test.ts
+npm run test:e2e -- e2e/questExperience.e2e.ts e2e/customQuest.e2e.ts e2e/quests.e2e.ts e2e/journal.e2e.ts --grep 'E91 E92|E95 distinguishes|E85 E86|E85 E87|E43 local production|E43 errors|E43 cancelling|E45 two-world|E42 explores all sixteen'
+npm run test:e2e -- e2e/customQuest.e2e.ts e2e/questExperience.e2e.ts e2e/quests.e2e.ts --grep 'E85 E86|E91 E92|E43 local production|E43 errors|E43 worker enforces|E45 two-world|E45 unavailable browser storage|E45 quest-specific'
+```
+
+Fresh practice and assessment can become unavailable as exposure history fills. The UI reports this explicitly. Full regression is left to GitHub Actions under §28.8. No learning-gain or judging outcome has been measured.
+
+After restoring the implementation and screenshots onto documentation baseline `5b0be45`, lint, production build, all 27 Custom Quest tests and two focused browser cases passed again. The browser cases exercised all three example launches and the full quest-to-Journal path.
+
+```sh
+npm run test:e2e -- e2e/questExperience.e2e.ts e2e/customQuest.e2e.ts --grep 'E91 E92|E85 E86'
+```

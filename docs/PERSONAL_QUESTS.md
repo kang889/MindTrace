@@ -61,16 +61,12 @@ for (int i = 0; i < 3; ++i) {
 
 The trace finishes with `total = 13`.
 
+## Personal Quests V3.1
 
-## Personal Quests V3.1 — approved learning-experience refinement (pending)
+Open Personal Quests and choose **Play** on **The Hidden Treasure**, **The Recursive Dungeon**, or **The Memory Puzzle**. Each Play action analyses the example with the same local worker as pasted or uploaded code, then opens the normal Custom Quest room. Open **View code** to inspect an example. **Edit in creator** loads a copy into the editor and asks before replacing a draft. A draft survives route changes in the current tab and resets on a browser reload.
 
-[BUILD.md §32](../BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment) specifies the planned changes. The V3 syntax, safety limits, exact execution and V2 fallback documented above remain unchanged.
+After analysing a submission, **Play your code** appears when the whole trace passes the exact-play checks. **Practise concepts** offers supported authored trials from the existing matcher. Error feedback identifies the first reliable blocker and source line when available, such as a pointer parameter, malformed expression, invalid index or exceeded loop limit. A suggested edit is optional and may uncover a later blocker.
 
-- **Create your adventure:** purpose-first code editor, .cpp upload, analysis, clear/cancel and concise privacy/limits. Exact and concept-practice modes remain explicitly distinguished.
-- **Try an example adventure:** three verified one-click exact-source examples (Hidden Treasure: loops/arrays/conditions; Recursive Dungeon: calls/recursion; Memory Puzzle: pointers/references). Each uses the real parser, bounded interpreter and game; view/edit source via an explicit action. Validate native checkpoints and eligible fresh practice/assessment before publishing; no demo bypass or reserved pilot material.
-- **Learning experience:** actual discovery evidence explains the chosen practice and links to independent assessment; do not infer a misconception from source syntax or treat correct discovery predictions as independent understanding. Report unavailable practice/assessment honestly.
-- **Journal:** dedicated Personal Quests view with exact and V2 history, recorded stage progress, practice focus, relevant evidence and correct linked reports. Preserve world progress, legacy summaries, orphaned reports and source-free re-import recovery.
-- **Rejection guidance (P1):** precise first reliable blocker and source line where available, distinguish unsupported syntax/invalid execution/resource limits, suggest applicable V2 or verified examples. Do not automatically rewrite submitted code or expand the supported subset.
-- **Diagnostic coverage (P1):** expand only reviewed mappings with discriminating choices, compatible fresh practice and held-out independent items. Keep unsupported observations unassessed.
+**Adventurer’s Journal → Personal Quests** shows recorded exact discoveries and concept-practice quests. Completing a discovery does not mark practice or assessment complete. The Journal can still open a retained authored report after its discovery summary is deleted. Exact discovery summaries store a reviewed example ID when applicable, first-try and help counts, observed skills, reviewed difficulty categories and practice linkage. V1 records retain their original information. Uploaded source, filenames and exact traces are transient.
 
-All source and live trace remain transient; any added summary fields must be bounded, versioned, validated and source-free, with existing retention, deletion/export/clear and old grading preserved. No new syntax or runtime libraries proposed. Record actual examples, verified coverage and limitations after implementation.
+An eligible literal-index read can ask for the stored value when the index and value differ. MindTrace can probe a learner’s reasoning if they select the index. It uses the existing Array Traversal trial and its independent questions for follow-up where they are available. See [verification and limitations](EVALUATION.md#personal-quests-v31).

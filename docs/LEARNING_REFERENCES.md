@@ -121,17 +121,15 @@ The Custom Quest Engine uses the previously pinned Tree-sitter stack and the exi
 
 Runtime dependencies and asset licences were unchanged. Learner evaluation is pending.
 
+## Personal Quests V3.1
 
-## Personal Quests V3.1 — proposed learning-experience references
-
-Approved design; implementation and learner validation pending. See [BUILD.md §32](../BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment). These are design/architecture references, not new runtime dependencies, copied UI or evidence of improved MindTrace outcomes.
-
-| Reference | Proposed pattern |
+| Reference | Implementation decision |
 | --- | --- |
-| [OATutor](https://github.com/CAHLR/OATutor) | Link observed skill evidence to the actual practice selected; distinguish diagnosis from selection and keep explanations grounded. |
-| [Exercism website](https://github.com/exercism/website) | Concept-linked learning journeys, compact progress history and relevant next practice; inspiration for the Journal's dedicated quest view. |
-| [OpenDSA JSAV exercises](https://opendsa.readthedocs.io/en/latest/JSAVExercise.html) | Gradeable model-state transitions, preserve correct state on retry and verify semantic decisions. |
-| [GOV.UK error message](https://design-system.service.gov.uk/components/error-message/), [task list](https://design-system.service.gov.uk/components/task-list/), [source](https://github.com/alphagov/govuk-frontend) | Specific actionable validation feedback, clear task status and next actions, concise hierarchy. |
-| [PRIMM](https://computingeducationresearch.org/projects/primm/) | Predict and investigate actual code behaviour, followed by fresh practice and separate independent assessment in MindTrace. |
+| [OATutor source](https://github.com/CAHLR/OATutor/tree/main/src) | Treat a response and its skill association as evidence for selecting practice. Use the existing MindTrace diagnosis and ranked variant selection. |
+| [Exercism website](https://github.com/exercism/website) | Give the learner a compact record of progression and a relevant next action. |
+| [OpenDSA JSAV proficiency exercises](https://opendsa.readthedocs.io/en/latest/JSAVExercise.html) | Use the validated program state as the source of a correct choice. Keep retry and independent assessment separate. |
+| [GOV.UK task list source](https://github.com/alphagov/govuk-frontend/blob/main/packages/govuk-frontend/src/govuk/components/task-list/template.njk) | Pair each stage with its own explicit status. Present missing history and unavailable practice distinctly. |
+| [GOV.UK error message](https://design-system.service.gov.uk/components/error-message/) · [Details](https://design-system.service.gov.uk/components/details/) | Place the first reliable error near the relevant action and explain a next step. Keep secondary evidence and explanation in native disclosures. |
+| [PRIMM](https://computingeducationresearch.org/projects/primm/) | Let learners predict a trace outcome, inspect the resulting state, and use evidence from an authored challenge and independent assessment separately. |
 
-Use existing React/Phaser, CSS, skill registry and source-free progress model. Verify upstream references and licence before any actual reuse; record actual decisions and limitations after implementation. No claim these patterns establish winning probability or learning effectiveness.
+The rollout uses MindTrace’s existing controls, CSS, tiles and evidence contracts. These references informed implementation patterns. Formative and learner evaluation remain pending.

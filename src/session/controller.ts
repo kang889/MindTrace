@@ -157,7 +157,8 @@ function beginTransfer(session: Session, elapsed: number, exposed: readonly stri
   const known = [...(session.options.assessmentExposed ?? []), ...exposed]
   const custom = session.custom
   const eligible = custom ? bank.filter((item) => !known.includes(item.signature)
-    && !custom.assessmentOverlap(item.code) && !customSourceOverlap(session.program.code.join('\n'), item.code)) : bank
+    && !custom.assessmentOverlap(item.code)
+    && !customSourceOverlap(session.program.code.join('\n'), item.code, session.trialId === 'recursion.basic')) : bank
   const assessment = selectAssessment(session.program.config.topic, session.seed, learnerEvidence(session), recent,
     known,
     [...(session.options.exposed ?? []), ...cycles.flatMap((rooms) => rooms.map((room) => room.signature))], eligible)

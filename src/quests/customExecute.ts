@@ -2,6 +2,8 @@ import type { Node } from 'web-tree-sitter'
 import { lowerCustomSource } from './customSyntax'
 import type { Binding, CustomProgram, Expr, Place, Stmt } from './customSyntax'
 import { customLimits, isInt } from './customTrace'
+import { QuestError } from './questProblem'
+import type { QuestProblem } from './questProblem'
 import type { CustomTrace, SourceSpan, Snapshot, Transition, ValueView } from './customTrace'
 
 type Cell = { id: number; name: string; live: boolean; initializing?: boolean; recursiveValue?: boolean; value?: number | Cell | Cell[] }
@@ -23,11 +25,11 @@ function execute(program: CustomProgram): CustomTrace {
   let frameId = 0
   let final: Snapshot = []
   const deadline = performance.now() + customLimits.milliseconds
-  function fail(at: SourceSpan, reason: string): never {
-    throw new Error(reason + ' (line ' + at.line + ').')
+  function fail(at: SourceSpan, reason: string, code: QuestProblem['code'] = 'undefined'): never {
+    throw new QuestError({ code, detail: reason, line: at.line })
   }
   function tick(at: SourceSpan) {
-    if (++operations > customLimits.operations || performance.now() > deadline) fail(at, 'Exact play exceeded the operation limit')
+    if (++operations > customLimits.operations || performance.now() > deadline) fail(at, 'Exact play exceeded the operation limit', 'limit')
   }
   function integer(value: Value, at: SourceSpan): number {
     if (!isInt(value)) fail(at, 'Signed int overflow or unsupported integer result')
@@ -53,18 +55,18 @@ function execute(program: CustomProgram): CustomTrace {
     }))
   }
   function record(at: SourceSpan, before: Snapshot, detail: Detail) {
-    if (steps.length >= customLimits.steps) fail(at, 'Exact play exceeded the transition limit')
+    if (steps.length >= customLimits.steps) fail(at, 'Exact play exceeded the transition limit', 'limit')
     steps.push({ ...detail, span: at, before, after: snapshot() })
   }
   function newFrame(name: string, at: SourceSpan): RuntimeFrame {
-    if (frames.length >= customLimits.frames) fail(at, 'Exact play exceeded the call depth limit')
+    if (frames.length >= customLimits.frames) fail(at, 'Exact play exceeded the call depth limit', 'limit')
     const frame: RuntimeFrame = { id: ++frameId, name, locals: new Map(), scopes: [[]] }
     frames.push(frame)
     return frame
   }
   const active = () => frames.at(-1)!
   function allocate(name: string, at: SourceSpan): Cell {
-    if (++slots > customLimits.slots) fail(at, 'Exact play exceeded the live object limit')
+    if (++slots > customLimits.slots) fail(at, 'Exact play exceeded the live object limit', 'limit')
     return { id: ++cellId, name, live: true }
   }
   function declare(binding: Binding, at: SourceSpan): Cell {
@@ -106,20 +108,31 @@ function execute(program: CustomProgram): CustomTrace {
     if (typeof value === 'number' || !value.live) fail(at, 'An address must identify an object that is still alive')
     return value
   }
-  function place(target: Place): Cell {
+  function place(target: Place, reading = false): Cell {
     tick(target.span)
     if (target.kind === 'deref') return pointed(read(local(target.pointer.binding, target.span), target.span), target.span)
     if (target.kind === 'index') {
       const index = integer(evaluate(target.index), target.index.span)
       const array = local(target.binding, target.span)
-      if (array.initializing) fail(target.span, 'An array initializer cannot access its own array in exact play')
+      if (array.initializing) fail(target.span, 'An array initializer cannot access its own array in exact play', 'unsupported')
       const values = array.value
       if (!Array.isArray(values) || index < 0 || index >= values.length) fail(target.span, 'Array index outside the declared bounds')
-      record(target.span, snapshot(), {
-        station: 'array', op: 'index', label: 'Which index of ' + target.binding.name + ' is accessed?',
-        answer: index, wrong: index + 1, observed: 'array-index',
-      })
-      return values[index]
+      const cell = values[index]
+      if (reading && target.index.kind === 'number') {
+        // Only distinguish the index from the contents when their numeric values differ.
+        const value = cell.value
+        const distinguishable = typeof value === 'number' && value !== index
+        record(target.span, snapshot(), { station: 'array', op: 'read',
+          label: 'What value is stored in ' + cell.name + '?',
+          answer: distinguishable ? value : undefined, wrong: distinguishable ? index : undefined,
+          observed: distinguishable ? 'array-value' : undefined })
+      } else {
+        record(target.span, snapshot(), {
+          station: 'array', op: 'index', label: 'Which index of ' + target.binding.name + ' is accessed?',
+          answer: index, wrong: index + 1, observed: 'array-index',
+        })
+      }
+      return cell
     }
     const cell = local(target.binding, target.span)
     if (cell.initializing) fail(target.span, 'This initializer uses an uninitialised object')
@@ -150,7 +163,7 @@ function execute(program: CustomProgram): CustomTrace {
       case 'number': return expr.value
       case 'address': return place(expr.target)
       case 'var': return read(place(expr), expr.span)
-      case 'index': return read(place(expr), expr.span)
+      case 'index': return read(place(expr, true), expr.span)
       case 'deref': {
         const target = place(expr)
         const value = integer(read(target, expr.span), expr.span)
@@ -280,7 +293,7 @@ function execute(program: CustomProgram): CustomTrace {
           record(at, snapshot(), { station: 'gate', op: 'loop', label: 'Does the loop condition allow another iteration?',
             answer: enter, observed: bound && !enter ? 'loop-bound' : undefined })
           if (!enter) return
-          if (iteration >= customLimits.iterations) fail(at, 'A loop exceeded five iterations')
+          if (iteration >= customLimits.iterations) fail(at, 'A loop exceeded five iterations', 'limit')
           const result = run(stmt.body)
           if (result !== undefined) return result
           if (stmt.update) run(stmt.update, true)
@@ -317,7 +330,7 @@ function execute(program: CustomProgram): CustomTrace {
     runList(program.body)
     final = snapshot()
   }
-  if (!steps.some((step) => step.answer !== undefined)) fail(at, 'No supported playable operations were found')
+  if (!steps.some((step) => step.answer !== undefined)) fail(at, 'No supported playable operations were found', 'unsupported')
   // Keep at least one question from each station or reviewed observation before filling the remaining slots.
   const questions = steps.filter((step) => step.answer !== undefined)
   const priorities = new Map<string, Transition>()

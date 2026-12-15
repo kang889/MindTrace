@@ -14,6 +14,8 @@ import type { GameControls } from '../game/bridge'
 import type { Direction } from '../game/world/grid'
 import { trialForConfig } from '../engine/concepts/registry'
 import { conceptFeedback } from '../learning/feedback'
+import { explainFinding } from '../quests/history'
+import { questExamples } from '../quests/examples'
 import { chooseCustomPractice, customSummary, prepareCustomPractice } from '../quests/customLearning'
 import type { CustomInput } from '../quests/customSession'
 import { createCustomSession, customChoices, customConfirmation, pendingCustomQuest, prepareCustomQuest, reduceCustomSession } from '../quests/customSession'
@@ -111,6 +113,8 @@ function Adventure({ input }: { input: CustomInput }) {
   }
   if (summary) {
     const trial = plan && trialForConfig(plan.variant.program.config)
+    const target = plan?.variant.target?.skill
+    const finding = target ? summary.findings.find(({ skill }) => skill === target) : summary.findings[0]
     return <main className="study content-width custom-quest theme-memory">
       <header className="study-header">
         <Link className="back-link" to="/quests">← Personal Quests</Link>
@@ -120,26 +124,40 @@ function Adventure({ input }: { input: CustomInput }) {
       </header>
       {storageFailed && <p role="status">Your browser could not save this discovery summary.</p>}
       <div className="checkpoint-layout">
-        <section className="report-section"><h2>What to practise</h2>
-          {summary.observed.length > 0 && <p>Observed here: {summary.observed.map((skill) => conceptFeedback(skill).name).join(', ')}.</p>}
-          <p>Independent assessment has not started. Other source operations were traced without evidence of mastery.</p>
-          {trial && plan ? <>
-            <p>{plan.variant.target ? 'A new authored challenge targets ' + conceptFeedback(plan.variant.target.skill).name.toLowerCase() + '.'
-              : 'A new authored challenge practises a related concept. There was no specific supported gap to target.'}</p>
-            <Link className="button button-primary" to={trialPath('play', trial.world, trial.id, undefined, session.id)}
-              onClick={() => prepareCustomPractice(plan)}>Start practice · {trial.title}</Link>
-          </> : <><p>No fresh compatible practice was available for this run.</p>
-            <Link className="button button-primary" to="/quests">Practise concepts</Link></>}
+        <div className="panel quest-handoff">
+          <section><h2>What to practise</h2>
+            <p>{target ? conceptFeedback(target).name : trial ? trial.title : finding ? conceptFeedback(finding.skill).name : 'No specific difficulty identified'}</p>
+          </section>
+          <section><h2>Why this challenge</h2>
+            {finding && <p>{explainFinding(finding)}</p>}
+            {target ? <p>This fresh challenge targets {conceptFeedback(target).name.toLowerCase()}. {conceptFeedback(target).practice}</p>
+              : trial ? <p>{finding ? 'A fresh challenge for that difficulty was unavailable. This one practises a related concept.'
+                : 'Your decisions showed no specific gap to target. This challenge practises a related concept.'}</p>
+                : <p>No fresh compatible practice was available from these decisions.</p>}
+          </section>
+          <section><h2>Your next challenge</h2>
+            {trial && plan ? <>
+              <p><strong>{trial.title}</strong> · {trial.description}</p>
+              <Link className="button button-primary" to={trialPath('play', trial.world, trial.id, undefined, session.id)}
+                onClick={() => prepareCustomPractice(plan)}>Start practice · {trial.title}</Link>
+            </> : <Link className="button button-primary" to="/quests">Practise concepts</Link>}
+          </section>
+        </div>
+        <div>
+          {summary.observed.length > 0 && <p>Observed in Discover · {summary.observed.map((skill) => conceptFeedback(skill).name).join(', ')}.</p>}
+          <p>Independent assessment has not started.</p>
           {trace.result !== undefined && <p>Main returned <strong>{trace.result}</strong>.</p>}
-        </section>
-        <LiveState state={trace.final} />
+          <details className="quest-final-state"><summary>View source and final state</summary>
+            <CodePanel code={source.split(/\r?\n/)} /><LiveState state={trace.final} />
+          </details>
+        </div>
       </div>
     </main>
   }
   return <main className={'play content-width custom-quest theme-memory' + (repairing ? ' play-feedback' : orienting ? ' play-orient' : '')}
     onKeyDown={(event) => { if (event.key === 'Enter' && event.repeat) event.preventDefault() }}>
     <header className="play-header">
-      <div><Link className="back-link" to="/quests">← Personal Quests</Link><h1>Custom Quest</h1></div>
+      <div><Link className="back-link" to="/quests">← Personal Quests</Link><h1>{input.exampleId ? questExamples[input.exampleId].title : 'Custom Quest'}</h1></div>
       <div className="toolbar" aria-label="Game options">
         <button onClick={() => setDialog('help')}>Help</button>
         <button onClick={() => setDialog('audio')}>Audio</button>

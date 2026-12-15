@@ -1,10 +1,11 @@
 import { shuffled, deriveSeed } from '../engine/rng'
 import { reasoningProbe } from '../learning/reasoning'
+import type { QuestExampleId } from './examples'
 import type { WorldInteraction } from '../game/bridge'
 import type { CustomTrace, Transition } from './customTrace'
 import { isInt } from './customTrace'
 
-export type CustomInput = { source: string; trace: CustomTrace }
+export type CustomInput = { source: string; trace: CustomTrace; exampleId?: QuestExampleId }
 type Choice = { id: string; label: string; value: number | boolean }
 type Answer = {
   index: number
@@ -47,6 +48,9 @@ export function customChoices(step: Transition | undefined, seed: number, index:
 export function customConfirmation(step: Transition | undefined, session: CustomSession) {
   const answer = session.answers.at(-1)
   if (answer?.assisted || answer?.correct !== false || answer.confirmation || answer.index !== session.index) return
+  if (step?.observed === 'array-value' && step.wrong === answer.choice) {
+    return reasoningProbe('A_VALUE.USE_INDEX', session.seed, session.index, false)
+  }
   if (step?.observed === 'dereference' && step.wrong !== undefined && step.wrong === answer.choice) {
     return reasoningProbe('P_DEREF.WRONG_TARGET', session.seed, session.index, false)
   }

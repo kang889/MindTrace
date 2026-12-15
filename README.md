@@ -22,9 +22,10 @@ Open the URL printed by Vite, normally `http://localhost:5173/MindTrace/`. Choos
 
 Personal Quests accepts short C++ snippets or `.cpp` files. A browser-local parser suggests practice stages for supported syntax, and you choose which stages to save. The stages use authored examples. See [supported forms and limits](docs/PERSONAL_QUESTS.md).
 
-**Play your code** offers exact play for supported C++ in one RPG room. The browser validates and traces the submitted program, then uses observed decisions to select fresh authored practice and a separate assessment when available. **Practise concepts** remains the fallback. Your source and trace stay in the tab. Saved progress contains a source-free summary. [Supported syntax and limits](docs/PERSONAL_QUESTS.md#personal-quests-v3) · [Local verification](docs/EVALUATION.md#personal-quests-v3--custom-quest-engine)
+**Play your code** offers exact play for supported C++ in one RPG room. The browser validates and traces the submitted program, then uses observed decisions to select fresh authored practice and a separate assessment when available. **Practise concepts** remains the fallback. Your source and trace stay in the tab. Saved progress contains a source-free summary. [Supported syntax and limits](docs/PERSONAL_QUESTS.md#personal-quests-v3)
 
-**Next approved refinement (not yet implemented):** [Personal Quests V3.1](BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment) improves quest creation, adds three verified one-click example adventures, clearer evidence-linked practice explanations and a dedicated Personal Quests view in the Adventurer’s Journal. Actionable rejection guidance and reviewed diagnostic coverage follow after core UX verification. Existing supported C++ syntax and source-free privacy remain unchanged.
+Try **The Hidden Treasure**, **The Recursive Dungeon** or **The Memory Puzzle** from the creator. Each example runs through the same validator and playable quest flow. Open Personal Quests in the Adventurer’s Journal to follow discovery, practice and independent assessment separately. [V3.1 verification](docs/EVALUATION.md#personal-quests-v31)
+
 
 Focus the room and move with WASD or the arrow keys. Press E or Space beside a marked object. The visible direction and action buttons also work with touch, a mouse or the keyboard. Escape pauses the room. Music and sound effects default to on for fresh browsers and can be controlled separately. Saved settings take precedence. Independent assessment is silent.
 

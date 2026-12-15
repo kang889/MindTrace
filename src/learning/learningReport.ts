@@ -30,7 +30,8 @@ export function challengeProgress({ rooms, customDiscoveryId }: LearningReport) 
   return `${rooms.length} of 2 challenges complete`
 }
 
-export function summarizeLearningReport(report: LearningReport, records: readonly LearningReport[] = []) {
+export function summarizeLearningReport(report: LearningReport, records: readonly LearningReport[] = [],
+  assessmentOnly = Boolean(report.customDiscoveryId)) {
   const trial = getTrial(report.trialId) ?? defaultTrial(report.topic)
   const previous = records.filter((entry) => entry.topic === report.topic && (entry.trialId ?? defaultTrial(entry.topic).id) === trial.id)
   const review = report.completed && report.assessment ? assessmentReview(report.topic, report.assessment) : []
@@ -62,7 +63,7 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
     // pattern requires independent evidence on that operation.
     const unresolved = passed ? specific : open
     const status: ConceptStatus = missed || unresolved.length ? 'needs_practice'
-      : passed || independent ? 'understanding_demonstrated' : 'not_assessed'
+      : passed || independent && !assessmentOnly ? 'understanding_demonstrated' : 'not_assessed'
     const observed = names(unresolved.filter(({ evidence }) => evidence === 'supported'))
     const possible = names(unresolved.filter(({ evidence }) => evidence === 'possible'))
     const gaps = [observed && `You still need to practise ${observed} without hints.`,
@@ -93,7 +94,7 @@ export function summarizeLearningReport(report: LearningReport, records: readonl
       relapsed && `Earlier, you corrected a mistake about ${relapsed} in a new challenge without help.`,
       passed && independent && 'You also used this concept correctly during the game, without hints.',
     ].filter((line): line is string => typeof line === 'string' && line.length > 0)
-    const details = [...history,
+    const details = [...history, assessmentOnly && !passed && independent ? 'You used this concept correctly in practice without hints.' : '',
       !gaps.length && !repaired && !assessedRepair && !relapsed && earlierError ? 'You made a mistake earlier in the game.' : '',
       wasAssisted ? 'You used hints or guided steps during the game.' : ''].filter(Boolean)
     const rules = [...new Set(unresolved.map(({ mistakeTag }) => conceptFeedback(skill, mistakeTag).practice))]

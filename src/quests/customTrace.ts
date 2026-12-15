@@ -19,7 +19,7 @@ export type Transition = {
   after: Snapshot
   answer?: number | boolean
   wrong?: number
-  observed?: 'loop-bound' | 'loop-update' | 'array-index' | 'dereference' | 'reference-write' | 'recursive-return'
+  observed?: 'loop-bound' | 'loop-update' | 'array-index' | 'array-value' | 'dereference' | 'reference-write' | 'recursive-return'
   assessable?: boolean
 }
 export type CustomTrace = {
@@ -46,7 +46,7 @@ const ordinal = (value: unknown): value is number => typeof value === 'number' &
 const identifier = (value: unknown): value is string => short(value) && /^[A-Za-z][A-Za-z_0-9]*$/.test(value)
 const stations = Object.keys(stationNames)
 const operations = new Set(['declare', 'assign', 'index', 'read', 'branch', 'loop', 'increment', 'bind', 'dereference', 'call', 'return', 'scope'])
-const observations = new Set(['loop-bound', 'loop-update', 'array-index', 'dereference', 'reference-write', 'recursive-return'])
+const observations = new Set(['loop-bound', 'loop-update', 'array-index', 'array-value', 'dereference', 'reference-write', 'recursive-return'])
 const scalar = (value: unknown) => value === null || isInt(value)
 const validValue = (value: unknown) => scalar(value)
   || Array.isArray(value) && value.length >= 1 && value.length <= customLimits.array && value.every(scalar)
