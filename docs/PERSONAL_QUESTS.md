@@ -60,3 +60,17 @@ for (int i = 0; i < 3; ++i) {
 ~~~
 
 The trace finishes with `total = 13`.
+
+
+## Personal Quests V3.1 — approved learning-experience refinement (pending)
+
+[BUILD.md §32](../BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment) specifies the planned changes. The V3 syntax, safety limits, exact execution and V2 fallback documented above remain unchanged.
+
+- **Create your adventure:** purpose-first code editor, .cpp upload, analysis, clear/cancel and concise privacy/limits. Exact and concept-practice modes remain explicitly distinguished.
+- **Try an example adventure:** three verified one-click exact-source examples (Hidden Treasure: loops/arrays/conditions; Recursive Dungeon: calls/recursion; Memory Puzzle: pointers/references). Each uses the real parser, bounded interpreter and game; view/edit source via an explicit action. Validate native checkpoints and eligible fresh practice/assessment before publishing; no demo bypass or reserved pilot material.
+- **Learning experience:** actual discovery evidence explains the chosen practice and links to independent assessment; do not infer a misconception from source syntax or treat correct discovery predictions as independent understanding. Report unavailable practice/assessment honestly.
+- **Journal:** dedicated Personal Quests view with exact and V2 history, recorded stage progress, practice focus, relevant evidence and correct linked reports. Preserve world progress, legacy summaries, orphaned reports and source-free re-import recovery.
+- **Rejection guidance (P1):** precise first reliable blocker and source line where available, distinguish unsupported syntax/invalid execution/resource limits, suggest applicable V2 or verified examples. Do not automatically rewrite submitted code or expand the supported subset.
+- **Diagnostic coverage (P1):** expand only reviewed mappings with discriminating choices, compatible fresh practice and held-out independent items. Keep unsupported observations unassessed.
+
+All source and live trace remain transient; any added summary fields must be bounded, versioned, validated and source-free, with existing retention, deletion/export/clear and old grading preserved. No new syntax or runtime libraries proposed. Record actual examples, verified coverage and limitations after implementation.
