@@ -11,23 +11,39 @@ test('E79 opens every registered trial from concept-first navigation and keeps t
   const chooser = page.getByRole('region', { name: 'Choose a concept to practise' })
   await expect(page.getByText('Adaptive C++ learning adventure', { exact: true })).toBeVisible()
   await expect(page.getByText('Play the logic. Understand the code.', { exact: true })).toBeVisible()
+  await expect(page.getByText('Discover your mistakes, tackle personalised challenges, and test your understanding.', { exact: true })).toBeVisible()
   const cycle = page.getByRole('region', { name: 'How MindTrace works' })
   await expect(cycle.getByRole('listitem')).toHaveText([
     /^Discover/, /^Practise/, /^Assessment/,
   ])
-  await expect(cycle.locator('p')).toHaveText(['Find learning gaps', 'Adaptive challenges', 'Solve unseen code'])
+  await expect(cycle.locator('p')).toHaveText(['Identify learning gaps', 'Challenges based on your mistakes', 'Solve unseen code'])
   await expect(cycle.locator('.topics-stage-arrow[aria-hidden="true"]')).toHaveCount(2)
   await expect(cycle.locator('[aria-current]')).toHaveCount(0)
   await expect(chooser.getByText(`${trials.length} trials`, { exact: true })).toBeVisible()
   await expect(page.getByText(/Learner evaluation is pending/)).toBeHidden()
   await expect(page.getByText('Music', { exact: true })).toBeHidden()
+  const quest = page.getByRole('region', { name: 'Personal Quests' })
+  const questLink = quest.getByRole('link', { name: 'Create a quest', exact: true })
+  await expect(quest.locator('p')).toHaveText([
+    'Turn your code into a learning adventure.', 'Paste or upload your C++ code to find relevant trials.',
+  ])
+  await expect(questLink).toHaveText('Create a quest →')
+  await expect(questLink).toHaveAttribute('href', '#/quests')
 
   for (const [name, width, height] of [['desktop', 1440, 900], ['375', 375, 812], ['320', 320, 640], ['landscape', 812, 375]] as const) {
     await page.setViewportSize({ width, height })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
     await expect(start).toBeInViewport()
     expect((await start.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    const questBounds = (await quest.boundingBox())!
+    const linkBounds = (await questLink.boundingBox())!
+    expect(linkBounds.height).toBeGreaterThanOrEqual(44)
+    expect(linkBounds.x + linkBounds.width).toBeLessThanOrEqual(questBounds.x + questBounds.width)
+    expect(linkBounds.y + linkBounds.height).toBeLessThanOrEqual(questBounds.y + questBounds.height)
     if (name === 'desktop') {
+      expect(questBounds.height).toBeGreaterThanOrEqual(90)
+      expect(questBounds.height).toBeLessThanOrEqual(110)
+      await expect(questLink).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
       const cycleHeight = (await cycle.boundingBox())!.height
       expect(cycleHeight).toBeGreaterThanOrEqual(100)
       expect(cycleHeight).toBeLessThanOrEqual(120)
@@ -48,9 +64,10 @@ test('E79 opens every registered trial from concept-first navigation and keeps t
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 })
-  const quest = page.getByRole('region', { name: 'Personal Quests' })
   const chooserBox = (await chooser.boundingBox())!
-  expect((await quest.boundingBox())!.y).toBeGreaterThanOrEqual(chooserBox.y + chooserBox.height)
+  const questBox = (await quest.boundingBox())!
+  expect(questBox.y).toBeGreaterThanOrEqual(chooserBox.y + chooserBox.height)
+  expect(questBox.width).toBe(chooserBox.width)
   const contrast = await start.evaluate((button) => {
     const style = getComputedStyle(button)
     const luminance = (colour: string) => colour.match(/\d+/g)!.slice(0, 3).map(Number).map((value) => {
@@ -98,7 +115,9 @@ test('E79 opens every registered trial from concept-first navigation and keeps t
 
 test('E81 opens the real quest and Journal routes and discloses technical evidence and credits', async ({ page }) => {
   await page.goto('./')
-  await page.getByRole('link', { name: 'Create a quest', exact: true }).click()
+  const createQuest = page.getByRole('link', { name: 'Create a quest', exact: true })
+  await createQuest.focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByLabel('C++ code')).toBeVisible()
   await page.goBack()
   await page.getByRole('link', { name: /My Learning/ }).click()

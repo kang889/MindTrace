@@ -12,8 +12,8 @@ import creditsUrl from '../../docs/ASSET_MANIFEST.md?url'
 
 const repository = 'https://github.com/kang889/MindTrace'
 const stagePurpose = {
-  Discover: 'Find learning gaps',
-  Practise: 'Adaptive challenges',
+  Discover: 'Identify learning gaps',
+  Practise: 'Challenges based on your mistakes',
   Assessment: 'Solve unseen code',
 }
 
@@ -40,7 +40,7 @@ export default function Topics() {
             <details className="menu-audio"><summary>Audio settings</summary><AudioSettings /></details>
           </div>
         </div>
-        <p className="topics-purpose">Trace C++ code, practise what trips you up, and test your understanding.</p>
+        <p className="topics-purpose">Discover your mistakes, tackle personalised challenges, and test your understanding.</p>
         <button type="button" className="button-primary" onClick={() => conceptHeading.current?.focus()}>Start learning</button>
       </header>
       <section className="topics-cycle" aria-labelledby="cycle-heading">
@@ -74,10 +74,14 @@ export default function Topics() {
           })}
         </div>
       </section>
-      <section className="topics-quest" aria-labelledby="personal-quest-heading">
-        <div><h2 id="personal-quest-heading">Personal Quests</h2>
-          <p>Practise concepts from your own C++ code.</p></div>
-        <Link className="button button-quiet" to="/quests">Create a quest</Link>
+      <section className="panel topics-quest" aria-labelledby="personal-quest-heading">
+        <span className="topics-quest-icon" aria-hidden="true" />
+        <div>
+          <h2 id="personal-quest-heading">Personal Quests</h2>
+          <p className="topics-quest-subtitle">Turn your code into a learning adventure.</p>
+          <p>Paste or upload your C++ code to find relevant trials.</p>
+        </div>
+        <Link className="button button-quiet" to="/quests">Create a quest <span aria-hidden="true">→</span></Link>
       </section>
       <footer className="topics-footer">
         <details className="topics-about">

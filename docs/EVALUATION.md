@@ -342,3 +342,11 @@ Inspected the final production screenshots at all four viewport sizes. None had 
 ```sh
 npm run test:e2e -- e2e/positioning.e2e.ts e2e/audio.e2e.ts e2e/audio-mobile.e2e.ts e2e/worlds.e2e.ts --grep 'E79|E81|E82|A01|A03|M01|M02|world selection renders'
 ```
+
+#### Personal Quests feature panel and final homepage copy
+
+Compared the final homepage with `25071a3` using the same Chromium word-count method, fresh state and collapsed disclosures. The approved intro, stage descriptions and quest panel bring the homepage to 103 visible words (92 before this follow-up and 212 before the original compact refinement). The final copy is 51.4% shorter than the original baseline. The 11 words added in this follow-up explain the role of mistakes and how Personal Quests works.
+
+The desktop learning cycle measures 105.6 CSS px, and the Personal Quests panel measures 98.3 CSS px at 1440×900 and 812×375. At 375 and 320 px portrait the panel is 198.3 CSS px tall with the action below the copy. The four screenshot pairs showed no horizontal overflow or clipped panel content. The desktop world grid still begins at 452 px.
+
+Lint and the production build passed. Both tests in `npm run test:e2e -- e2e/positioning.e2e.ts` passed. The final text-wrap adjustment passed a production rebuild and the focused E79 rerun (`npm run test:e2e -- e2e/positioning.e2e.ts --grep E79`). The checks covered the exact copy, panel dimensions and placement, visible keyboard focus, the existing quest route, all 16 trial links and access to the audio controls. The E81 check covered keyboard activation of the quest link and About content describing supported matching and fallback. Full CI, physical-device testing and learner evaluation remain pending.
