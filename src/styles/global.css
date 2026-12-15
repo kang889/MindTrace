@@ -527,7 +527,7 @@ button.journal-trial {
   .game-slot { justify-items: safe center; }
 }
 @media (max-width: 600px) {
-  .topics-cycle ol { gap: 8px; }
+  .topics-cycle ol { grid-template-columns: repeat(3, minmax(min-content, 1fr)); gap: 8px; }
   .topics-cycle li { position: relative; flex-direction: column; align-items: flex-start; gap: 4px; }
   .topics-stage-icon { --sprite-size: 16px; }
   .topics-stage-arrow { position: absolute; inset-block-start: 0; inset-inline-end: 0; min-width: 0; line-height: 1; }

@@ -55,11 +55,11 @@ test('E42 explores all sixteen trials by keyboard and starts the selected trial 
   const journal = page.getByRole('link', { name: 'My Learning Adventurer’s Journal' })
   await expect(journal).toBeInViewport()
   await page.screenshot({ path: info.outputPath('menu-learning-desktop.png'), fullPage: true })
-  for (const { topic: world, name: title } of Object.values(worlds)) {
+  for (const { topic: world, name: title, concept } of Object.values(worlds)) {
     await page.getByRole('link', { name: `Enter ${title}` }).focus()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(new RegExp(`#/trials/${world}$`))
-    await expect(page.getByRole('heading', { name: title })).toBeFocused()
+    await expect(page.getByRole('heading', { name: concept, level: 1, exact: true })).toBeFocused()
     await page.goBack()
   }
   await journal.focus()

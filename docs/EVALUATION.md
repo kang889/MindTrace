@@ -350,3 +350,20 @@ Compared the final homepage with `25071a3` using the same Chromium word-count me
 The desktop learning cycle measures 105.6 CSS px, and the Personal Quests panel measures 98.3 CSS px at 1440×900 and 812×375. At 375 and 320 px portrait the panel is 198.3 CSS px tall with the action below the copy. The four screenshot pairs showed no horizontal overflow or clipped panel content. The desktop world grid still begins at 452 px.
 
 Lint and the production build passed. Both tests in `npm run test:e2e -- e2e/positioning.e2e.ts` passed. The final text-wrap adjustment passed a production rebuild and the focused E79 rerun (`npm run test:e2e -- e2e/positioning.e2e.ts --grep E79`). The checks covered the exact copy, panel dimensions and placement, visible keyboard focus, the existing quest route, all 16 trial links and access to the audio controls. The E81 check covered keyboard activation of the quest link and About content describing supported matching and fallback. Full CI, physical-device testing and learner evaluation remain pending.
+
+#### E42 and E79 GitHub Actions fixes
+
+The [failed Chromium job](https://github.com/kang889/MindTrace/actions/runs/49474695755/job/152303311817) exposed two issues:
+
+- **E42:** The Journal navigation test looked for the fantasy world name in the trial picker heading. The picker correctly focuses its concept-first level-one heading. The test now asserts focus on the exact registry concept for each of the four pickers. Journal keyboard navigation, all 16 trial entries and the mobile trial launch are still checked.
+- **E79:** The failure occurred at 320 × 640 with Audio settings closed. Windows Chromium passed using Segoe UI. Loading Ubuntu's DejaVu Sans in local Chromium reproduced the CI result of `scrollWidth === 322` at a 320 px viewport. The Assessment heading measured 107.89 CSS px at 16 px bold, but its mobile grid column was only 92 px. The text wrapper extended to x = 321.89 px. The mobile cycle now sizes each of its three columns to fit its minimum content width before distributing remaining space. The Assessment column fits the heading and ends at x = 306 px, within the existing page margin. The three-stage row and the strict document-width assertions are preserved.
+
+Before the fix, the two-case Windows Chromium run reported one failure (E42) and one pass (E79). After the fix, lint, production build and the same two Playwright cases passed. The build emitted the existing Web Tree-sitter and chunk-size warnings.
+
+```sh
+npm run lint
+npm run build
+npm run test:e2e -- e2e/journal.e2e.ts e2e/positioning.e2e.ts --grep 'E42 explores all sixteen|E79 opens every registered'
+```
+
+The built homepage also passed the DejaVu Sans layout probe at 1440 × 900, 375 × 812, 320 × 640 and 812 × 375. At 320 px, document width was 320 px with Audio settings closed and open. Desktop and forced-font 320 px screenshot inspection confirmed the three stage labels fit and the mobile descriptions wrap within their columns. This local probe used the Ubuntu font in Windows Chromium. Full GitHub Actions regression remains pending under §28.8.
