@@ -120,3 +120,18 @@ The Custom Quest Engine uses the previously pinned Tree-sitter stack and the exi
 | [MDN Web Workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers) | Existing cancellable worker approach with host-enforced resource limits; not a standalone security sandbox. |
 
 Runtime dependencies and asset licences were unchanged. Learner evaluation is pending.
+
+
+## Personal Quests V3.1 — proposed learning-experience references
+
+Approved design; implementation and learner validation pending. See [BUILD.md §32](../BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment). These are design/architecture references, not new runtime dependencies, copied UI or evidence of improved MindTrace outcomes.
+
+| Reference | Proposed pattern |
+| --- | --- |
+| [OATutor](https://github.com/CAHLR/OATutor) | Link observed skill evidence to the actual practice selected; distinguish diagnosis from selection and keep explanations grounded. |
+| [Exercism website](https://github.com/exercism/website) | Concept-linked learning journeys, compact progress history and relevant next practice; inspiration for the Journal's dedicated quest view. |
+| [OpenDSA JSAV exercises](https://opendsa.readthedocs.io/en/latest/JSAVExercise.html) | Gradeable model-state transitions, preserve correct state on retry and verify semantic decisions. |
+| [GOV.UK error message](https://design-system.service.gov.uk/components/error-message/), [task list](https://design-system.service.gov.uk/components/task-list/), [source](https://github.com/alphagov/govuk-frontend) | Specific actionable validation feedback, clear task status and next actions, concise hierarchy. |
+| [PRIMM](https://computingeducationresearch.org/projects/primm/) | Predict and investigate actual code behaviour, followed by fresh practice and separate independent assessment in MindTrace. |
+
+Use existing React/Phaser, CSS, skill registry and source-free progress model. Verify upstream references and licence before any actual reuse; record actual decisions and limitations after implementation. No claim these patterns establish winning probability or learning effectiveness.
