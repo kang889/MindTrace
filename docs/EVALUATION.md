@@ -414,3 +414,22 @@ npm run test:e2e -- e2e/journal.e2e.ts e2e/positioning.e2e.ts --grep 'E42 explor
 ```
 
 The supported grammar and limits are documented in [Personal Quests](PERSONAL_QUESTS.md#personal-quests-v3). Discovery choices inform practice. New, unassisted assessment answers provide separate evidence. Learner outcome evaluation is pending.
+
+
+## Personal Quests V3.1 — planned learning-experience verification
+
+**Status (15 December 2026): approved design; implementation and verification pending.** Earlier V3 results remain as recorded. See [BUILD.md §32](../BUILD.md#32-personal-quests-v31--learning-experience-and-journal-integration-approved-normative-amendment) and §28.8.
+
+| Gate | Planned evidence | Status |
+| --- | --- | --- |
+| E91 | Purpose-first creator, exact/V2 distinction, draft preservation, upload/cancel, actionable states, keyboard and responsive screenshots | Pending |
+| E92 | Three example quests through the real exact worker, independent trusted native checkpoints, one-click launch, view/edit/cancel, fresh practice and assessment eligibility | Pending |
+| E93 | Dedicated quest Journal view, old world/trial links, exact and V2 progress, incomplete/unavailable/legacy/orphaned history, source-free storage and no duplicate credit | Pending |
+| E94 | Real distinct mistakes produce relevant explanations and different targeted practice; generic/assisted/parallel/unavailable cases; correct independent evidence and linked reports | Pending |
+| E95 (P1) | Accurate first reliable rejection reason/line, valid fallback, unsupported vs invalid vs limits, unchanged safety envelope | Pending |
+| E96 (P1) | Reviewed diagnostic mapping audit, discriminating distractors, ambiguity/assistance handling, fresh compatible practice and independent items for every added mapping | Pending |
+| E97 | Actual test commands, screenshots, example latency, learner usability evidence/limitations, full CI and release decision | Pending |
+
+Formative usability: aim for five consented target learners if feasible, record actual N. Ask them to start an example or import code, distinguish exact play from concept practice, complete discovery, explain why practice was chosen and locate their linked result in the Journal. Record task attempts/completions, time, assistance, errors/confusion and device, including failures. No simulated responses or claimed efficacy. Keep the §16 independent learner pilot and its reserved items separate; formative observations are not causal learning-gain evidence.
+
+Follow §28.8: relevant targeted unit/native/Playwright tests locally, full unit suite once only if shared changes warrant, lint/build at coherent checkpoints, no full local E2E or weakened assertions. Full GitHub Actions regression before deployment. Record actual results, pending physical-device/learner checks and stable release fallback; preserve previous test results and all 16 trials.
