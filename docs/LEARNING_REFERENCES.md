@@ -133,3 +133,17 @@ Runtime dependencies and asset licences were unchanged. Learner evaluation is pe
 | [PRIMM](https://computingeducationresearch.org/projects/primm/) | Let learners predict a trace outcome, inspect the resulting state, and use evidence from an authored challenge and independent assessment separately. |
 
 The rollout uses MindTrace’s existing controls, CSS, tiles and evidence contracts. These references informed implementation patterns. Formative and learner evaluation remain pending.
+
+## Current Mission banner
+
+Approved design references (17 December 2026); implementation and usability validation pending.
+
+| Reference | Design decision |
+| --- | --- |
+| [Game Accessibility Guidelines — reminders of current objectives](https://gameaccessibilityguidelines.com/indicate-allow-reminder-of-current-objectives-during-gameplay/) and [Xbox Accessibility Guideline 109 — Objective clarity](https://learn.microsoft.com/en-us/gaming/accessibility/xbox-accessibility-guidelines/109) | Retain a clear current objective and real progress throughout gameplay; make it easy to recover orientation without unnecessary memory demands. |
+| [Schneider et al. (2018), A meta-analysis of how signaling affects learning with media](https://doi.org/10.1016/j.edurev.2017.11.001) | The synthesis of 103 studies (12,201 participants) supports signaling relevant instructional information. Direct attention to the task, never disclose the gradeable response. This is general multimedia-learning research, not a measurement of MindTrace. |
+| [NN/g — 5 principles of visual design](https://www.nngroup.com/articles/principles-visual-design/) | Use size, contrast and grouping to make the instruction prominent before secondary progress. |
+| [Driver.js](https://github.com/kamranahmedse/driver.js) (MIT; [project site](https://driverjs.com/)) | Reference the attention/highlight pattern, but avoid blocking overlays, new popovers and an added dependency for recurring gameplay. |
+| [Phaser Tweens](https://phaser.io/oss/docs/phaser/concepts/tweens) and [W3C C39 reduced motion](https://www.w3.org/WAI/WCAG22/Techniques/css/C39) | Bound the transition to the new mission event; use lightweight CSS in the existing React objective UI, disable movement for reduced-motion preferences and preserve static guidance. |
+
+Use original MindTrace presentation with the existing local sprite and palette; no imported library code, external art, asset or license changes planned. The specific appearance, duration and proposed formative target are product choices to validate, not empirical MindTrace results.

@@ -463,3 +463,15 @@ After restoring the implementation and screenshots onto documentation baseline `
 ```sh
 npm run test:e2e -- e2e/questExperience.e2e.ts e2e/customQuest.e2e.ts --grep 'E91 E92|E85 E86'
 ```
+
+## Current Mission banner — planned verification
+
+**17 December 2026: approved documentation only; implementation and tests pending.** Recurring qualitative feedback reports that the task instruction is helpful but not visually prominent enough. No sample size, timing baseline, or measured improvement has been established for this feedback.
+
+| Gate | Planned check | Status |
+| --- | --- | --- |
+| E98 | Compare original and mission-banner layouts; all four world themes and Personal Quest, desktop 1440×900, 375×812, 320×640, landscape 812×375; long prompts, progress, source text, contrast and visibility without obstructing controls. | Pending |
+| E99 | Verify one emphasis per actual mission change, no repeat on wrong action or rerender, reduced-motion and live announcement/focus behavior; preserve equal answer treatment, original gradeable actions and evidence. Optional P1 reminder only if implemented and tested. | Pending |
+| E100 | Five new consented formative sessions if feasible; ask “What should you do now?” without pointing to the instructions; record time from unobstructed mission view to identification of the requested action, not its correct answer. Proposed target ≥4/5 in ≤3 seconds unassisted. Record device, timings, response accuracy, assistance and observed friction. | Pending; sessions for this refinement: 0 |
+
+After implementation, record actual commands/results, representative before/after screenshots, accessibility and physical-device results, and actual formative observations. Keep this small usability check separate from §16 learning-gain evaluation. No claim of a successful test or improved learning until measured; follow §28.8 targeted local testing and full CI before deployment.
