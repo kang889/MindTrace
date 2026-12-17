@@ -136,7 +136,7 @@ The rollout uses MindTrace’s existing controls, CSS, tiles and evidence contra
 
 ## Current Mission banner
 
-Approved design references (17 December 2026); implementation and usability validation pending.
+Design references used for the local P0 implementation (17 December 2026). Formative usability validation is pending.
 
 | Reference | Design decision |
 | --- | --- |
@@ -146,4 +146,4 @@ Approved design references (17 December 2026); implementation and usability vali
 | [Driver.js](https://github.com/kamranahmedse/driver.js) (MIT; [project site](https://driverjs.com/)) | Reference the attention/highlight pattern, but avoid blocking overlays, new popovers and an added dependency for recurring gameplay. |
 | [Phaser Tweens](https://phaser.io/oss/docs/phaser/concepts/tweens) and [W3C C39 reduced motion](https://www.w3.org/WAI/WCAG22/Techniques/css/C39) | Bound the transition to the new mission event; use lightweight CSS in the existing React objective UI, disable movement for reduced-motion preferences and preserve static guidance. |
 
-Use original MindTrace presentation with the existing local sprite and palette; no imported library code, external art, asset or license changes planned. The specific appearance, duration and proposed formative target are product choices to validate, not empirical MindTrace results.
+MindTrace uses its existing sprite and palette and a DOM-only CSS outline fade. The banner keeps the current task and progress available in document order, with reduced motion controlled by the browser preference. The proposed formative target still awaits learner evidence. [Local verification](EVALUATION.md#current-mission-banner)

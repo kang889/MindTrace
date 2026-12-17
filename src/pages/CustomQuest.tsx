@@ -8,6 +8,7 @@ import { AudioSettings } from '../components/AudioSettings'
 import { CodePanel } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
 import { LearningProgress } from '../components/LearningProgress'
+import { MissionBanner } from '../components/MissionBanner'
 import { customQuestRoom } from '../content/maps'
 import GameHost from '../game/GameHost'
 import type { GameControls } from '../game/bridge'
@@ -165,12 +166,12 @@ function Adventure({ input }: { input: CustomInput }) {
       </div>
     </header>
     <LearningProgress stage="Discover" />
-    <section className="objective" aria-labelledby="custom-objective">
-      <img src={import.meta.env.BASE_URL + 'assets/common/mark.png'} width={32} height={32} alt="" />
-      <div><h2 id="custom-objective">{orienting ? 'Read the sign to begin' : step.label}</h2>
-        {!orienting && <code className="custom-source-range">{source.slice(step.span.start, step.span.end).split('\n')[0]}</code>}</div>
-      <p className="objective-progress">{orienting ? 'Orientation' : 'Step ' + (session.index + 1) + ' of ' + trace.steps.length}</p>
-    </section>
+    <MissionBanner headingId="custom-objective"
+      missionId={`${session.id}:${orienting ? 'orient' : session.index}`}
+      instruction={orienting ? 'Read the sign to begin' : step.label}
+      progress={orienting ? 'Orientation' : `Step ${session.index + 1} of ${trace.steps.length}`}
+      excerpt={orienting ? undefined : source.slice(step.span.start, step.span.end).split('\n')[0]}
+      waitingForGuide={dialog === 'guide'} />
     <div className="play-grid">
       <section className="map-panel" aria-label="Room map">
         <div className="map-top"><span>Trace chamber</span><span>{orienting ? 'Start' : stationNames[step.station]}</span></div>

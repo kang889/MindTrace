@@ -78,9 +78,36 @@ test('E85 E86 E88 E89 plays exact source through the room, fresh practice, asses
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
   await page.screenshot({ path: info.outputPath('quest-discovery-375.png'), fullPage: true })
   await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => {
+    document.addEventListener('animationstart', (event) => {
+      if (event.animationName !== 'mission-arrival') return
+      const data = document.documentElement.dataset
+      data.practiceMissionArrivals = String(Number(data.practiceMissionArrivals ?? 0) + 1)
+    })
+  })
+  const practiceArrivals = () => page.evaluate(() => Number(document.documentElement.dataset.practiceMissionArrivals ?? 0))
   await page.getByRole('link', { name: 'Start practice · Basic For Loops' }).click()
   await expect(page.getByText('This authored challenge practises a concept from your run.')).toBeVisible()
+  await expect.poll(practiceArrivals).toBe(1)
   await page.getByRole('button', { name: 'Read the sign', exact: true }).click()
+  await expect.poll(practiceArrivals).toBe(2)
+  const practiceMission = page.locator('.objective')
+  await expect(practiceMission.getByText('Current Mission', { exact: true })).toBeVisible()
+  await expect(practiceMission.locator('.challenge-count')).toHaveText('Challenge 2 of 2')
+  await expect(practiceMission.locator('.mission-glow')).toHaveCSS('opacity', '0')
+  await page.screenshot({ path: info.outputPath('mission-linked-practice.png'), fullPage: true })
+  const practiceViewport = page.viewportSize()!
+  for (const [width, height] of [[375, 812], [320, 640], [812, 375]]) {
+    await page.setViewportSize({ width, height })
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await expect(practiceMission.getByRole('heading', { level: 2 })).toBeVisible()
+    await expect(practiceMission.locator('.challenge-count')).toBeVisible()
+    if (width === 320) await page.screenshot({ path: info.outputPath('mission-linked-practice-320.png'), fullPage: true })
+  }
+  await page.setViewportSize(practiceViewport)
+  await expect.poll(practiceArrivals).toBe(2)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   const code = (await page.locator('.line-text').allTextContents()).join('\n')
   const start = Number(/int i = (-?\d+)/.exec(code)![1])
   const [, cmp, bound] = /i (<=|>=|<|>) (-?\d+)/.exec(code)!
@@ -92,6 +119,7 @@ test('E85 E86 E88 E89 plays exact source through the room, fresh practice, asses
   }
   await page.getByRole('button', { name: 'Start final assessment' }).click()
   await expect(page.getByRole('heading', { name: /Final assessment/ })).toBeFocused()
+  await expect(page.locator('.objective')).toHaveCount(0)
   for (let i = 0; i < 3; i++) {
     await page.getByRole('radio').first().check()
     await page.getByRole('button', { name: i === 2 ? 'Submit and view report' : 'Submit and continue' }).click()

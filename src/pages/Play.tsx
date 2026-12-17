@@ -11,6 +11,7 @@ import { CodePanel, StateInspector } from '../components/CodePanel'
 import { Dialog } from '../components/Dialog'
 import { FeedbackPanel } from '../components/FeedbackPanel'
 import { LearningProgress } from '../components/LearningProgress'
+import { MissionBanner } from '../components/MissionBanner'
 import { roomFor } from '../content/maps'
 import type { RoomObject } from '../content/maps'
 import { worlds } from '../content/worlds'
@@ -146,7 +147,6 @@ export default function Play() {
       }} />
     {leaveDialog}
   </>
-  const objective = orienting ? 'Read the sign to begin.' : step.decision.prompt
   const phase = state.topic === 'recursion' && state.phase === 'COMBINE' && state.family === 'tail'
     ? 'Return the child’s value' : phaseLabels[state.phase]
 
@@ -163,14 +163,13 @@ export default function Play() {
         </div>
       </header>
       <LearningProgress stage={session.custom || session.rooms.length ? 'Practise' : 'Discover'} />
-      <section className="objective" aria-labelledby="objective-title">
-        <img src={`${import.meta.env.BASE_URL}assets/common/mark.png`} width={32} height={32} alt="" />
-        <div><h2 id="objective-title">{objective}</h2>{orienting && <p>{trial.description}</p>}</div>
-        <p className="objective-progress">
-          <span>{orienting ? 'Orientation' : `Step ${session.index + 1} of ${session.program.steps.length}`}</span>
-          {!orienting && <span className="challenge-count">Challenge {session.custom ? 2 : session.rooms.length + 1} of 2</span>}
-        </p>
-      </section>
+      <MissionBanner headingId="objective-title"
+        missionId={`${session.runId}:${session.program.config.variantId}:${orienting ? 'orient' : session.index}`}
+        instruction={orienting ? 'Read the sign to begin.' : step.decision.prompt}
+        progress={orienting ? 'Orientation' : `Step ${session.index + 1} of ${session.program.steps.length}`}
+        challenge={orienting ? undefined : `Challenge ${session.custom ? 2 : session.rooms.length + 1} of 2`}
+        description={orienting ? trial.description : undefined}
+        waitingForGuide={dialog === 'guide'} />
       <div className="play-grid">
         <section className="map-panel" aria-label="Room map">
           <div className="map-top"><span>{world.chamber}</span>

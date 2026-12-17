@@ -2170,7 +2170,7 @@ Implement P0 as one coherent milestone, then P1 only within the above gates. No 
 
 ## 33. Current Mission banner — approved P0 usability refinement
 
-**Status (17 December 2026): approved; implementation and validation pending.** This is the narrow exception to §32 feature freeze, responding to recurring formative feedback that the current instruction is helpful but easily overlooked. Do not interpret this as a new quest system, change to curriculum or proof of learning gains. Preserve §28.8 verification limits, the shipped §32 functionality, existing art, inputs, semantic traces, grading, independent assessment, persistence, privacy, audio and S$0 runtime. No new dependency, assets, network request, tutorial modal or application-wide redesign.
+**Status (17 December 2026): P0 implemented locally.** Targeted verification is recorded in [docs/EVALUATION.md](docs/EVALUATION.md#current-mission-banner). P1 is deferred pending learner feedback. This is the narrow exception to §32 feature freeze, responding to recurring formative feedback that the current instruction is helpful but easily overlooked. Do not interpret this as a new quest system, change to curriculum or proof of learning gains. Preserve §28.8 verification limits, the shipped §32 functionality, existing art, inputs, semantic traces, grading, independent assessment, persistence, privacy, audio and S$0 runtime. No new dependency, assets, network request, tutorial modal or application-wide redesign.
 
 ### 33.1 Source-inspected baseline and intended outcome
 

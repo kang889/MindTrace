@@ -464,14 +464,29 @@ After restoring the implementation and screenshots onto documentation baseline `
 npm run test:e2e -- e2e/questExperience.e2e.ts e2e/customQuest.e2e.ts --grep 'E91 E92|E85 E86'
 ```
 
-## Current Mission banner — planned verification
+## Current Mission banner
 
-**17 December 2026: approved documentation only; implementation and tests pending.** Recurring qualitative feedback reports that the task instruction is helpful but not visually prominent enough. No sample size, timing baseline, or measured improvement has been established for this feedback.
+**17 December 2026.** P0 was implemented and checked locally on Windows Chromium against the production Pages-base preview. The original bar used a 16 px prompt. The shared banner renders the canonical instruction at 24 px on desktop and 19 px at narrow widths. Its 1 px gold keyline groups the prompt, existing sprite and smaller progress text without making the banner sticky.
 
-| Gate | Planned check | Status |
-| --- | --- | --- |
-| E98 | Compare original and mission-banner layouts; all four world themes and Personal Quest, desktop 1440×900, 375×812, 320×640, landscape 812×375; long prompts, progress, source text, contrast and visibility without obstructing controls. | Pending |
-| E99 | Verify one emphasis per actual mission change, no repeat on wrong action or rerender, reduced-motion and live announcement/focus behavior; preserve equal answer treatment, original gradeable actions and evidence. Optional P1 reminder only if implemented and tested. | Pending |
-| E100 | Five new consented formative sessions if feasible; ask “What should you do now?” without pointing to the instructions; record time from unobstructed mission view to identification of the requested action, not its correct answer. Proposed target ≥4/5 in ≤3 seconds unassisted. Record device, timings, response accuracy, assistance and observed friction. | Pending; sessions for this refinement: 0 |
+| Gate | Local evidence |
+| --- | --- |
+| E98 | Browser checks covered 1440 × 900, 375 × 812, 320 × 640 and 812 × 375 in all four curated worlds, an exact-source quest and linked practice. The banner and its text stayed within the viewport and above the game layout. An exact quest with a long variable name kept the full prompt and source excerpt visible at 320 px. The rendered text met 4.5:1 contrast. Against the warm surface, the instruction measured 12.00:1, the gold label 9.22:1 and muted progress and supporting text 7.05:1. |
+| E99 | Chromium verified the 500 ms one-shot fade and the polite, atomic live-region updates. Two consecutive steps with identical wording produced separate updates. Movement, resize, Help, pause, an incorrect choice and retry did not replay the mission emphasis. Reduced-motion emulation disabled the CSS animation. Targeted curated and Custom Quest runs exercised keyboard controls, guide dismissal, feedback, linked practice and assessment. The assessment screen rendered no mission banner. Live-region structure and mutations were checked in the browser. Spoken output on a physical assistive-technology setup remains pending. |
+| E100 | New formative sessions for this change: 0. The proposed three-second target remains unmeasured. Physical-device review and full GitHub Actions regression are pending. The P1 inactivity cue is deferred. |
 
-After implementation, record actual commands/results, representative before/after screenshots, accessibility and physical-device results, and actual formative observations. Keep this small usability check separate from §16 learning-gain evaluation. No claim of a successful test or improved learning until measured; follow §28.8 targeted local testing and full CI before deployment.
+| View | Screenshots |
+| --- | --- |
+| Loopwood Forest, 1440 × 900 | [Before](screenshots/mission-before-desktop.png) · [After](screenshots/mission-loops-1440.png) |
+| Loopwood Forest, 375 × 812 | [Before](screenshots/mission-before-mobile.png) · [After](screenshots/mission-loops-375.png) |
+| Other curated worlds | [Recursive Depths, landscape](screenshots/mission-recursion-812.png) · [Array Ruins, 320 px](screenshots/mission-arrays-320.png) · [Memory Vault, desktop](screenshots/mission-memory-1440.png) |
+| Personal Quest paths | [Exact play with a long prompt, 320 px](screenshots/mission-custom-320.png) · [Linked practice, desktop](screenshots/mission-linked-practice.png) · [Linked practice, 320 px](screenshots/mission-linked-practice-320.png) |
+
+Lint and the production build passed. The build retained the existing Web Tree-sitter and large-chunk warnings. Nine targeted Playwright cases passed. One of those cases passed again after adding the linked-practice viewport assertions. The focused lint on that test passed. GitHub Actions remains the full regression gate under §28.8.
+
+```sh
+npm run lint
+npm run build
+npm run test:e2e -- e2e/mission.e2e.ts e2e/onboarding.e2e.ts e2e/worlds.e2e.ts e2e/customQuest.e2e.ts --grep 'E98|E99|E60 shows the guide once|E60 Escape dismisses|Loopwood plays through|room shortcuts work|pause and help block|E85 E86|E85 E87'
+npm run test:e2e -- e2e/customQuest.e2e.ts --grep 'E85 E86'
+npm exec eslint -- e2e/customQuest.e2e.ts
+```
